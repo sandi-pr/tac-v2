@@ -1,0 +1,125 @@
+﻿@if (Utility == null || Utility.Parent == this) // Only render if not inside of details
+{
+    <UIUtilityComponent Parent="this" @ref="@Utility" />
+}
+
+<CascadingValue Value="@Utility">
+
+    @inherits BaseComponent
+    @if (!HasLoaded)
+    {
+        <LoadingViewComponent Text="@("Rendering data..")" />
+    }
+
+    else
+    {
+        <div class="flexbox mb-20">
+            <div class="btn-toolbar">
+                <div class="btn-group btn-group-sm">
+                    <button @onclick="@(() => { RefreshTable(); })" class="btn btn-dark" title="" data-provide="tooltip" data-original-title="Refresh"><i class="ion-refresh"></i></button>
+                    @if (!Modal)
+                    {
+
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <MoltenCore.Web.UI.Components.Controls.MapComponent OnCenterChanged="CenterChanged" @ref="Map" OnZoomChanged="ZoomChanged" OnBoundsChanged="BoundsChanged" CenterPoint="new LatLng(53.696706, -3.727561)" />
+        </div>
+    }
+</CascadingValue>
+@code {
+
+    ModalView FilterModal { get; set; }
+
+    [Parameter]
+    public string Type { get; set; }
+
+    [Parameter]
+    public List<MapViewContext.MultiModeModel> Sets { get; set; }
+
+    [Parameter]
+    public string DynamicId { get; set; }
+
+    [Parameter]
+    public bool Modal { get; set; }
+
+    [Parameter]
+    public object ParentModel { get; set; }
+
+    [Parameter]
+    public IQueryable<object> Items { get; set; }
+
+    [Parameter]
+    public string Field { get; set; }
+
+    public MapViewContext Context { get; set; }
+
+    public async Task BoundsChanged(MoltenCore.Web.UI.Components.Controls.MapComponentBase map, double km)
+    {
+        await Context.DrawLayers(map);
+    }
+
+    public async Task ZoomChanged(MoltenCore.Web.UI.Components.Controls.MapComponentBase map, double zoom)
+    {
+        await Context.DrawLayers(map);
+    }
+
+    public async Task CenterChanged(MoltenCore.Web.UI.Components.Controls.MapComponentBase map, LatLng location)
+    {
+        await Context.DrawLayers(map);
+    }
+
+    public ModalView ColumnModal { get; set; }
+
+    public bool IsBusy { get; set; } = false;
+
+    public MoltenCore.Web.UI.Components.Controls.MapComponent Map { get; set; }
+
+    public async Task RefreshTable()
+    {
+        IsBusy = true;
+        await UpdateUI();
+        ResetContext();
+        IsBusy = false;
+        await Context.DrawLayers(Map);
+        await UpdateUI();
+    }
+
+    public void ResetContext()
+    {
+        if (ControllerViewName != null && ControllerViewGroup != null)
+        {
+            var view = CoreUI.ControllerPaths.Find(ControllerViewGroup, ControllerViewName);
+            Context = view.GetView<MapViewContext>(Session, this);
+        }
+        else
+        {
+            var factory = new UIFactory();
+            if (Items != null && Field != null)
+            {
+                var type = Items.GetType().GetGenericArguments().First();
+                Context = new MapViewContext(Field, Items, type, Session) { };
+                if (Type != null)
+                {
+                    // Context.DataType = Session.Data.GetDBTypeFromName(Type); 
+                }
+            }
+            if(Sets != null)
+            {
+                Context = new MapViewContext(Sets,Session) { };
+            }
+            else if (Type != null)
+            {
+                Context = factory.Map(Type, Session);
+            }
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        RequiresSecondaryDrawAfterLoad = true;
+        ResetContext();
+    }
+}

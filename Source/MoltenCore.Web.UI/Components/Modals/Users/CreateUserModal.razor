@@ -1,0 +1,10 @@
+﻿
+@inherits BaseModal
+
+    <FormViewComponent @ref="Model.FormView" SingleColumn="true" Modal="true" />
+
+
+@code{
+    [Parameter]
+    public CreateUserModalStackItem Model { get; set; }
+}

@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ui:BasePage  xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               BackgroundColor="{Static ui:ShellTheme.Background}"
+                xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+                    xmlns:controls="clr-namespace:SignaturePad.Forms;assembly=SignaturePad.Forms"
+             x:Class="MoltenCore.Mobile.UI.Views.SignaturePage">
+    <ContentPage.Content >
+        <StackLayout Spacing="0" BackgroundColor="{Static ui:ShellTheme.Background}">
+            <controls:SignaturePadView
+                x:Name="signaturePadView"
+                VerticalOptions="FillAndExpand"
+                HorizontalOptions="FillAndExpand"
+                StrokeCompletedCommand="{Binding StrokeCompletedCommand}"
+                ClearedCommand="{Binding ClearedCommand}"
+                CaptionTextColor="{Static ui:ShellTheme.Primary}" ClearTextColor="{Static ui:ShellTheme.Primary}" PromptTextColor="{Static ui:ShellTheme.Primary}"
+                SignatureLineColor="{Static ui:ShellTheme.Dark}" BackgroundColor="{Static ui:ShellTheme.Background}">
+            </controls:SignaturePadView>
+            <Frame IsVisible="{Binding IsBusy}" VerticalOptions="FillAndExpand" CornerRadius="0" BackgroundColor="{Static ui:ShellTheme.LoadingBackground}" >
+                <ActivityIndicator Color="{Static ui:ShellTheme.Primary}" Scale="0.25" IsRunning="True" />
+            </Frame>
+            <StackLayout Orientation="Horizontal" IsVisible="{Binding NotBusy}" VerticalOptions="End" Padding="10,10,10,10" Spacing="0" Grid.Row="1" BackgroundColor="{Static ui:ShellTheme.Dark}">
+                <Button HorizontalOptions="FillAndExpand" Margin="0, 0, 3, 0" BackgroundColor="{Static ui:ShellTheme.Danger}" Command="{Binding CancelCommand}" Text="{Binding Model.Cancel}" />
+                <Button HorizontalOptions="FillAndExpand" Margin="3, 0, 0, 0"  BackgroundColor="{Static ui:ShellTheme.Success}" Command="{Binding ConfirmCommand}" Text="{Binding Model.Ok}" />
+            </StackLayout>
+        </StackLayout>
+    </ContentPage.Content>
+</ui:BasePage>

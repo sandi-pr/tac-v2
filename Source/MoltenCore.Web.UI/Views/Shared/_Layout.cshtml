@@ -1,0 +1,298 @@
+﻿@using Microsoft.AspNetCore.Http
+@using System.Reflection
+@{
+    var mainClass = "main-container";
+    var session = ViewBag.Session as SessionService;
+    if(session == null)
+    {
+        var prop = (this.Model?.GetType() as Type)?.GetProperty("Session");
+        if(prop != null)
+        {
+            session = prop.GetValue(this.Model);
+            ViewBag.Session = session;
+        }
+    }
+    if(ViewBag.Messaging == true)
+    {
+        mainClass = "layout-chat";
+    }
+
+      var logo = CoreUI.AssetPaths.LogoTextUrl;
+    if(session != null && session.CurrentTenant != null && session.CurrentTenant.Logo != null && session.CurrentTenant.Logo.HasFile)
+    {
+        logo = session.ConvertToWebPath(session.CurrentTenant.Logo.FilePath);
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="user-scalable=no, width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <base href="~/" />
+    <title>@ViewData["Title"] - @Settings.Current().Platform.Name</title>
+    @RenderSection("header_scripts", false)
+    @foreach (var path in CoreUI.AssetPaths.Css())
+    {
+        <link href="@path" rel="stylesheet">
+    }
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,300i" rel="stylesheet">
+
+    <!-- Styles -->
+    <link href="/_content/MoltenCore.Web.UI/assets/css/core.min.css" rel="stylesheet">
+    @RenderSection("head", false)
+    <link href="/_content/MoltenCore.Web.UI/assets/css/app.css" rel="stylesheet">
+    <link href="/_content/MoltenCore.Web.UI/assets/vendor/lity/lity.min.css" rel="stylesheet">
+    <link href="/_content/MoltenCore.Web.UI/assets/vendor/font-awesome/css/all.css" rel="stylesheet">
+    <link href="/_content/MoltenCore.Web.UI/assets/vendor/bootstrap-select/css/bootstrap-select.min.css" rel="stylesheet" />
+     <link href="/_content/MoltenCore.Web.UI/assets/vendor/mention-js/mention.css" rel="stylesheet">
+    <link href="/_content/MoltenCore.Web.UI/assets/css/molten.css" rel="stylesheet">
+    @if(Settings.Current().UI.PaddingType == Settings.UISettings.PaddingTypes.Dense)
+    {
+        <link href="/_content/MoltenCore.Web.UI/assets/css/molten-dense.css" rel="stylesheet">
+    }
+    <link href="https://printjs-4de6.kxcdn.com/print.min.css" rel="stylesheet">
+
+    <!-- Charts -->
+    <link rel="stylesheet" href="/_content/ChartJs.Blazor/ChartJSBlazor.css" />
+
+    <!-- Favicons -->
+    <link rel="apple-touch-icon" href="@CoreUI.AssetPaths.AppleIcon">
+    <link rel="icon" href="@CoreUI.AssetPaths.FaviconUrl">
+</head>
+
+<body class="pace-done">
+    @if (session != null && session.CurrentTenant != null && session.CurrentTenant.AccentColor != null && session.CurrentTenant.AccentColor.Length > 0)
+    {
+        <style>
+            .topbar, .sidebar-header {
+                background-color: @session.CurrentTenant.AccentColor;
+            }
+        </style>
+    }
+    <div style="position: fixed;  left: 0;  top: 70px; z-index: 999999999999;padding:20px; pointer-events:none;">
+        <div class="toast" data-delay="4500" style=" max-width: 400px; min-width:300px;">
+            <div class="toast-header">
+                <i class="fad fa-bell text-primary" style="margin-right:5px;"></i>
+                <strong class="mr-auto"  id="toast-title">Bootstrap</strong>
+                <small class="text-muted" id="toast-time">just now</small>
+                <button type="button" class="ml-2 mb-1 close" style="display:none" data-dismiss="toast" aria-label="Close">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
+            <div class="toast-body">
+                <span id="toast-message">Hello, world! This is a toast message.</span>                
+                <div style="text-align:right;margin-top:10px;">
+                    <a href="#" class="btn btn-sm btn-primary" style="padding:2px;padding-left:6px;padding-right:6px;pointer-events:all"  id="toast-action">View Details</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="pace  pace-inactive">
+        <div class="pace-progress" data-progress-text="100%" data-progress="99" style="width: 100%;">
+            <div class="pace-progress-inner"></div>
+        </div>
+        <div class="pace-activity"></div>
+    </div>
+
+    <!-- Preloader -->
+    <div class="preloader">
+        <div id="connecting" style="
+    position: absolute;
+    top: 53%;
+    display: none;
+">
+            Attempting to reconnect.
+        </div>
+        <div id="failedconnecting" style=" position: absolute;  display: none; ">
+            <div class="bg-primary" style="  padding: 20px;  width: 312px; border-radius: 10px;  text-align: center; ">
+                <img src="@logo" alt="logo"><div style=" text-align: center; ">
+                    <i class="fad fa-exclamation-triangle" style="font-size: 130px;margin: 20px;"></i>
+                </div>
+                Encountered errors while trying to reconnect.<br><a href="#" class="btn btn-danger" onclick="window.location.reload()" style=" margin-top: 16px; ">Reload Page</a>
+            </div>
+        </div>
+        <div id="rejectedconnecting" style="        position: absolute;
+        display: none;
+">
+            <div class="bg-primary" style="  padding: 20px;  width: 312px; border-radius: 10px;  text-align: center; ">
+                <img src="@logo" alt="logo"><div style=" text-align: center; ">
+                    <i class="fad fa-exclamation-triangle" style="font-size: 130px;margin: 20px;"></i>
+                </div>
+                Encountered errors while trying to reconnect.<br><a href="#" class="btn btn-danger" onclick="window.location.reload()" style=" margin-top: 16px; ">Reload Page</a>
+            </div>
+        </div>
+        <div class="spinner-dots">
+            <span class="dot1"></span>
+            <span class="dot2"></span>
+            <span class="dot3"></span>
+        </div>
+    </div>
+    <div class="fs-loader" style="display:none">
+        <div class="spinner-dots" style="width:100%;">
+            <span class="dot1"></span>
+            <span class="dot2"></span>
+            <span class="dot3"></span>
+            <p style="color:white;text-align:center" id="loading-text"></p>
+        </div>
+    </div>
+    <!-- Sidebar -->
+    @Html.Partial("_LeftNav.cshtml")
+    <!-- END Sidebar -->
+    <!-- Topbar -->
+    @Html.Partial("_TopNav.cshtml")
+    <!-- END Topbar -->
+    <!-- Main container -->
+    <main class="@mainClass">
+
+        @{
+            //window.addEventListener('unhandledrejection', function(e){if (e.reason.message.indexOf('Cannot send data') == 0){window.location.reload();}})
+        }
+        @RenderBody()
+        <!--/.main-content -->
+        <!-- Footer -->
+        @Html.Partial("_Footer.cshtml")
+        <!-- END Footer -->
+
+    </main>
+    <!-- END Main container -->
+    @if (Settings.Current().Features.GlobalSearch)
+    {
+        @(await Html.RenderComponentAsync<FullscreenSearch>(RenderMode.Server))
+    }
+    <!-- Global quickview -->
+    <div id="qv-global" class="quickview">
+        @Html.Partial("_RightNav.cshtml")
+    </div>
+    <!-- END Global quickview -->
+    <!-- Scripts -->
+    <script src="/_content/MoltenCore.Web.UI/assets/js/core.min.js" data-provide="typeahead"></script>
+    <script src="/_content/MoltenCore.Web.UI/assets/js/app.js"></script>
+    <script src="/_content/MoltenCore.Web.UI/assets/js/script.min.js"></script>
+    <script src="/_content/MoltenCore.Web.UI/assets/vendor/lity/lity.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+
+    <script src="~/_framework/blazor.server.js"></script>
+
+    <script src="https://maps.googleapis.com/maps/api/js?v=3.exp&key=@(Settings.Current().Platform.GoogleMapsApiKey)&callback=initMapWrap&libraries=geometry&v=weekly" defer></script>
+    <script src="/_content/MoltenCore.Web.UI/assets/js/molten.js" defer></script>
+    <script>
+        @{
+    var funct = "";
+    if(Context.Request.Query.ToList().Where(w => w.Key == "pressuretest").Any())
+            {
+    funct = "clickRandomLink();";
+}
+        }
+setTimeout(function () {
+    @funct
+}, 5000);
+    </script>
+
+    <!-- Reference the included moment.js javascript file. -->
+    <script src="/_content/ChartJs.Blazor/moment-with-locales.min.js" type="text/javascript" language="javascript"></script>
+
+    <!-- Reference the included ChartJs javascript file. -->
+    <script src="/_content/ChartJs.Blazor/Chart.min.js" type="text/javascript" language="javascript"></script>
+
+    <!-- This is the glue between the C# code and the ChartJs charts -->
+    <script src="/_content/ChartJs.Blazor/ChartJsBlazorInterop.js" type="text/javascript" language="javascript"></script>
+
+    <script src="/_content/MoltenCore.Web.UI/assets/vendor/webcam-js/webcam-js.js" type="text/javascript" language="javascript"></script>
+    <script src="/_content/MoltenCore.Web.UI/assets/vendor/html5-qr/html5-qr.js" type="text/javascript" language="javascript"></script>
+    <script src="/_content/MoltenCore.Web.UI/assets/vendor/signature-pad/signature-pad.js" type="text/javascript" language="javascript"></script>
+
+
+    <script src="/_content/MoltenCore.Web.UI/assets/vendor/HtmlToCanvas/FileSaver.js" type="text/javascript" language="javascript"></script>
+
+    <script src="/_content/MoltenCore.Web.UI/assets/vendor/HtmlToCanvas/html2canvas.js" type="text/javascript" language="javascript"></script>
+    <script src="https://printjs-4de6.kxcdn.com/print.min.js" type="text/javascript"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=default"></script>
+    <script src="/_content/MoltenCore.Web.UI/lib/arrive/arrive.js"></script>
+        <script src="/_content/MoltenCore.Web.UI/assets/vendor/jquery-connections/jquery.connections.js"></script>
+    <div style="display:none">
+        <div id="print-area"></div>
+    </div>
+    <script>
+        function output() {
+
+            /*
+
+            // Use getEntriesByType() to just get the "navigation" events
+            var perfEntries = performance.getEntriesByType("navigation");
+            var seen = false;
+            for (var i = 0; i < perfEntries.length; i++) {
+                console.log("= Navigation entry[" + i + "]");
+                var p = perfEntries[i];
+                // dom Properties
+                // console.log("DOM content loaded = " + (p.domContentLoadedEventEnd - p.domContentLoadedEventStart));
+                // console.log("DOM complete = " + p.domComplete);
+                //console.log("DOM interactive = " + p.interactive);
+
+                // document load and unload time
+                // console.log("document load = " + (p.loadEventEnd - p.loadEventStart));
+                // console.log("document unload = " + (p.unloadEventEnd - p.unloadEventStart));
+
+                // other properties
+                console.log("type = " + p.type);
+                // console.log("redirectCount = " + p.redirectCount);
+                if (p.type == 'back_forward') { $('.preloader').show(); location.reload(); }
+                seen = true;
+            }
+            if (!seen) {
+                $(window).bind("pageshow", function (event) {
+                    if (event.originalEvent.persisted) {
+                        $('.preloader').show();
+                        window.location.reload()
+                    }
+                });
+            }
+        }*/
+        }
+        var referrer = '@Context.Request.GetTypedHeaders().Referer';
+        window.addEventListener('popstate', function (event) {  goback(); });
+        function goback() { 
+            window.location.href = referrer;
+            return;
+            history.back(); 
+            setTimeout(function () { goback() }, 250); 
+        }
+        //output();
+        function initMapWrap(){
+            if (typeof initMap == 'function') { 
+              initMap(); 
+            }
+        }
+        function createOwnDisplay() {
+            return {
+                show: () => { $('.preloader').show(); $('#connecting').show(); },
+                hide: () => { $('.preloader').hide(); $('#connecting').hide(); },
+                failed: () => { $('#connecting').hide(); $('#failedconnecting').show(); $('.spinner-dots').hide(); },
+                rejected: () => { $('#connecting').hide(); $('#rejectedconnecting').show(); $('.spinner-dots').hide(); }
+            };
+        }
+
+        //Blazor.defaultReconnectionHandler._reconnectionDisplay = createOwnDisplay();
+    </script>
+    @foreach (var path in CoreUI.AssetPaths.Js())
+    {
+        <script src="@path"></script>
+    }
+    <script>
+        setIdleTimeout((60 * 1000) * 10, function () {
+
+        }, function () {
+
+        });
+    </script>
+    <script src="/_content/MoltenCore.Web.UI/assets/vendor/dropzone/dropzone.js"></script>
+    <script src="/_content/MoltenCore.Web.UI/assets/vendor/marker-js2/markerjs2.js"></script>
+    <script src="/_content/MoltenCore.Web.UI/assets/vendor/mention-js/mention.js"></script>
+    <div id="image-editor" style="display:none;"></div>
+    @if(CoreData.Themes.CurrentTheme() != null)
+    {
+       @Html.Partial("~/Views/User/Theme.cshtml", CoreData.Themes.CurrentTheme().Id)
+    }        
+</body>
+</html>

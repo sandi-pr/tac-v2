@@ -1,0 +1,175 @@
+﻿@using System.Linq.Dynamic.Core
+@using MoltenCore.Web.UI.Components.Core.ListingView
+@inherits BaseComponent
+<input type="hidden" @bind-value="@Command" id="kanban_comms" />
+<div class="row flex-row flex-sm-nowrap kanban " style="overflow-x:auto;margin-left:0px;margin-right:0px;">
+    @{
+        if(NeedsReload)
+        {
+            NeedsReload = false;
+            InitData();
+        }
+    }
+    @foreach (var lane in Lanes)
+        {
+            <KanbanLaneComponent Kanban="this" Lane="lane" />
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string Type { get; set; }
+    [Parameter]
+    public ListingViewComponent2 Listing { get; set; }
+    [Parameter]
+    public Func<IQueryable<BaseEntity>> Query { get; set; }
+
+    public bool HideEmpty { get; set; }
+
+    public string Title { get; set; }
+    public EntityProcess Process { get; set; }
+
+    public async Task ToggleHideEmpty()
+    {
+        if (HideEmpty) { HideEmpty = false; } else { HideEmpty = true; };
+        NeedsReload = true; 
+        InitData(); 
+    }
+
+    public List<KanbanLane> Lanes { get; set; } = new List<KanbanLane>();
+    public string Command
+    {
+        get { return ""; }
+        set
+        {
+            ExecuteCommand(value);
+        }
+    }
+
+    public IBaseEntityLogic Logic { get; set; }
+    public bool NeedsReload = true;
+    public async Task ExecuteCommand(string command)
+    {
+        var segs = command.Split('|');
+
+        if (segs[0] == "move")
+        {
+            var id = segs[1];
+            var boardName = segs[2].Replace("lane_", "");
+            var boardKey = Enum.Parse(Lanes.First().Key.GetType(), boardName);
+            var newIndex = int.Parse(segs[3]);
+
+            var lane = Lanes.FirstOrDefault(f => f.Key.Equals(boardKey));
+            var card = Lanes.SelectMany(s => s.Cards.Select(x => new { Lane = s, Card = x})).FirstOrDefault(f => f.Card.Id == id);
+            var stage = Process.Stages.FirstOrDefault(f => f.Key.Equals(boardKey));
+
+
+            await stage.Action(this, card.Card.Model as BaseEntity, true);
+
+            var currentModelState = card.Card.Model.GetType().GetProperty(Process.ProcessFlagProperty).GetValue(card.Card.Model);
+            if(currentModelState.Equals(boardKey))
+            {
+                card.Lane.Cards.Remove(card.Card);
+                lane.Cards.Insert(newIndex, card.Card);
+                card.Card.Index = newIndex;
+                await UpdateUI();
+
+                Task.Run(delegate
+                {
+                    OrderingLogic.SetIndex(lane.OrderContext, (card.Card.Model as BaseEntity).Id, newIndex);
+                    OrderingLogic.Cleanup(lane.OrderContext, lane.Cards.Select(s => new Guid(s.Id)).ToList());
+                    var update =  OrderingLogic.GetOrder(lane.OrderContext);
+                    lock(locker)
+                    {
+                        OrderingCache[lane.OrderContext] = update;
+                    }
+                });
+            }
+
+            await UpdateUI();
+        }
+    }
+    DisplayOrderingLogic OrderingLogic;
+
+    protected override async Task OnInitializedAsync()
+    {
+        OrderingLogic = new DisplayOrderingLogic(Session);
+    }
+    public Dictionary<string, List<DisplayOrderingLogic.DisplayOrderDTO>> OrderingCache { get; set; } = new Dictionary<string, List<DisplayOrderingLogic.DisplayOrderDTO>>();
+    static Object locker = new Object();
+    public void InitData()
+    {
+        var prefix = "";
+        if(Listing != null)
+        {
+            if(Listing.ParentModel != null)
+            {
+                if(Listing.ParentModel is BaseEntity)
+                {
+                    prefix = (Listing.ParentModel as BaseEntity).Id.ToString();
+                }
+            }
+            if(Listing.OrderingPrefix != null)
+            {
+                prefix = Listing.OrderingPrefix;
+            }
+        }            
+        Lanes = new List<KanbanLane>();
+        var realType = BaseDB.GetDBTypeFromName(Type);
+        Logic = realType.GetBaseEntityLogic();
+        Process = Logic.ProcessDefinition();
+        var baseQuery = Query?.Invoke()?.CastReflected(realType) ?? Logic.DefaultQuery(Session.Data, Session, true);
+        var cards = Logic.KanbanModel(Session, baseQuery.ToList());
+        Title = realType.Meta().Name;
+        foreach (var step in Process.Stages.OrderBy(o => o.Step))
+        {
+            var lane = new KanbanLane() { Title = step.Name, ValidLanes = Process.AvailableStages(step).Select(s => s.Key.ToString()).ToList(), Key = step.Key, Icon = step.Key.EnumIcon(), OrderContext =prefix + "_" + realType.Name + "_cards_" + step.Key.ToString() };
+            Lanes.Add(lane);
+        }
+        foreach(var card in cards)
+        {
+            var laneKey = card.Model.GetType().GetProperty(Process.ProcessFlagProperty).GetValue(card.Model);
+            var lane = Lanes.FirstOrDefault(f => f.Key.Equals(laneKey));
+            lane.Cards.Add(card);
+        }
+
+        foreach(var lane in Lanes)
+        {
+            var order = new List<DisplayOrderingLogic.DisplayOrderDTO>();
+            if(OrderingCache.ContainsKey(lane.OrderContext))
+            {
+                order = OrderingCache[lane.OrderContext];
+            }
+            else
+            {
+                lock(locker)
+                {
+                    order = OrderingLogic.GetOrder(lane.OrderContext);
+                    OrderingCache[lane.OrderContext] = order;
+                }
+            }
+            foreach(var card in lane.Cards)
+            {
+                card.Index = order.FirstOrDefault(f => f.Model == new Guid(card.Id))?.DisplayOrder ?? 0;
+            }
+
+            lane.Cards = lane.Cards.OrderBy(o => o.Index).ToList();
+        }
+        if(HideEmpty)
+        {
+            Lanes = Lanes.Where(w => w.Cards.Any()).ToList();
+        }
+        UpdateUI(); 
+    }
+    protected override async void OnAfterRender(bool firstRender)
+    {
+        try
+        {
+
+        await JSRuntime.InvokeVoidAsync("setupCarousels");
+        await JSRuntime.InvokeVoidAsync("resizeKanban");
+        }
+        catch { }
+        base.OnAfterRender(firstRender);
+    }
+    }

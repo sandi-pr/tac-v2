@@ -1,0 +1,99 @@
+﻿@inherits BaseComponent
+
+<div class="row">
+    @foreach (var model in Parent.CurrentPageItems.ToList())
+    {
+        var url = "#";
+        var actions = Parent.Context.GetActions(model, Session);
+        var rowclass = "";
+        GridItemMetadata gridMeta = new GridItemMetadata() { Title = model.ToString(), Status = model.GetType().Meta().Name };
+        if (model is BaseEntity)
+        {
+            var logic = model.GetType().GetBaseEntityLogic();
+            var indicator = logic.TableStatusIndicator(Session, model as BaseEntity);
+            if (indicator != null)
+            {
+                rowclass = indicator.CssClass;
+            }
+            url = logic.Url(Session, model as BaseEntity);
+            gridMeta = logic.GridMetatdata(Session, model as BaseEntity, Parent.Context.DisplayMode);
+        }
+
+        <div class="col-6 col-md-6 col-lg-4 col-xl-3 col-xxxl-2">
+            <div class="card card-body" style="padding:12px;">
+                <div class="flexbox align-items-center">
+                    @if (Parent.Context.Selected.Contains(model))
+                    {
+                        <i @onclick="@(()=> { Parent.Context.DeselectItem(model); Parent.UpdateUI(); })" style="margin-top:-6px;" class="fa fa-check-square text-success"></i>
+                    }
+                    else
+                    {
+                        
+                    <i @onclick="@(() => { Parent.Context.SelectItem(model); Parent.UpdateUI(); })" style="color: #00000070;  margin-top: -6px;" class="fal fa-square"></i>
+                    }
+                    @if (Parent.Context.ShowActions)
+                    {
+                        <div class="dropdown">
+                            <a data-toggle="dropdown" href="#" aria-expanded="false"><i class="ti-more-alt rotate-90 text-muted"></i></a>
+                            <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: 13px;">
+                                @if (actions.Any())
+                                {
+                                    @foreach (var item in actions)
+                                    {
+                                        if (item.Type == ListingViewContext.ActionsItem.TableActionsType.Hyperlink)
+                                        {
+                                            <a class="dropdown-item" href="@item.Url"><i class="@item.Icon.CssClass"></i> @item.Name</a> }
+                                        else if (item.Type == ListingViewContext.ActionsItem.TableActionsType.QuickEdit)
+                                        {
+                                            <a @onclick="@(() => { Parent.QuickEdit(model); })" class="dropdown-item" href="#"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                        }
+                                        else if (item.Type == ListingViewContext.ActionsItem.TableActionsType.QuickView)
+                                        {
+                                            <a @onclick="@(() => { Parent.QuickView(model); })" class="dropdown-item" href="#"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                        }
+                                        else if (item.Type == ListingViewContext.ActionsItem.TableActionsType.Delete)
+                                        {
+                                            <a @onclick="@(() => { Parent.Delete(model as BaseEntity); })" class="dropdown-item" href="#"><i class="@item.Icon.CssClass"></i> @item.Name</a>}
+                                    }
+                                }
+                                
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="text-center pt-">
+                    @{
+                        EntityDefaultAvatar defaultAvatar = null;
+                        var status = "pending";
+                        var avatarStatus = "";
+                        if(model is BaseEntity)
+                        {
+                            defaultAvatar = model.GetType().GetBaseEntityLogic().DefaultAvatar(Session, model as BaseEntity);
+                            if (!defaultAvatar.LoadImage) { status = "dontload"; }
+                            if (defaultAvatar.StatusIndicator != null) { avatarStatus = "status-" + defaultAvatar.StatusIndicator.ToString().ToLower(); }
+                        }                            
+                    }
+                    @if(model is BaseEntity)
+                        {
+                    <a style="margin-left: 2px;" class="avatar avatar-xxl @avatarStatus bg-@defaultAvatar.Background.ToString().ToLower() row-avatar" href="@url" data-status="@status" data-location="/core/@(model.GetType().Name.ToLower())/avatar/@((model as BaseEntity).Id)?thumb=true">
+                        <i style="color: white;font-style: normal;" class="@defaultAvatar.Icon?.CssClass">@defaultAvatar.Initials</i>
+                        <img style="display:none;" src="#" alt="...">
+                    </a>
+                    }
+                    @{ 
+                        var title = gridMeta.Title;
+                        var subtitle = gridMeta.SubTitle ?? "...";
+                        if (String.IsNullOrEmpty(title)) { title = "Untitled " + model.GetType().Meta().Name; }
+                    }
+                    <h5 class="mt-3 mb-0"><a style=" text-overflow: ellipsis; display: block; white-space: nowrap; overflow: hidden;" class="hover-primary" href="#">@title</a></h5>
+                    <span style=" text-overflow: ellipsis; display: block; white-space: nowrap; overflow: hidden;">@subtitle</span>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public ListingViewComponent0 Parent { get; set; }
+}

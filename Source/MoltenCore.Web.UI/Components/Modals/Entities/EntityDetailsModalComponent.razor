@@ -1,0 +1,7 @@
+﻿@inherits BaseModalComponent
+<DetailsViewComponent ModalComponent="this" SelectedTab="@Model.SelectedTab" Id="@Model.Model.Id.ToString()" @ref="Model.Details" Type="@(Model.Model.GetType().Name)" Modal="true" />
+
+@code {
+    [Parameter]
+    public EntityDetailsModalStackItem Model { get; set; }
+}

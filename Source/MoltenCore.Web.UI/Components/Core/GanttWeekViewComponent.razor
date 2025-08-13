@@ -1,0 +1,120 @@
+﻿@using System.Linq.Dynamic.Core
+@using System.Globalization
+@inherits BaseComponent
+
+<div class="gant gant-dates nobar" style="    height: 80px;">
+    @if (false)
+    {
+    }
+    <div class="tasks" style="@Width() margin-bottom:10px;">
+        @foreach (var header in Weeks)
+        {
+            var col = Weeks.IndexOf(header) + 1;
+            <div data-placement="bottom" data-provide="tooltip" title="" data-original-title="" class="task task-header " style="grid-row:0;grid-column:@col">
+                <div class="gant-rotate">
+                    @ColumnName(header)
+                </div>
+            </div>
+        }
+    </div>
+</div>
+<div class="gant gant-data">
+    <div class="lanes">
+    </div>
+    <div class="tasks" style="@Width()">
+        @foreach (var header in Weeks)
+        {
+            var col = Weeks.IndexOf(header) + 1;
+            <div class="task task-header gant-zero" style="height:0px;grid-row:1;grid-column:@col"><div class="gant-rotate">@ColumnName(header)</div></div>
+        }
+        @{
+            var cursor = 1;
+        }
+        @foreach (var project in Gantt.Model.Projects)
+        {
+            if (project.Epics.Any())
+            {
+                cursor++;
+                var colStart = GetCol(project.Start.Date) + 1;
+                var colEnd = GetCol(project.End.Date);
+                <div class="task project  bg-@project.Color.ToString().ToLower()" style="grid-row:@cursor;grid-column-start:@colStart;grid-column-end:@colEnd"><i class="@project.Icon"></i> @project.Name</div>
+                @foreach (var epic in project.Epics)
+                {
+                    if (epic.Milestones.Any())
+                    {
+                        cursor++;
+                        colStart = GetCol(epic.Start.Date) + 1;
+                        colEnd = GetCol(epic.End.Date) + 1;
+                        <div class="task epic  bg-@epic.Color.ToString().ToLower()" style="grid-row:@cursor;grid-column-start:@colStart;grid-column-end:@colEnd"><i class="@epic.Icon"></i> @epic.Name</div>
+                        @foreach (var ms in epic.Milestones)
+                        {
+                            if (ms.Tasks.Any())
+                            {
+                                cursor++;
+                                colStart = GetCol(ms.Start.Date) + 1;
+                                colEnd = GetCol(ms.End.Date) + 1;
+                                <div class="task milestone  bg-@ms.Color.ToString().ToLower()" style="grid-row:@cursor;grid-column-start:@colStart;grid-column-end:@colEnd"><i class="@ms.Icon"></i> @ms.Name</div>
+                                @foreach (var item in ms.Tasks)
+                                {
+                                    cursor++;
+                                    colStart = GetCol(item.Start.Date) + 1;
+                                    colEnd = GetCol(item.End.Date) + 1;
+                                    var tip = item.Start.ToString("dd/MM/yyyy") + " " + item.End.ToString("dd/MM/yyyy");
+
+                                    <div data-offset="@(44*colStart)" id="task_@item.Id" @onclick="@(()=>{Gantt.Clicked(item);})" data-placement="left" data-provide="tooltip" title="@tip" data-original-title="@tip" class="task bg-@item.Color.ToString().ToLower()" style="grid-row:@cursor;grid-column-start:@colStart;grid-column-end:@colEnd">
+                                        @foreach (var user in item.Users ?? new List<User>())
+                                        {
+                                            <Avatar User="@user" ExtraCssClass="avatar-sm" />
+                                        }
+                                        @if (item.Users == null || !item.Users.Any())
+                                        {
+                                            <div>
+                                                <i class="fad fa-exclamation-triangle"></i>
+                                                @if (item.End >= item.Start.AddDays(4))
+                                                {
+                                                    <span> Not Assigned.</span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    </div>
+</div>
+@code {
+    [Parameter]
+    public GanttViewComponent Gantt { get; set; }
+    Func<DateTime, int> weekProjector =  d => CultureInfo.CurrentCulture.Calendar.GetWeekOfYear(  d, CalendarWeekRule.FirstFourDayWeek,  DayOfWeek.Monday);
+    List<IGrouping<int, DateTime>> Weeks { get; set; }
+       public string Width()
+    {
+        return "width:" + Weeks.Count * 44 + "px;";
+    }
+    public int GetCol(DateTime date)
+    {
+        var week = Weeks.FirstOrDefault(w => w.Contains(date));
+        return Weeks.IndexOf(week);
+    }
+
+    public string ColumnName(IGrouping<int, DateTime> week)
+    {
+        var date = week.First();
+        var month = date.ToString("MMMM").Substring(0, 3).ToUpper();
+        return month + " " + date.ToString("dd");
+    }
+
+    protected override void OnInitialized()
+    {
+        Weeks = Gantt.Model.Dates.GroupBy(g => weekProjector(g)).ToList();
+         Gantt.GetItemOffset = (item) =>
+    {
+        var col = GetCol(item.Start.Date) + 1;
+        return ((col * 44) + -60);
+    };
+    }
+}

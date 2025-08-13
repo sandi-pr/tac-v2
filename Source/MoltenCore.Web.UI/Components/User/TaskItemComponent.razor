@@ -1,0 +1,124 @@
+﻿@inherits BaseComponent
+
+<div class="media align-items-center @ColorBorderCss() @ColorBgCss()">
+    <label class="toggler toggler-success fs-16">
+        <input class="dont-force-change" @bind="Completed" type="checkbox">
+        <i class="fa @CompletedIconClass()"></i>
+    </label>
+    <a href="#">
+        @if(TaskModel.AssignedTo == null)
+        {
+            <span class="avatar avatar-dark" src="" alt="...">N/A</span>
+        }
+        else
+        {
+            <Avatar ExtraCssClass="" User="@TaskModel.AssignedTo.ToModel()" />
+        }            
+    </a>
+
+    <span class="badge badge-dot badge-danger"></span>
+
+    <a @onclick="@(()=> { Edit(TaskModel) ;})" class="media-body" href="#">
+            <h6 class="fw-300">@TaskModel.TaskName</h6>
+            <div class="mt-2">
+                @if(TaskModel.ModelType != null)
+                {
+                    var meta = BaseDB.GetDBTypeFromName(TaskModel.ModelType).Meta();
+                    <span class="badge badge-dark mr-2"><i class="@meta.Icon"></i> @meta.Name</span>
+                }
+                @if(TaskModel.DueDate.HasValue)
+                {
+                    <span class="badge badge-dark mr-2">Due @TaskModel.DueDate.Value.ToString("dd/MM/yyyy")</span>
+                }
+                
+                <span class="badge badge-dark mr-2">@TaskModel.Priority Priority</span>
+            </div>
+    </a>
+
+    <div class="dropdown">
+
+        <a class="text-lighter" href="#" data-toggle="dropdown" aria-expanded="false"><i class="ti-more-alt rotate-90"></i></a>
+
+        <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: 13px;">
+            <ActionListComponent Task="@this" Model="@TaskModel" />
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public BaseComponent Parent { get; set; }
+
+    [Parameter]
+    public TaskListItem TaskModel { get; set; }
+
+    public async Task Edit(TaskListItem item)
+    {
+        await Utility.EntityDetails(item);
+        Parent.UpdateUI();
+    }
+
+    public bool Completed
+    {
+        get { return TaskModel.Complete; }
+        set { CompletedToggle(value); }
+    }
+
+    public async Task CompletedToggle(bool status)
+    {
+        var logic = TaskModel.GetEntityLogic<TaskLogic>();
+        if(status == true)
+        {
+            await logic.CompleteTaskWithUI(this, TaskModel);
+        }
+        else
+        {
+            await ShowLoading();
+            await logic.MarkAsOutstanding(Session, TaskModel, true);
+        }
+        await Parent.UpdateUI();
+        await Parent.UpdateUI();
+        await HideLoading();
+    }
+
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+    }
+
+    public string ColorBorderCss()
+    {
+        if (TaskModel.DueDate < DateTime.Now && !TaskModel.Complete)
+        {
+            return "bl-3 border-danger";
+        }
+        /*
+         * 
+        if (TaskModel.Today.HasValue && TaskModel.Today.Value.Date == DateTime.Now.Date && !TaskModel.Complete)
+        {
+            return "bl-3 border-warning";
+        }
+         */
+        return "";
+    }
+
+    public string ColorBgCss()
+    {
+        if(TaskModel.Complete)
+        {
+            return "bg-secondary";
+        }
+        return "";
+    }
+
+    public string CompletedIconClass()
+    {
+        if(TaskModel.Complete)
+        {
+            return "fa-check-square";
+        }
+        return "fad fa-square";
+    }
+ 
+}

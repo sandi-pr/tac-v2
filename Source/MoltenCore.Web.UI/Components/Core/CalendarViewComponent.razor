@@ -1,0 +1,586 @@
+﻿@using System.Linq.Dynamic.Core
+@using System.Globalization
+
+@inherits BaseComponent
+<header class="header header-inverse bg-img" style="background-image: url(../assets/img/gallery/1.jpg)" data-overlay="7">
+    <div class="header-info">
+        <div class="left">
+            <h1 class="header-title">Calendar</h1>
+        </div>
+
+        <div class="right flex-middle">
+            <form class="lookup lookup-lg lookup-circle lookup-right">
+                <input type="text" name="s">
+            </form>
+        </div>
+    </div>
+
+    <div class="header-action">
+        <div class="flexbox align-items-center gap-items-4" style="    width: 220px;">
+            <a class="text-white" href="#" @onclick="@(()=>{ Previous(); })" data-calendar="prev"><i class="ti-angle-left"></i></a>
+            <span class="text-white fs-16" id="calendar-title">@GetCalendarTitle()</span>
+            <a class="text-white" href="#" @onclick="@(()=>{ Next(); })" data-calendar="next"><i class="ti-angle-right"></i></a>
+
+        </div>
+
+        <nav class="nav">
+            <a class="nav-link" href="#" @onclick="Today" @onclick:preventDefault>Today</a>
+            <a class="nav-link @(Mode == Modes.Month ? "active" : "")" href="#" @onclick="() => ChangeMode(Modes.Month)" @onclick:preventDefault>Month</a>
+            <a class="nav-link @(Mode == Modes.Week ? "active" : "")" href="#" @onclick="() => ChangeMode(Modes.Week)" @onclick:preventDefault>Week</a>
+            <a class="nav-link @(Mode == Modes.Day ? "active" : "")" href="#" @onclick="() => ChangeMode(Modes.Day)" @onclick:preventDefault>Day</a>
+            <div class="dropdown">
+                <a class="nav-link dropdown-toggle" data-toggle="dropdown" href="#">More</a>
+                <div class="dropdown-menu dropdown-menu-right">
+                    <a class="dropdown-item" href="#" data-calendar-view="agendaWeek">Agenda week</a>
+                    <a class="dropdown-item" href="#" data-calendar-view="agendaDay">Agenda day</a>
+                    <a class="dropdown-item" href="#" data-calendar-view="listYear">List year</a>
+                    <a class="dropdown-item" href="#" data-calendar-view="listMonth">List month</a>
+                    <a class="dropdown-item" href="#" data-calendar-view="listWeek">List week</a>
+                    <a class="dropdown-item" href="#" data-calendar-view="listDay">List day</a>
+                </div>
+            </div>
+        </nav>
+    </div>
+</header>
+<div class="main-content p-0">
+<div class="calendar">
+    @{
+        var weekCursor = 2;
+        var dayCursor = 1;
+
+        List<(DateTime date, string activity)> activities = new List<(DateTime, string)>();
+    }
+        @if (Mode == Modes.Month || Mode == Modes.Week)
+        {
+            string[] dayNames = new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
+
+            for (int i = 0; i < 7; i++)
+            {
+                <div class="calendar-header" style="grid-row:1;grid-column:@(i + 1)">
+                    <div class="calendar-title bg-dark text-white">
+                        @dayNames[i]
+                    </div>
+                </div>
+            }
+        }
+
+        @* else if (Mode == Modes.Day) *@
+        @* { *@
+        @*     <div class="calendar-header" style="grid-row:1;grid-column:1; grid-column-end: span 7"> *@
+        @*         <div class="calendar-title bg-dark text-white text-center"> *@
+        @*             @DateTime.Today.ToString("dddd, dd MMMM yyyy") *@
+        @*         </div> *@
+        @*     </div> *@
+        @* } *@
+
+        @if (Mode == Modes.Month)
+        {
+            weekCursor = 2;
+            dayCursor = 1;
+            foreach (var day in Days) // Diasumsikan 'Days' adalah list hari dalam bulan
+            {
+                 var tasksForDay = Tasks.Where(t => t.DueDate?.Date == day.Date).ToList();
+                 @* var holidaysForDay = Holidays.Where(t => t.StartDate?.Date == day.Date).ToList();
+                 var jobsForDay = Jobs.Where(t => t.Created?.Date == day.Date).ToList(); *@
+                 @* var eventsForDay = Jobs.Where(t => t.DueDate?.Date == day.Date).ToList(); *@
+
+                <div class="calendar-day @CalendarDayClass(day)" style="grid-row:@weekCursor;grid-column:@dayCursor">
+                    <div class="calendar-title">@day.ToString("dd")</div>
+                    <div class="calendar-content-container">
+
+                        @* Tasks *@
+                        @if (tasksForDay.Any())
+                        {
+                            @foreach (var task in tasksForDay)
+                            {
+                                <div class="calendar-content calendar-task">
+                                    <i class="fad fa-tasks"></i> @task.TaskName
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-events">
+                                <i class="fad fa-info-circle"></i> No events yet
+                            </div>
+                        }
+
+                        @* Holidays *@
+                        @* @if (holidaysForDay.Any())
+                        {
+                            @foreach (var hol in holidaysForDay)
+                            {
+                                <div class="calendar-content calendar-holiday">
+                                    @if (Session.IsAdmin) {
+                                        <i class="fad fa-calendar-check"></i> @hol.AssignedTo?.FirstName
+                                    } else {
+                                        <i class="fad fa-calendar-check"></i><p> Your Holiday</p>
+
+                                    }
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-events">
+                                <i class="fad fa-info-circle"></i> No events yet
+                            </div>
+                        } *@
+
+                        @* Job Request *@
+                        @* @if (jobsForDay.Any())
+                        {
+                            @foreach (var job in jobsForDay)
+                            {
+                                <div class="calendar-content calendar-job">
+                                    <i class="fad fa-briefcase"></i> @job?.FirstName
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-events">
+                                <i class="fad fa-info-circle"></i> No events yet
+                            </div>
+                        } *@
+
+                        @* Event *@
+                        @* @if (eventsForDay.Any())
+                        {
+                            @foreach (var event in eventsForDay)
+                            {
+                                <div class="calendar-content calendar-event">
+                                    <i class="fad fa-briefcase"></i> @event.Name
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-events">
+                                <i class="fad fa-info-circle"></i> No events yet
+                            </div>
+                        } *@
+                    </div>
+                </div>
+
+                dayCursor++;
+                if (day.DayOfWeek == DayOfWeek.Sunday)
+                {
+                    dayCursor = 1;
+                    weekCursor++;
+                }
+            }
+        }
+        else if (Mode == Modes.Week)
+        {
+            var monday = SelectedDate; // Gunakan SelectedDate untuk menentukan minggu ini
+            while (monday.DayOfWeek != DayOfWeek.Monday) // Cari hari Senin di minggu ini
+            {
+                monday = monday.AddDays(-1);
+            }
+
+            for (int i = 0; i < 7; i++)
+            {
+                var day = monday.AddDays(i);
+                var tasksForDay = Tasks.Where(t => t.DueDate?.Date == day.Date).ToList();
+                @* var holidaysForDay = Holidays.Where(t => t.StartDate?.Date == day.Date).ToList();
+                var jobsForDay = Jobs.Where(t => t.Created?.Date == day.Date).ToList(); *@
+                 @* var eventsForDay = Jobs.Where(t => t.DueDate?.Date == day.Date).ToList(); *@
+                <div class="calendar-day @CalendarDayClass(day)" style="grid-row:2;grid-column:@(i+1)">
+                    <div class="calendar-title">@day.ToString("dddd, dd MMM")</div>
+                    <div class="calendar-content-container">
+
+                        @* Tasks *@
+                        @if (tasksForDay.Any())
+                        {
+                            @foreach (var task in tasksForDay)
+                            {
+                                <div class="calendar-content calendar-task">
+                                    <i class="fad fa-tasks"></i> @task.TaskName
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-events">
+                                <i class="fad fa-info-circle"></i> No events yet
+                            </div>
+                        }
+
+                        @* Holidays *@
+                        @* @if (holidaysForDay.Any())
+                        {
+                            @foreach (var hol in holidaysForDay)
+                            {
+                                <div class="calendar-content calendar-holiday">
+                                    @if (Session.IsAdmin) {
+                                        <i class="fad fa-calendar-check"></i> @hol.AssignedTo?.FirstName
+                                    } else {
+                                        <i class="fad fa-calendar-check"></i><p> Your Holiday</p>
+
+                                    }
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-events">
+                                <i class="fad fa-info-circle"></i> No events yet
+                            </div>
+                        } *@
+
+                        @* Job Request *@
+                        @* @if (jobsForDay.Any())
+                        {
+                            @foreach (var job in jobsForDay)
+                            {
+                                <div class="calendar-content calendar-job">
+                                    <i class="fad fa-briefcase"></i> @job?.FirstName
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-events">
+                                <i class="fad fa-info-circle"></i> No events yet
+                            </div>
+                        } *@
+
+                        @* Event *@
+                        @* @if (eventsForDay.Any())
+                        {
+                            @foreach (var event in eventsForDay)
+                            {
+                                <div class="calendar-content calendar-event">
+                                    <i class="fad fa-briefcase"></i> @event.Name
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-events">
+                                <i class="fad fa-info-circle"></i> No events yet
+                            </div>
+                        } *@
+                    </div>
+                </div>
+            }
+        }
+        else if (Mode == Modes.Day)
+        {
+            var day = SelectedDate; // Gunakan SelectedDate untuk menampilkan hari yang dipilih
+            var isToday = SelectedDate.Date == DateTime.Today;
+            var tasksForDay = Tasks.Where(t => t.DueDate?.Date == SelectedDate.Date).ToList();
+            @* var holidaysForDay = Holidays.Where(t => t.StartDate?.Date == SelectedDate.Date).ToList();
+            var jobsForDay = Jobs.Where(t => t.Created?.Date == SelectedDate.Date).ToList(); *@
+             @* var eventsForDay = Jobs.Where(t => t.DueDate?.Date == SelectedDate.Date).ToList(); *@
+            <div class="calendar-day @(isToday ? "calendar-current-day" : "")" style="grid-row:2;grid-column:1; grid-column-end:span 7;">
+                <div class="calendar-title">@day.ToString("dddd, dd MMMM yyyy")</div>
+                <div class="calendar-content-container">
+
+                        @* Tasks *@
+                        @if (tasksForDay.Any())
+                        {
+                            @foreach (var task in tasksForDay)
+                            {
+                                <div class="calendar-content calendar-task">
+                                    <i class="fad fa-tasks"></i> @task.TaskName
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-events">
+                                <i class="fad fa-info-circle"></i> No events yet
+                            </div>
+                        }
+
+                        @* Holidays *@
+                        @* @if (holidaysForDay.Any())
+                        {
+                            @foreach (var hol in holidaysForDay)
+                            {
+                                <div class="calendar-content calendar-holiday">
+                                    @if (Session.IsAdmin) {
+                                        <i class="fad fa-calendar-check"></i> @hol.AssignedTo?.FirstName
+                                    } else {
+                                        <i class="fad fa-calendar-check"></i><p> Your Holiday</p>
+
+                                    }
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-events">
+                                <i class="fad fa-info-circle"></i> No events yet
+                            </div>
+                        } *@
+
+                        @* Job Request *@
+                        @* @if (jobsForDay.Any())
+                        {
+                            @foreach (var job in jobsForDay)
+                            {
+                                <div class="calendar-content calendar-job">
+                                    <i class="fad fa-briefcase"></i> @job?.FirstName
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-events">
+                                <i class="fad fa-info-circle"></i> No events yet
+                            </div>
+                        } *@
+
+                        @* Event *@
+                        @* @if (eventsForDay.Any())
+                        {
+                            @foreach (var event in eventsForDay)
+                            {
+                                <div class="calendar-content calendar-event">
+                                    <i class="fad fa-briefcase"></i> @event.Name
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="no-events">
+                                <i class="fad fa-info-circle"></i> No events yet
+                            </div>
+                        } *@
+                </div>
+            </div>
+        }
+</div>
+</div>
+@code {
+    public enum Modes
+    {
+        Day,
+        Week,
+        Month,
+        Year
+    }
+    public Modes Mode { get; set; } = Modes.Month;
+    public List<DateTime> Days { get; set; } = new List<DateTime>();
+
+    //UPDATE ACTIVITY TASKS, HOLIDAYS, JOB, EVENTS
+    public List<TaskListItem> Tasks { get; set; } = new List<TaskListItem>();
+    @* public List<JobRequest> Jobs { get; set; } = new List<JobRequest>();
+    public List<HolidayManager> Holidays { get; set; } = new List<HolidayManager>(); *@
+    @* public List<TaskListItem> Events { get; set; } = new List<Events>(); *@
+
+    public int Month { get; set; }
+    public int Year { get; set; }
+    public DateTime SelectedDate { get; set; } = DateTime.Today;
+    public List<DateTime> HighlightDates { get; set; } = new();
+
+    protected override void OnInitialized()
+    {
+        SetMonth(DateTime.Now.Year, DateTime.Now.Month);
+
+		HighlightDates = Session.Data.Set<FinancialYearComponent>()
+            .Select(e => e.Date)
+            .Distinct()
+            .Take(2)
+            .ToList();
+
+        foreach (var date in HighlightDates)
+        {
+            Trace.WriteLine($" - {date:yyyy-MM-dd}");
+        }
+
+        if (Session.IsAdmin) {
+            Tasks = Session.Data.Set<TaskListItem>()
+                    .OrderBy(t => t.DueDate)
+                    .ToList();
+
+            @* Holidays = Session.Data.Set<HolidayManager>()
+                    .OrderBy(t => t.StartDate)
+                    .ToList(); *@
+
+            @* Jobs = Session.Data.Set<JobRequest>()
+                    .OrderBy(t => t.Created)
+                    .ToList(); *@
+
+            @* Events = Session.Data.Set<JobRequest>()
+                    .OrderBy(t => t.Created)
+                    .ToList(); *@
+        } else {
+            Tasks = Session.Data.Set<TaskListItem>()
+                .Where(t => t.AssignedTo.Id == Session.CurrentUser.Id)
+                .OrderBy(t => t.DueDate)
+                .ToList();
+
+            @* Holidays = Session.Data.Set<HolidayManager>()
+                .Where(t => t.AssignedTo.Id == Session.CurrentUser.Id)
+                .OrderBy(t => t.StartDate)
+                .ToList();
+
+            Jobs = Session.Data.Set<JobRequest>()
+                .Where(t => t.AssignedTo.Id == Session.CurrentUser.Id)
+                .OrderBy(t => t.Created)
+                .ToList(); *@
+
+            @* Events = Session.Data.Set<TaskListItem>()
+                .Where(t => t.AssignedToUserId == Session.CurrentUser.Id)
+                .OrderBy(t => t.Created)
+                .ToList(); *@
+        }
+    }
+
+    public string GetCalendarTitle()
+    {
+        if (Mode == Modes.Month)
+        {
+            return $"{CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(Month).ToUpper()} {Year}";
+        }
+        else if (Mode == Modes.Week)
+        {
+            // Mulai dari SelectedDate, dapatkan awal minggu (Senin)
+            var diff = DayOfWeek.Monday - SelectedDate.DayOfWeek;
+            var startOfWeek = SelectedDate.AddDays(diff);
+            var endOfWeek = startOfWeek.AddDays(6);
+
+            // Jika beda bulan, tunjukkan range bulannya
+            var startMonth = CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(startOfWeek.Month).ToUpper();
+            var endMonth = CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(endOfWeek.Month).ToUpper();
+
+            if (startOfWeek.Month == endOfWeek.Month)
+            {
+                return $"{startOfWeek.Day} - {endOfWeek.Day} {startMonth} {startOfWeek.Year}";
+            }
+            else
+            {
+                return $"{startOfWeek.Day} {startMonth} - {endOfWeek.Day} {endMonth} {endOfWeek.Year}";
+            }
+        }
+        else if (Mode == Modes.Day)
+        {
+            return SelectedDate.ToString("dddd, dd MMMM yyyy", CultureInfo.CurrentCulture);
+        }
+
+        return "";
+    }
+
+
+    public async Task Next()
+    {
+        if (Mode == Modes.Month)
+        {
+            var month = Month + 1;
+            var year = Year;
+            if (month == 13)
+            {
+                month = 1;
+                year++;
+            }
+            await SetMonth(year, month);
+        }
+        else if (Mode == Modes.Week)
+        {
+            SelectedDate = SelectedDate.AddDays(7);
+            await SetMonth(SelectedDate.Year, SelectedDate.Month);
+        }
+        else if (Mode == Modes.Day)
+        {
+            SelectedDate = SelectedDate.AddDays(1);
+            await SetMonth(SelectedDate.Year, SelectedDate.Month);
+        }
+    }
+
+    public async Task Previous()
+    {
+        if (Mode == Modes.Month)
+        {
+            var month = Month - 1;
+            var year = Year;
+            if (month == 0)
+            {
+                month = 12;
+                year--;
+            }
+            await SetMonth(year, month);
+        }
+        else if (Mode == Modes.Week)
+        {
+            SelectedDate = SelectedDate.AddDays(-7);
+            await SetMonth(SelectedDate.Year, SelectedDate.Month);
+        }
+        else if (Mode == Modes.Day)
+        {
+            SelectedDate = SelectedDate.AddDays(-1);
+            await SetMonth(SelectedDate.Year, SelectedDate.Month);
+        }
+    }
+
+    public string CalendarDayClass(DateTime date)
+    {
+         if (HighlightDates.Count < 2)
+            return string.Empty; // Jika HighlightDates tidak terisi dengan cukup data, tidak perlu beri class apapun
+
+        // Ambil start dan end range dari HighlightDates
+        var startRange = HighlightDates.Min(); // Tanggal pertama dari HighlightDates
+        var endRange = HighlightDates.Max(); // Tanggal terakhir dari HighlightDates
+
+        // Jika tanggal berada di luar rentang yang diambil dari HighlightDates
+        if (date < startRange || date > endRange)
+        {
+            return "calendar-outside-fy"; // Dimerahkan
+        };
+
+        if (date.Date == DateTime.Now.Date)
+            return "calendar-current-day";
+
+        if (date.Month == Month)
+            return "";
+
+        return "calendar-not-current";
+    }
+
+
+    public async Task SetMonth(int year, int month)
+    {
+        Month = month;
+        Year = year;
+        Days = new List<DateTime>();
+
+        var currDate = new DateTime(Year,Month,1);
+        while(currDate.Month == month)
+        {
+            Days.Add(currDate);
+            currDate = currDate.AddDays(1);
+        }
+        currDate = new DateTime(Year,Month,1);
+        while(Days.First().DayOfWeek != DayOfWeek.Monday)
+        {
+            currDate = currDate.AddDays(-1);
+            Days.Insert(0, currDate);
+        }
+
+        currDate = Days.Last();
+        while(Days.Last().DayOfWeek != DayOfWeek.Sunday)
+        {
+            currDate = currDate.AddDays(1);
+            Days.Add(currDate);
+        }
+
+        await UpdateUI();
+    }
+
+    public async Task Today()
+    {
+        var today = DateTime.Today;
+        SelectedDate = today; // ⬅️ ini perlu
+        await SetMonth(today.Year, today.Month);
+    }
+
+
+    public void ChangeMode(Modes newMode)
+    {
+        Mode = newMode;
+        StateHasChanged();
+    }
+}

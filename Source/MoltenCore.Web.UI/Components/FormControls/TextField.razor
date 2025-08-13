@@ -1,0 +1,49 @@
+﻿@inherits CoreFormControl
+
+    <FieldWrapper AutoResizeColumn="AutoResizeColumn" Button="@TitleButton" Icon="@Icon" @ref="Wrapper" ColumnSpan="ColumnSpan" IsValid="@IsValid" Title="@Title" Help="@Help">
+        @if (ReadOnly)
+        {
+            <input type="text" class="form-control" value="@GetValue()" disabled="">
+        }
+        else
+        {
+            if(false)
+            {
+                  <input type="text" class="form-control @ValidationCssClass()" value="@GetValue()"  @oninput="@((e) => { UserEnteredText(e.Value?.ToString()); })" />
+            }
+            else
+            {
+                  <input type="text" class="form-control @ValidationCssClass()" value="@GetValue()"   @onchange="@((e) => { Updated(e.Value?.ToString()); })" />
+            }
+
+          
+        }
+        </FieldWrapper>
+
+
+@code 
+{
+    FieldWrapper Wrapper { get; set; }
+    protected override void OnInitialized()
+    {
+
+    }
+
+    public async Task Updated(string text)
+    {
+        OnChange(text);
+    }
+
+    string LastInputText = "";
+    public async Task UserEnteredText(string text)
+    {
+        
+        LastInputText = text;
+        await Task.Delay(1500);
+        if(text == LastInputText)
+        {
+            OnChange(text);
+        }
+        //  Wrapper.UpdateUI();
+    }
+}

@@ -1,0 +1,13 @@
+﻿@inherits BaseUIUtility
+<div style="display:none">UTILITY ID: @ID</div>
+<CascadingValue Value="this">
+    <ModalStackHost @ref="@ModalHost" />
+</CascadingValue>
+<input type="hidden" id="state" @onchange="@((x)=> { BrowserStateChanged(x.Value.ToString()); })" />
+<input type="hidden" id="notification-host" @onchange="@((x)=> { NotificationClicked(x.Value.ToString()); })" />
+<input type="hidden" id="report-host" @onchange="@((x)=> { ReportClicked(x.Value.ToString()); })" />
+<input type="hidden" id="command-host" @onchange="@((x)=> { Command(x.Value.ToString()); })" />
+
+@code {
+   
+}

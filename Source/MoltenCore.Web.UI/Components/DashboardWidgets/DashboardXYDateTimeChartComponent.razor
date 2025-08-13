@@ -1,0 +1,110 @@
+﻿@using ChartJs.Blazor.Charts
+@inherits BaseDashboardWidget
+<div class="card">
+    <div class="card-header card-inverse bg-@Context.Item.Color.ToString().ToLower()">
+        <h5 class="card-title "><i class="@Context.Item.Icon.CssClass"></i> @Context.Item.Title</h5>
+        <ul class="card-controls">
+            <li class="dropdown">
+                <a data-toggle="dropdown" href="#" aria-expanded="false"><i class="ti-more-alt rotate-90"></i></a>
+                <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 24px; left: 26px;">
+                    <a @onclick="@(()=> { Context.EYDateMode = DashboardItemContext.EYDateDisplayType.LineChart; Context.Changed = true; UpdateUI(); })" class="dropdown-item" href="#">Line Chart</a>
+                    <a @onclick="@(()=> { Context.EYDateMode = DashboardItemContext.EYDateDisplayType.BarChart; Context.Changed = true; UpdateUI(); })" class="dropdown-item" href="#">Bar Chart</a>
+
+                    <a style="display:none" @onclick="@(()=> { Context.EYDateMode = DashboardItemContext.EYDateDisplayType.StackedBarChart; Context.Changed = true; UpdateUI(); })" class="dropdown-item" href="#">Stacked Bar Chart</a>
+                    <a style="display:none" @onclick="@(()=> { Context.EYDateMode = DashboardItemContext.EYDateDisplayType.BarChartHorizontal; Context.Changed = true; UpdateUI(); })" class="dropdown-item" href="#">Bar Chart (Horizontal)</a>
+
+                </div>
+            </li>
+            <li @onclick="@(()=>{ UpdateItem(); })"><a class="card-btn-reload" href="#" title=""><i class="fad fa-circle-notch"></i></a></li>
+        </ul>
+    </div>
+
+    <div class="card-body card-body">
+        @if (!Context.IsLoading)
+        {
+            @RenderXyChart()
+
+            @if (ShowBenchmark)
+            {
+                <div>@Context.DataLoadTime</div>
+            }
+        }
+        else
+        {
+            <LoadingViewComponent Text="Loading dashboard data.." />
+        }
+
+    </div>
+</div>
+@code {
+    public RenderFragment RenderXyChart()
+    {
+        var item = Context;
+        if (item.Changed) { item.Index = item.Index + 1; }
+        if (item.EYDateMode == DashboardItemContext.EYDateDisplayType.LineChart)
+        {
+            if (item.Changed)
+            {
+                item.LineConfig = (ChartHelpers.DateAndCountChart(item.Data as ChartHelpers.XYDateTimeModel));
+            }
+            var ret = new RenderFragment(builder =>
+            {
+                builder.OpenComponent<ChartJsLineChart>(item.Index);
+                builder.AddAttribute(item.Index, "Config", item.LineConfig);
+                builder.AddComponentReferenceCapture(item.Index, (x) => { item.Line = x as ChartJsLineChart; });
+                builder.CloseComponent(); ;
+            });
+            item.Changed = false;
+            return ret;
+        }
+        if (item.EYDateMode == DashboardItemContext.EYDateDisplayType.StackedBarChart)
+        {
+            if (item.Changed)
+            {
+                item.StackedBarConfig = (ChartHelpers.MakeStackedBar(item.Data as ChartHelpers.XYDateTimeModel));
+            }
+            var ret = new RenderFragment(builder =>
+            {
+                builder.OpenComponent<ChartJsBarChart>(item.Index);
+                builder.AddAttribute(item.Index, "Config", item.StackedBarConfig);
+                builder.AddComponentReferenceCapture(item.Index, (x) => { item.StackedBar = x as ChartJsBarChart; });
+                builder.CloseComponent(); ;
+            });
+            item.Changed = false;
+            return ret;
+        }
+        if (item.EYDateMode == DashboardItemContext.EYDateDisplayType.BarChart)
+        {
+            if (item.Changed)
+            {
+                item.BarConfig = (ChartHelpers.MakeBar(item.Data as ChartHelpers.XYDateTimeModel));
+            }
+            var ret = new RenderFragment(builder =>
+            {
+                builder.OpenComponent<ChartJsBarChart>(item.Index);
+                builder.AddAttribute(item.Index, "Config", item.BarConfig);
+                builder.AddComponentReferenceCapture(item.Index, (x) => { item.Bar = x as ChartJsBarChart; });
+                builder.CloseComponent(); ;
+            });
+            item.Changed = false;
+            return ret;
+        }
+        if (item.EYDateMode == DashboardItemContext.EYDateDisplayType.BarChartHorizontal)
+        {
+            if (item.Changed)
+            {
+                item.BarConfig = (ChartHelpers.MakeBarHorizontal(item.Data as ChartHelpers.XYDateTimeModel));
+            }
+            var ret = new RenderFragment(builder =>
+            {
+                builder.OpenComponent<ChartJsBarChart>(item.Index);
+                builder.AddAttribute(item.Index, "Config", item.BarConfig);
+                builder.AddComponentReferenceCapture(item.Index, (x) => { item.Bar = x as ChartJsBarChart; });
+                builder.CloseComponent(); ;
+            });
+            item.Changed = false;
+            return ret;
+        }
+        return null;
+    }
+}

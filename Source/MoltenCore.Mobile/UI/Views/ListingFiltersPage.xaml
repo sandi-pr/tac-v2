@@ -1,0 +1,47 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ui:BasePage  xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               BackgroundColor="{Static ui:ShellTheme.Background}"
+                xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+                   xmlns:controls="clr-namespace:MoltenCore.Mobile.UI.Controls"
+             x:Class="MoltenCore.Mobile.UI.Views.ListingFiltersPage">
+    <ContentPage.Content >
+        <StackLayout Spacing="0" BackgroundColor="{Static ui:ShellTheme.Background}">
+            <StackLayout Margin="10,10,10,10" IsVisible="{Binding ShowSearch}">
+                <Frame Padding="1,1,1,1" BackgroundColor="#ebebeb" HasShadow="False" CornerRadius="2">
+                    <Frame Padding="1,1,1,1" BackgroundColor="White" HasShadow="False"  CornerRadius="2">
+                        <StackLayout Padding="10,0,0,0">
+                            <Entry Placeholder="Search filters.." Text="{Binding Search}" PlaceholderColor="Gray" TextColor="{Static ui:ShellTheme.Dark}" />
+                        </StackLayout>
+
+                    </Frame>
+                </Frame>
+            </StackLayout>
+            <ListView BackgroundColor="{x:Static ui:ShellTheme.Background}" Grid.ColumnSpan="2" Grid.Row="3"  Margin="0,0,0,0" HasUnevenRows="true" ItemsSource="{Binding Filters}">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <ViewCell>
+                            <StackLayout Margin="0,0,0,0" BackgroundColor="White">
+                                <Frame CornerRadius="4" Padding="8,5,8,5" BackgroundColor="White">
+                                    <StackLayout Orientation="Vertical" Spacing="0" Padding="10,10,10,10">
+                                        <StackLayout Orientation="Horizontal">
+                                            <Label VerticalOptions="Center" MaxLines="1" WidthRequest="22" HorizontalTextAlignment="Center" FontFamily="{StaticResource FontAwesome}" TextColor="{Binding Color}" FontAttributes="Bold" FontSize="16" Text="{Binding Icon}" Margin="0,0,0,2" />
+                                            <Label VerticalOptions="Center" MaxLines="1" Text="{Binding Name}" FontSize="16" Margin="0,0,0,2" />
+                                        </StackLayout>
+                                        <StackLayout Margin="0,10,0,0">
+                                            <controls:ListingFilterControl />
+                                        </StackLayout>
+                                    </StackLayout>
+                                </Frame>
+                            </StackLayout>
+                        </ViewCell>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+            <StackLayout Orientation="Horizontal" IsVisible="{Binding NotBusy}" VerticalOptions="End" Padding="10,10,10,10" Spacing="0" Grid.Row="1" BackgroundColor="{Static ui:ShellTheme.Dark}">
+                <Button HorizontalOptions="FillAndExpand" Margin="0,0,5,0"  BackgroundColor="{Static ui:ShellTheme.Danger}" Command="{Binding CancelCommand}" Text="Reset" />
+                <Button HorizontalOptions="FillAndExpand" Margin="5,0,0,0"   BackgroundColor="{Static ui:ShellTheme.Success}" Command="{Binding CancelCommand}" Text="Done" />
+            </StackLayout>
+        </StackLayout>
+    </ContentPage.Content>
+</ui:BasePage>

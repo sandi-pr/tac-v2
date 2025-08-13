@@ -1,0 +1,45 @@
+﻿@inherits MapComponentBase
+    <div style="border-radius: 4px;  overflow: hidden;height:500px; " class="map-listing">
+            @if(Controls)
+            {
+        <div style="
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    /* background-color: red; */
+    z-index: 999;
+    pointer-events: none;
+            ">
+                <div style="        width: 38px;  pointer-events: all; position: absolute;  right: 15px;  top: 15px; ">
+
+                    <a href="#" class="btn btn-sm btn-primary"><i class="fad fa-compass"></i></a>
+                </div>
+
+                <div style=" width: 38px; pointer-events: all;  position: absolute;  right: 15px;  bottom:15px; ">
+
+                    <a href="#" @onclick="@(()=>{ZoomIn();})" class="btn btn-sm btn-dark" style="margin-bottom:15px;"><i class="fad fa-plus"></i></a>
+                    <a href="#" @onclick="@(()=>{ZoomOut();})" class="btn btn-sm btn-dark"><i class="fad fa-minus"></i></a>
+                </div>
+        </div>
+            }
+        <div style="display:none">
+            <input id="@(ContainerId)_event_OnCenterChanged" type="text" @onchange="@((x) => { EventTriggered(Events.OnCenterChanged, x.Value?.ToString()); })" />
+            <input id="@(ContainerId)_event_OnMarkerClicked" type="text" @onchange="@((x) => { EventTriggered(Events.OnMarkerClicked, x.Value?.ToString()); })" />
+            <input id="@(ContainerId)_event_OnLineClicked" type="text" @onchange="@((x) => { EventTriggered(Events.OnLineClicked, x.Value?.ToString()); })" />
+            <input id="@(ContainerId)_event_OnZoomChanged" type="text" @onchange="@((x) => { EventTriggered(Events.OnZoomChanged, x.Value?.ToString()); })" />
+            <input id="@(ContainerId)_event_Boundschanged" type="text" @onchange="@((x) => { EventTriggered(Events.OnBoundsChanged, x.Value?.ToString()); })" />
+            <input id="@(ContainerId)_event_MarkerDragged" type="text" @onchange="@((x) => { EventTriggered(Events.OnMarkerDragged, x.Value?.ToString()); })" />
+
+            <input id="@(ContainerId)_event_PinCount" type="text" />
+        </div>
+        <div style="width:100%;height:100%;" id="@ContainerId" class="map-control">
+
+        </div>
+        <div style="z-index: 9999999;  position: absolute;  left: 50%;  top: 50%;  pointer-events: none;   width: 42.43px;  height: 42.43px; margin-left: -14.2px; margin-top: 39.57px;">
+
+        </div>
+    </div>
+
+@code {
+   
+}

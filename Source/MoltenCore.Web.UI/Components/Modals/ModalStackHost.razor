@@ -1,0 +1,53 @@
+﻿@inherits BaseModalComponent
+<CascadingValue Value="@this" IsFixed="true">
+    @foreach (var item in Stack.OrderByDescending(o => o == Current && o.Modal != null))
+    {
+        if (item != Current && item.Modal != null) { item.Modal.Hide(); }
+        if (item == Current && item.Modal != null) { item.Modal.Show(); }
+        <ModalStackItemComponent Item="item" />
+    }
+</CascadingValue>
+@code {
+    public ModalStackItem Current => Stack.LastOrDefault();
+    public List<ModalStackItem> Stack = new List<ModalStackItem>();
+
+    int seed = 0;
+
+    public async Task<T> ShowForResult<T>(ModalStackItem item)
+    {
+        try
+        {
+            seed = seed + 1000;
+            Stack.Add(item);
+            await UpdateUI();
+            var ret = await item.AwaitResult();
+            Stack.Remove(item);
+            await UpdateUI();
+           // Task.Run(async delegate{
+           //     await Task.Delay(50);
+           //     InvokeAsync(async delegate { UpdateUI(); });
+          //  });
+            //await UpdateUI();
+            return (T)ret;
+        }
+        catch (Exception e)
+        {
+            var x = "";
+            Stack.Remove(item);
+            await UpdateUI();
+            return default(T);
+        }
+    }
+
+
+    public async Task<ModalConfirmResult> Confirm()
+    {
+        return await Current.Confirmed();
+    }
+
+    public async Task UpdateUI()
+    {
+        await InvokeAsync(async () => { StateHasChanged(); });
+        await Task.Delay(5);
+    }
+}

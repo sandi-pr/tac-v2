@@ -1,0 +1,29 @@
+﻿@inherits BaseComponent
+@if (User != null)
+{
+
+        if (User.Avatar != null)
+        {
+            <img style="        background-color: @User.UserColor!important; border: @(Border) px solid white;" class="avatar @ExtraCssClass bg-dark" src="@User.Avatar" alt="...">
+        }
+        else
+        {
+            <span style="background-color:@User.UserColor!important;border: @(Border) px solid white;" class="avatar @ExtraCssClass bg-dark">@User.Initials</span>
+        }    
+
+}
+else
+{
+    <span class="avatar @ExtraCssClass bg-dark">@Initials</span>
+}
+@code {
+    [Parameter]
+    public User User { get; set; }
+    [Parameter]
+    public int Border { get; set; }
+    [Parameter]
+    public string ExtraCssClass { get; set; }
+
+    [Parameter]
+    public string Initials { get; set; } = "??";
+}

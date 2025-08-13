@@ -1,0 +1,825 @@
+﻿@inherits BaseComponent
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <header class="card-header bg-dark">
+                <h6 style="color:white;" class="card-title card-title-bold"><i class="fad fa-filter"></i> Preference Filters</h6>
+            </header>
+
+            <div class="card-body">
+                <div class="row">
+
+                    <Dropdown Title="Preference Type" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { Mode = (Modes)x; UpdateUI(); })" GetValue="@(()=> { return Mode; })" Items="@(ModeItems)" />
+
+                    @if (Mode == Modes.PropertyPreferences)
+                    {
+                        <Dropdown Title="Property Name" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { CurrentTypeProperty = (PropertyInfo)x; PropMeta = CurrentTypeProperty.Meta(); UpdateUI(); })" GetValue="@(()=> { return CurrentTypeProperty; })" Items="@(PropertyItems)" />
+                    }
+                    @if(Mode == Modes.GroupPreferences)
+                    {
+                        <div class="col-md-4">
+
+                            <a style="margin-top: 32px;" @onclick="@(()=>{ AddGroup(); })" href="#" class="btn btn-success"><i class="fad fa-plus-circle"></i> Add Group</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+@if (Mode == Modes.TypePreferences)
+{
+    @foreach (var group in TypeMetaProperties.GroupBy(g => g.Meta().Group).Where(w => w.Key != null && w.Key != ""))
+    {
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <header class="card-header bg-info">
+                        <h6 class="card-title card-title-bold" style="color:white;"><i class="@IconForKey(group.Key)"></i> @group.Key</h6>
+                    </header>
+
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                Preference
+                            </div>
+                            <div class="col-md-4">
+                                Mode
+                            </div>
+                            <div class="col-md-4">
+                                Value
+                            </div>
+                        </div>
+                        @foreach (var typeMetaProp in group)
+                        {
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <input type="text" class="form-control" value="@typeMetaProp.Name.AddSpaces()" disabled="">
+                                    </div>
+                                </div>
+                                <Dropdown Items="@(PreferenceItemModeItems)" IsValid="@(()=> { return new ValidationResponse(true); })" GetValue="@(()=> { return GetTypePreferenceMode(typeMetaProp); })" OnChange="@((x)=> {  SetTypePreferenceMode(typeMetaProp, (PreferenceModes)x); })" />
+                                @if (GetTypePreferenceMode(typeMetaProp) == PreferenceModes.UserControlled)
+                                {
+                                    <FormViewFieldComponent HideTitle="true" Property="typeMetaProp" PostChange="@((x)=>{ SetTypePreferenceValue(typeMetaProp, x); })" BoundModel="Meta" />
+                                }
+                                else
+                                {
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <input type="text" class="form-control" value="@GetTypePreferenceValue(typeMetaProp)" disabled="">
+                                        </div>
+                                    </div>
+                                }
+
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    }
+}
+@if (Mode == Modes.PropertyPreferences)
+{
+    @foreach (var group in PropertyMetaProperties.GroupBy(g => g.Meta().Group).Where(w => w.Key != null && w.Key != ""))
+    {
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <header class="card-header bg-success">
+                        <h6 class="card-title card-title-bold" style="color:white;"><i class="@IconForKey(group.Key)"></i> @group.Key</h6>
+                    </header>
+
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                Preference
+                            </div>
+                            <div class="col-md-4">
+                                Mode
+                            </div>
+                            <div class="col-md-4">
+                                Value
+                            </div>
+                        </div>
+                        @foreach (var propMetaProp in group)
+                        {
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <input type="text" class="form-control" value="@propMetaProp.Name.AddSpaces()" disabled="">
+                                    </div>
+                                </div>
+                                <Dropdown Items="@(PreferenceItemModeItems)" IsValid="@(()=> { return new ValidationResponse(true); })" GetValue="@(()=> { return GetPropPreferenceMode(propMetaProp); })" OnChange="@((x)=> {  SetPropPreferenceMode(propMetaProp, (PreferenceModes)x); })" />
+
+                                @if (GetPropPreferenceMode(propMetaProp) == PreferenceModes.UserControlled)
+                                {
+                                    <FormViewFieldComponent HideTitle="true" Property="propMetaProp" PostChange="@((x)=>{ SetPropPreferenceValue(propMetaProp, x); })" BoundModel="PropMeta" />
+                                }
+                                else
+                                {
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <input type="text" class="form-control" value="@GetPropPreferenceValue(propMetaProp)" disabled="">
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}
+@if (Mode == Modes.CreateFormPreferences)
+{
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <header class="card-header bg-info">
+                    <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-list-alt"></i> Available Properties</h6>
+                </header>
+
+                <div class="card-body">
+                    <div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                @foreach (var property in TypeProperties.Where(w => !CreateProperties.Contains(w) && !w.IsReadOnly()))
+                                {
+                                    <div @onclick="@(() => { CreateProperties.Add(property); UpdateUI();SaveDisplayPreferences(); })" style="display: inline-block; margin-right: 10px; margin-bottom: 10px;">
+                                        <button class="btn btn-dark btn-xs" type="button"><i class="@property.Meta().Icon"></i> @property.Name.AddSpaces()</button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <header class="card-header bg-info">
+                    <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-check"></i> Visible Properties</h6>
+                </header>
+
+                <div class="card-body">
+                    <div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                @foreach (var property in CreateProperties.OrderBy(o => o.Name))
+                                {
+                                    <div @onclick="@(() => { CreateProperties.Remove(property); UpdateUI();SaveDisplayPreferences(); })" style="display: inline-block; margin-right: 10px; margin-bottom: 10px;">
+                                        <button class="btn btn-success btn-xs" type="button"><i class="@property.Meta().Icon"></i> @property.Name.AddSpaces()</button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+@if (Mode == Modes.EditFormPreferences)
+{
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <header class="card-header bg-info">
+                    <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-list-alt"></i> Available Properties</h6>
+                </header>
+
+                <div class="card-body">
+                    <div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                @foreach (var property in TypeProperties.Where(w => !EditProperties.Contains(w) && !w.IsReadOnly()))
+                                {
+                                    <div @onclick="@(() => { EditProperties.Add(property); UpdateUI();SaveDisplayPreferences(); })" style="display: inline-block; margin-right: 10px; margin-bottom: 10px;">
+                                        <button class="btn btn-dark btn-xs" type="button"><i class="@property.Meta().Icon"></i> @property.Name.AddSpaces()</button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <header class="card-header bg-info">
+                    <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-check"></i> Visible Properties</h6>
+                </header>
+
+                <div class="card-body">
+                    <div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                @foreach (var property in EditProperties.OrderBy(o => o.Name))
+                                {
+                                    <div @onclick="@(() => { EditProperties.Remove(property); UpdateUI(); SaveDisplayPreferences();})" style="display: inline-block; margin-right: 10px; margin-bottom: 10px;">
+                                        <button class="btn btn-success btn-xs" type="button"><i class="@property.Meta().Icon"></i> @property.Name.AddSpaces()</button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+@if (Mode == Modes.TablePreferences)
+{
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <header class="card-header bg-info">
+                    <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-list-alt"></i> Available Properties</h6>
+                </header>
+                <div class="card-body">
+                    <div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                @foreach (var property in TypeProperties.Where(w => !TableProperties.Contains(w) && !TableOptionalProperties.Contains(w)))
+                                {
+                                    <div style="display: inline-block; margin-right: 10px; margin-bottom: 10px;">
+                                        <div class="btn-group">
+                                            <button class="btn btn-dark btn-xs" type="button"><i class="@property.Meta().Icon"></i> @property.Name.AddSpaces()</button>
+                                            <button @onclick="@(() => { TableProperties.Add(property); UpdateUI(); SaveDisplayPreferences();})" class="btn btn-success btn-xs" type="button"><i class="fad fa-check"></i> </button>
+                                            <button @onclick="@(() => { TableOptionalProperties.Add(property); UpdateUI(); SaveDisplayPreferences();})" class="btn btn-info btn-xs" type="button"><i class="fad fa-asterisk"></i> </button>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <header class="card-header bg-info">
+                    <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-check"></i> Active Properties</h6>
+                </header>
+                <div class="card-body">
+                    <div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                @foreach (var property in TableProperties)
+                                {
+                                    <div style="display: inline-block; margin-right: 10px; margin-bottom: 10px;">
+                                        <div class="btn-group">
+                                            <button @onclick="@(() => { MoveUp(property, TableProperties);})" class="btn btn-dark btn-xs" type="button"><i class="fad fa-chevron-left"></i> </button>
+                                            <button class="btn btn-success btn-xs" type="button"><i class="@property.Meta().Icon"></i> @property.Name.AddSpaces()</button>
+                                            <button @onclick="@(() => { TableProperties.Remove(property); UpdateUI(); SaveDisplayPreferences();})" class="btn btn-danger btn-xs" type="button"><i class="fad fa-trash"></i></button>
+                                            <button @onclick="@(() => { MoveDown(property, TableProperties);})" class="btn btn-dark btn-xs" type="button"><i class="fad fa-chevron-right"></i> </button>
+
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <header class="card-header bg-info">
+                    <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-columns"></i> Optional Properties</h6>
+                </header>
+                <div class="card-body">
+                    <div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                @foreach (var property in TableOptionalProperties.OrderBy(o => o.Name))
+                                {
+                                    <div style="display: inline-block; margin-right: 10px; margin-bottom: 10px;">
+                                        <div class="btn-group">
+                                            <button class="btn btn-info btn-xs" type="button"><i class="@property.Meta().Icon"></i> @property.Name.AddSpaces()</button>
+                                            <button @onclick="@(() => { TableOptionalProperties.Remove(property); UpdateUI(); SaveDisplayPreferences();})" class="btn btn-danger btn-xs" type="button"><i class="fad fa-trash"></i></button>
+
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+@if (Mode == Modes.InfoPanelPreferences)
+{
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <header class="card-header bg-info">
+                    <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-list-alt"></i> Available Properties</h6>
+                </header>
+
+                <div class="card-body">
+                    <div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                @foreach (var property in TypeProperties.Where(w => !InfoProperties.Contains(w)))
+                                {
+                                    <div @onclick="@(() => { InfoProperties.Add(property); UpdateUI(); SaveDisplayPreferences();})" style="display: inline-block; margin-right: 10px; margin-bottom: 10px;">
+                                        <button class="btn btn-dark btn-xs" type="button"><i class="@property.Meta().Icon"></i> @property.Name.AddSpaces()</button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <header class="card-header bg-info">
+                    <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-check"></i> Visible Properties</h6>
+                </header>
+
+                <div class="card-body">
+                    <div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                @foreach (var property in InfoProperties.OrderBy(o => o.Name))
+                                {
+                                    <div @onclick="@(() => { InfoProperties.Remove(property); UpdateUI(); SaveDisplayPreferences(); })" style="display:inline-block;margin-right:10px;margin-bottom:10px;">
+                                        <button class="btn btn-success btn-xs" type="button"><i class="@property.Meta().Icon"></i> @property.Name.AddSpaces()</button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+}
+
+@if (Mode == Modes.GroupPreferences)
+{
+    <div class="row">
+        @{ 
+            var grouped = Groups.SelectMany(s => s.Properties).ToList();
+            var ungrouped = TypeProperties.Where(w => !grouped.Contains(w)).Where(w => InfoProperties.Contains(w) || TableProperties.Contains(w) || TableOptionalProperties.Contains(w) || EditProperties.Contains(w) || CreateProperties.Contains(w));
+        }
+        <div class="col-md-12">
+            <div class="card">
+                @if(ungrouped.Any())
+                {
+                    <header class="card-header bg-info">
+                        <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-list-alt"></i> Available Properties</h6>
+                    </header>
+
+                    <div class="card-body">
+                        <div>
+                            <div class="row">
+                                <div class="col-md-12">
+                                    @foreach (var property in ungrouped.OrderBy(o => o.Name))
+                                    {
+                                        <div style="display: inline-block; margin-right: 10px; margin-bottom: 10px;">
+                                            <div class="btn-group">
+                                                <button class="btn btn-dark btn-xs" type="button"><i class="@property.Meta().Icon"></i> @property.Name.AddSpaces()</button>
+                                                <button class="btn btn-success dropdown-toggle btn-xs" data-toggle="dropdown" aria-expanded="false"></button>
+                                                <div class="dropdown-menu" x-placement="top-start" style="position: absolute; will-change: top, left; top: -2px; left: 0px;">
+                                                    <h6 class="dropdown-header">Move</h6>
+                                                    @foreach (var g in Groups)
+                                                    {
+                                                        <a @onclick="@(()=>{ g.Properties.Add(property);  SaveDisplayPreferences(); UpdateUI(); })" class="dropdown-item" href="#">@g.Name</a>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                    </div>
+                </div>
+                }
+
+                @foreach(var group in Groups.Where(w => w.Properties.Any() || w.IsNew))
+                {
+            <header class="card-header bg-info">
+                <h6 class="card-title card-title-bold" style="color:white;"><i class="@group.Icon"></i> @group.Name</h6>
+                <div class="btn-group">
+                    
+                    <button @onclick="@(() => { MoveUp(group,Groups);})" class="btn btn-light btn-xs" type="button"><i class="fad fa-chevron-up"></i></button>
+                    <button @onclick="@(() => { MoveDown(group,Groups);})"  class="btn btn-light btn-xs" type="button"><i class="fad fa-chevron-down"></i></button>
+                    <button @onclick="@(() => { EditGroup(group);})" class="btn btn-warning btn-xs" type="button"><i class="fad fa-pencil"></i></button>
+                </div>
+            </header>
+
+                    <div class="card-body">
+                        <div>
+                            <div class="row">
+                                <div class="col-md-12">
+                                    @foreach (var property in group.Properties)
+                                    {
+                                        <div style="display:inline-block;margin-right:10px;margin-bottom:10px;">
+                                            <div class="btn-group">
+                                                <button @onclick="@(()=>{ MoveUp(property, group.Properties); })" class="btn btn-light btn-xs" type="button"><i class="fad fa-chevron-left"></i></button>
+                                                <button class="btn btn-dark btn-xs" type="button"><i class="@property.Meta().Icon"></i> @property.Name.AddSpaces()</button>
+                                                <button @onclick="@(()=>{ group.Properties.Remove(property);UpdateUI(); })" class="btn btn-danger btn-xs" type="button"><i class="fad fa-trash"></i></button>
+                                                <button class="btn btn-success dropdown-toggle btn-xs" data-toggle="dropdown" aria-expanded="false"></button>
+                                                <div class="dropdown-menu" x-placement="top-start" style="position: absolute; will-change: top, left; top: -2px; left: 0px;">
+                                                    <h6 class="dropdown-header">Move</h6>
+                                                    @foreach (var g in Groups.Where(w => w.Name != group.Name))
+                                                    {
+                                                        <a @onclick="@(()=>{group.Properties.Remove(property); g.Properties.Add(property);  SaveDisplayPreferences(); UpdateUI(); })" class="dropdown-item" href="#">@g.Name</a>
+                                                    }
+                                                </div>
+                                                <button @onclick="@(()=>{ MoveDown(property, group.Properties); })" class="btn btn-light btn-xs" type="button"><i class="fad fa-chevron-right"></i></button>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+          <ModalView @ref="GroupEditModal" ShowCancel="false" ConfirmText="Done" OnConfirm="@(async ()=>{ SaveDisplayPreferences();UpdateUI();return new ModalConfirmResult() { Result = true, Success = true }; })" Title="Edit Group">
+              <div class="row">
+                  <FormViewFieldComponent HideTitle="true" Property="EditNameProp" PostChange="@((x)=>{ CurrentGroup.Name = x.ToString();  })" BoundModel="CurrentGroup" />
+                  <FormViewFieldComponent HideTitle="true" Property="EditIconProp" PostChange="@((x)=>{ CurrentGroup.Icon = x.ToString(); })" BoundModel="CurrentGroup" />
+              </div>
+          </ModalView>
+}
+
+
+
+@code {
+
+    public PropertyInfo EditNameProp = typeof(FormGroup).GetProperty("Name");
+    public PropertyInfo EditIconProp = typeof(FormGroup).GetProperty("Icon");
+    public ModalView GroupEditModal  { get; set; }
+    [Parameter]
+    public string Type { get; set; }
+    public Type RealType { get; set; }
+    public TypeMeta Meta { get; set; }
+    public PropMeta PropMeta { get; set; }
+    public List<PropertyInfo> TypeMetaProperties { get; set; }
+    public List<PropertyInfo> PropertyMetaProperties
+    {
+        get
+        {
+            if (CurrentTypeProperty != null)
+            {
+                var meta = CurrentTypeProperty.Meta();
+                return meta.GetType().GetProperties().OrderBy(o => o.Name).ToList();
+            }
+            return new List<PropertyInfo>();
+        }
+
+    }
+    public void AddGroup()
+    {
+        CurrentGroup = new FormGroup() { IsNew = true};
+        Groups.Add(CurrentGroup);
+        GroupEditModal.UpdateUI();
+        GroupEditModal.ShowForResult();
+    }
+    public FormGroup CurrentGroup { get; set; }
+    public void EditGroup(FormGroup group)
+    {
+        CurrentGroup = group;
+        GroupEditModal.UpdateUI();
+        GroupEditModal.Show();
+    }
+
+    public void MoveUp<T>(T item, List<T> list)
+    {
+        var start = list.IndexOf(item);
+        list.Move(list.IndexOf(item), MoveDirection.Up);
+        var end = list.IndexOf(item);
+        SaveDisplayPreferences();
+        UpdateUI();
+    }
+
+    public void MoveDown<T>(T item, List<T> list)
+    {
+        var start = list.IndexOf(item);
+        list.Move(list.IndexOf(item), MoveDirection.Down);
+        var end = list.IndexOf(item);
+        SaveDisplayPreferences();
+        UpdateUI();
+    }
+
+    public void SaveDisplayPreferences()
+    {
+        //clear all form prefs
+        //Reload meta
+        //compare system state vs state of this form
+        //add prefs where needed
+        //reload meta
+        var rems = new List<string>() {
+            "AllowOnTable",
+            "ShowOnTable",
+            "ShowOnTable",
+            "ShowOnEdit",
+            "ShowOnInfo",
+            "ShowOnCreate",
+            "TableIndex" ,
+            "Index",
+            "Group",
+            "GroupIndex",
+            "GroupIcon"
+        };
+        var old = PropMeta.Preferences().Where(w => rems.Contains(w.Name)).ToList();
+        foreach (var pref in old)
+        {
+            PropMeta.Preferences().Remove(pref);
+        }
+        foreach (var prop in TypeProperties)
+        {
+            var meta = prop.Meta(true);
+            var table = TableProperties.Contains(prop);
+            var tableOptional = TableOptionalProperties.Contains(prop);
+            var edit = EditProperties.Contains(prop);
+            var create = CreateProperties.Contains(prop);
+            var info = InfoProperties.Contains(prop);
+
+            var group = Groups.SingleOrDefault(s => s.Properties.Contains(prop));
+
+            if (group != null)
+            {
+                var groupPref = new PropMetaPreference() { Name = nameof(meta.Group), TypeProperty = prop.Name, Type = RealType.Name, Value = group.Name };
+                PropMeta.Preferences().Add(groupPref);
+
+                var orderPref = new PropMetaPreference() { Name = nameof(meta.GroupIndex), TypeProperty = prop.Name, Type = RealType.Name, Value = Groups.IndexOf(group).ToString() };
+                PropMeta.Preferences().Add(orderPref);
+
+                var propIndex = new PropMetaPreference() { Name = nameof(meta.Index), TypeProperty = prop.Name, Type = RealType.Name, Value = group.Properties.IndexOf(prop).ToString() };
+                PropMeta.Preferences().Add(propIndex);
+
+                var iconPref = new PropMetaPreference() { Name = nameof(meta.GroupIcon), TypeProperty = prop.Name, Type = RealType.Name, Value = group.Icon };
+                PropMeta.Preferences().Add(iconPref);
+            }
+
+            var tableIndex = -1;
+            if (table == true)
+            {
+                tableIndex = TableProperties.IndexOf(prop);
+            }
+
+            if (meta.ShowOnTable != table)
+            {
+                var pref = new PropMetaPreference() { Name = nameof(meta.ShowOnTable), TypeProperty = prop.Name, Type = RealType.Name, Value = table.ToString() };
+                PropMeta.Preferences().Add(pref);
+                // if(meta.TableIndex != tableIndex)
+                //  {
+                var pref2 = new PropMetaPreference() { Name = nameof(meta.TableIndex), TypeProperty = prop.Name, Type = RealType.Name, Value = tableIndex.ToString() };
+                PropMeta.Preferences().Add(pref2);
+                //  }
+            }
+            if (meta.AllowOnTable != tableOptional)
+            {
+                var pref = new PropMetaPreference() { Name = nameof(meta.AllowOnTable), TypeProperty = prop.Name, Type = RealType.Name, Value = tableOptional.ToString() };
+                PropMeta.Preferences().Add(pref);
+            }
+            if (meta.ShowOnInfo != info)
+            {
+                var pref = new PropMetaPreference() { Name = nameof(meta.ShowOnInfo), TypeProperty = prop.Name, Type = RealType.Name, Value = info.ToString() };
+                PropMeta.Preferences().Add(pref);
+            }
+            if (meta.ShowOnCreate != create)
+            {
+                var pref = new PropMetaPreference() { Name = nameof(meta.ShowOnCreate), TypeProperty = prop.Name, Type = RealType.Name, Value = create.ToString() };
+                PropMeta.Preferences().Add(pref);
+            }
+            if (meta.ShowOnEdit != edit)
+            {
+                var pref = new PropMetaPreference() { Name = nameof(meta.ShowOnEdit), TypeProperty = prop.Name, Type = RealType.Name, Value = edit.ToString() };
+                PropMeta.Preferences().Add(pref);
+            }
+            meta = prop.Meta(true);
+        }
+        MetaPreferences.Current().Save();
+
+        UpdateMetadata();
+    }
+
+    public List<PropertyInfo> TypeProperties { get; set; }
+    public List<ListItem> ModeItems { get; set; }
+    public List<ListItem> PropertyItems { get; set; }
+    public List<ListItem> PreferenceItemModeItems { get; set; }
+    public PropertyInfo CurrentTypeProperty { get; set; }
+
+    public List<FormGroup> Groups = new List<FormGroup>();
+
+    public class FormGroup
+    {
+        public bool IsNew { get; set; }
+        public string Name { get; set; }
+        [Icon]
+        public string Icon { get; set; }
+        public List<PropertyInfo> Properties = new List<PropertyInfo>();
+    }
+
+    public List<PropertyInfo> TableProperties = new List<PropertyInfo>();
+    public List<PropertyInfo> TableOptionalProperties = new List<PropertyInfo>();
+
+    public List<PropertyInfo> CreateProperties = new List<PropertyInfo>();
+
+    public List<PropertyInfo> EditProperties = new List<PropertyInfo>();
+
+    public List<PropertyInfo> InfoProperties = new List<PropertyInfo>();
+
+    public void UpdateMetadata()
+    {
+        EditProperties = TypeProperties.Where(w => RealType.Meta().DetailsForm().Contains(w.Name)).ToList();
+        CreateProperties = TypeProperties.Where(w => RealType.Meta().CreateForm().Contains(w.Name)).ToList();
+        TableProperties = TypeProperties.Where(w => RealType.Meta().TableForm().Contains(w.Name)).OrderBy(o => o.Meta().TableIndex).ToList();
+        TableOptionalProperties = TypeProperties.Where(w => RealType.Meta().TableOptionalForm().Contains(w.Name)).ToList();
+        InfoProperties = TypeProperties.Where(w => RealType.Meta().InfoForm().Contains(w.Name)).ToList();
+
+        var gg = TypeProperties.OrderBy(o => o.Meta().GroupIndex).GroupBy(g => g.Meta().Group);
+        var newgroups = Groups.Where(w => w.Properties.Count == 0);
+        Groups = new List<FormGroup>();
+        foreach (var group in gg.Where(w => w.Key != null))
+        {
+            Groups.Add(new FormGroup()
+            {
+                Name = group.Key,
+                Icon = group.FirstOrDefault()?.Meta().GroupIcon,
+                Properties = group.OrderBy(o => o.Meta().Index).ToList()
+            });
+        }
+        foreach(var group in newgroups)
+        {
+            Groups.Add(group);
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        if (Type != null)
+        {
+            RealType = BaseDB.GetDBTypeFromName(Type);
+            Meta = RealType.Meta();
+            TypeMetaProperties = Meta.GetType().GetProperties().ToList();
+            TypeProperties = RealType.GetProperties().OrderBy(o => o.Name).ToList();
+            ModeItems = (Enum.GetValues(typeof(Modes)).Cast<Modes>().Select(s => new ListItem(s.ToString().AddSpaces(), s,s.EnumIcon())).ToList());
+            PropertyItems = TypeProperties.Select(s => new ListItem(s.Name.AddSpaces(), s, s.Meta().Icon)).OrderBy(o => o.Title).ToList();
+            if (TypeProperties.Any()) { CurrentTypeProperty = TypeProperties.First(); PropMeta = CurrentTypeProperty.Meta(); }
+            PreferenceItemModeItems = (Enum.GetNames(typeof(PreferenceModes)).Select(s => new ListItem(s.AddSpaces(), Enum.Parse(typeof(PreferenceModes), s))).OrderBy(o => o.Title).ToList());
+            UpdateMetadata();
+        }
+    }
+
+    public string IconForKey(string key)
+    {
+        if (key == "General") { return "fad fa-circle"; }
+        if (key == "Navigation") { return "fad fa-directions"; }
+        if (key == "Features") { return "fad fa-box-check"; }
+        return "";
+    }
+
+    public Modes Mode { get; set; }
+    public enum Modes
+    {
+        [PropMeta(Icon = "fad fa-cube")]
+        TypePreferences,
+        [PropMeta(Icon = "fad fa-list-alt")]
+        PropertyPreferences,
+        [PropMeta(Icon = "fad fa-asterisk")]
+        CreateFormPreferences,
+        [PropMeta(Icon = "fad fa-edit")]
+        EditFormPreferences,
+        [PropMeta(Icon = "fad fa-table")]
+        TablePreferences,
+        [PropMeta(Icon = "fad fa-info-square")]
+        InfoPanelPreferences,
+        [PropMeta(Icon = "fad fa-layer-group")]
+        GroupPreferences,        
+    }
+
+    public enum PreferenceModes
+    {
+        [PropMeta(Icon = "fad fa-server")]
+        SystemControlled,
+        [PropMeta(Icon = "fad fa-user")]
+        UserControlled
+    }
+
+    //Type Meta
+    public string GetTypePreferenceValue(PropertyInfo prop)
+    {
+        var match = MetaPreferences.Current().Types.FirstOrDefault(s => s.Name == prop.Name && s.Type == RealType.Name);
+        if (match != null)
+        {
+            return match.Value;
+        }
+        var meta = RealType.Meta();
+        return prop.GetValue(meta)?.ToString() ?? "NULL";
+    }
+
+    public PreferenceModes GetTypePreferenceMode(PropertyInfo prop)
+    {
+        var match = MetaPreferences.Current().Types.FirstOrDefault(s => s.Name == prop.Name && s.Type == RealType.Name);
+        if (match == null)
+        {
+            return PreferenceModes.SystemControlled;
+        }
+        return PreferenceModes.UserControlled;
+    }
+
+    public void SetTypePreferenceValue(PropertyInfo prop, object value)
+    {
+        if (value != null)
+        {
+            var match = MetaPreferences.Current().Types.FirstOrDefault(s => s.Name == prop.Name && s.Type == RealType.Name);
+            match.Value = value.ToString();
+            MetaPreferences.Current().Save();
+            Meta = RealType.Meta(true);
+        }
+        UpdateUI();
+    }
+
+    public void SetTypePreferenceMode(PropertyInfo prop, PreferenceModes mode)
+    {
+        if (mode != PreferenceModes.SystemControlled)
+        {
+            var pref = new TypeMetaPreference()
+            {
+                Type = RealType.Name,
+                Name = prop.Name,
+                Value = GetTypePreferenceValue(prop)
+            };
+            MetaPreferences.Current().Types.Add(pref);
+            MetaPreferences.Current().Save();
+            Meta = RealType.Meta(true);
+        }
+        else
+        {
+            var match = MetaPreferences.Current().Types.FirstOrDefault(s => s.Name == prop.Name && s.Type == RealType.Name);
+            if (match != null)
+            {
+                MetaPreferences.Current().Types.Remove(match);
+                MetaPreferences.Current().Save();
+                Meta = RealType.Meta(true);
+            }
+        }
+        UpdateUI();
+    }
+
+    //Prop Meta
+    public string GetPropPreferenceValue(PropertyInfo prop)
+    {
+        var match = MetaPreferences.Current().Properties.FirstOrDefault(s => s.Name == prop.Name && s.Type == RealType.Name && s.TypeProperty == CurrentTypeProperty.Name);
+        if (match != null)
+        {
+            return match.Value;
+        }
+        var meta = prop.Meta();
+        return prop.GetValue(meta)?.ToString() ?? "NULL";
+    }
+
+    public PreferenceModes GetPropPreferenceMode(PropertyInfo prop)
+    {
+        var match = MetaPreferences.Current().Properties.FirstOrDefault(s => s.Name == prop.Name && s.Type == RealType.Name && s.TypeProperty == CurrentTypeProperty.Name);
+        if (match == null)
+        {
+            return PreferenceModes.SystemControlled;
+        }
+        return PreferenceModes.UserControlled;
+    }
+
+    public void SetPropPreferenceValue(PropertyInfo prop, object value)
+    {
+        if (value != null)
+        {
+            var match = MetaPreferences.Current().Properties.FirstOrDefault(s => s.Name == prop.Name && s.Type == RealType.Name && s.TypeProperty == CurrentTypeProperty.Name);
+            match.Value = value.ToString();
+            MetaPreferences.Current().Save();
+            PropMeta = CurrentTypeProperty.Meta(true);
+        }
+        UpdateUI();
+    }
+
+    public void SetPropPreferenceMode(PropertyInfo prop, PreferenceModes mode)
+    {
+        if (mode != PreferenceModes.SystemControlled)
+        {
+            var pref = new PropMetaPreference()
+            {
+                Type = RealType.Name,
+                Name = prop.Name,
+                TypeProperty = CurrentTypeProperty.Name,
+                Value = GetPropPreferenceValue(prop)
+            };
+            MetaPreferences.Current().Properties.Add(pref);
+            MetaPreferences.Current().Save();
+            Meta = RealType.Meta(true);
+        }
+        else
+        {
+            var match = MetaPreferences.Current().Properties.FirstOrDefault(s => s.Name == prop.Name && s.Type == RealType.Name && s.TypeProperty == CurrentTypeProperty.Name);
+            if (match != null)
+            {
+                MetaPreferences.Current().Properties.Remove(match);
+                MetaPreferences.Current().Save();
+                Meta = RealType.Meta(true);
+            }
+        }
+        UpdateUI();
+    }
+}

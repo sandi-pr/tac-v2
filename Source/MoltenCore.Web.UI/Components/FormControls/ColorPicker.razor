@@ -1,0 +1,45 @@
+﻿@inherits CoreFormControl
+
+    <FieldWrapper Icon="@Icon" AutoResizeColumn="AutoResizeColumn" ColumnSpan="ColumnSpan" Title="@Title" Help="@Help">
+        @if (ReadOnly)
+        {
+            <div class="input-group">
+              <div class="input-group-prepend">
+                <button class="input-group-text"><i class="fad fa-palette"></i></button>
+              </div>
+               <input type="text" class="form-control" value="@GetValue()" disabled="">
+            </div>
+           
+        }
+        else
+        {
+            <div class="input-group">
+              <div class="input-group-prepend">
+                <button class="input-group-text"><i class="fad fa-palette"></i></button>
+              </div>
+               <input type="text" autocomplete="off" class="form-control minicolors-input @ValidationCssClass()" data-provide="colorpicker" value="@GetValue()" @onchange="@((x) => OnChange(x.Value))" @oninput="@((e) => OnChange(e.Value))" size="7">
+            @if(GetValue() != null)
+            {
+                <div class="input-group-append">
+                    <button @onclick="@(()=>{ ClearColor(); })" class="input-group-text bg-danger text-white"><i class="fad fa-trash"></i></button>
+                 </div>
+            }                
+            </div>
+            
+        }
+        </FieldWrapper>
+
+
+@code
+{
+    protected override void OnInitialized()
+    {
+        var x = Utility;
+    }
+
+    public async Task ClearColor()
+    {
+        OnChange(null);
+        UpdateUI();
+    }
+}

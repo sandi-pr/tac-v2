@@ -1,0 +1,160 @@
+﻿@using ChartJs.Blazor.Charts
+@inherits BaseDashboardWidget
+<div class="card">
+    <div class="card-header card-inverse bg-@Context.Item.Color.ToString().ToLower()">
+        <h5 class="card-title "><i class="@Context.Item.Icon.CssClass"></i> @Context.Item.Title</h5>
+        <ul class="card-controls">
+
+            <li class="dropdown">
+                <a data-toggle="dropdown" href="#" aria-expanded="false"><i class="fad fa-wrench"></i></a>
+                <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 24px; left: 26px;">
+                    <a @onclick="@(()=> { Context.CountGroupMode = DashboardItemContext.CountGroupDisplayType.Pie; Context.Changed = true; UpdateUI(); })" class="dropdown-item active" href="#">Pie Chart</a>
+                    <a @onclick="@(()=> { Context.CountGroupMode = DashboardItemContext.CountGroupDisplayType.Doughnut; Context.Changed = true; UpdateUI(); })" class="dropdown-item" href="#">Doughnut Chart</a>
+                    <a @onclick="@(()=> { Context.CountGroupMode = DashboardItemContext.CountGroupDisplayType.Bar; Context.Changed = true; UpdateUI(); })" class="dropdown-item" href="#">Bar Chart</a>
+                    <a @onclick="@(()=> { Context.CountGroupMode = DashboardItemContext.CountGroupDisplayType.BarHorizontal; Context.Changed = true; UpdateUI(); })" class="dropdown-item" href="#">Bar Chart (Horizontal)</a>
+                    <a @onclick="@(()=> { Context.CountGroupMode = DashboardItemContext.CountGroupDisplayType.Polar; Context.Changed = true; UpdateUI(); })" class="dropdown-item" href="#">Polar Area Chart</a>
+
+                </div>
+            </li>
+            <li @onclick="@(()=>{ UpdateItem(); })"><a class="card-btn-reload" href="#" title=""><i class="fad fa-circle-notch"></i></a></li>
+        </ul>
+    </div>
+
+    <div class="card-body card-body" style="min-height: 263px;">
+        @if (!Context.IsLoading)
+        {
+            @RenderCounterGroupChart()
+
+            @if (Context.Data != null)
+            {
+                if (!(Context.Data as ChartHelpers.CountGroupModel).DataSets.Any())
+                {
+                    <div style=" position: absolute; margin: auto; left: 25%; text-align: center; vertical-align: middle; width: 50%; top: 46%; ">No data found for selected options.</div>
+                }
+            }
+
+            @if (ShowBenchmark)
+            {
+                <div>@Context.DataLoadTime</div>
+            }
+        }
+        else
+        {
+            <div style=" position: absolute; top: 41%; left: 25%; width: 50%;"><LoadingViewComponent Text="Loading dashboard data.." /></div>
+        }
+
+    </div>
+    @if (false)//(Context.Item as DashboardCounterGroupChart).Options.Any())
+    {
+        <footer class="card-footer  card-inverse bg-dark">
+            <div class="dropdown bootstrap-select">
+                <button type="button" class="btn dropdown-toggle btn-light" data-toggle="dropdown" role="button" title="Today" aria-expanded="false">
+                    <div class="filter-option"><div class="filter-option-inner"><div class="filter-option-inner-inner">@Context.CurrentOption</div></div> </div>
+                </button>
+                <div class="dropdown-menu " role="combobox">
+                    <div class="inner show" role="listbox" aria-expanded="false" tabindex="-1">
+                        <ul class="dropdown-menu inner show">
+                            @foreach (var option in (Context.Item as DashboardCounterGroupChart).Options)
+                            {
+
+                                <li><a @onclick="@(()=> { ChangeOption(option); })" role="option" class="dropdown-item @OptionCss(option)" aria-disabled="false" tabindex="0" aria-selected="false"><span class=" ti-check check-mark"></span><span class="text">@option</span></a></li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    }
+
+</div>
+@code {
+
+    public RenderFragment RenderCounterGroupChart()
+    {
+        var item = Context;
+        if (Context.Changed) { Context.Index = Context.Index + 1; }
+        var index = Context.Index;
+        if (Context.CountGroupMode == DashboardItemContext.CountGroupDisplayType.Pie)
+        {
+            if (Context.Changed)
+            {
+                Context.PieConfig = (ChartHelpers.BakePie(Context.Data as ChartHelpers.CountGroupModel));
+            }
+            var ret = new RenderFragment(builder =>
+            {
+                builder.OpenComponent<ChartJsPieChart>(index);
+                builder.AddAttribute(index, "Config", Context.PieConfig);
+                builder.AddComponentReferenceCapture(index, (x) => { Context.Pie = x as ChartJsPieChart; });
+                builder.CloseComponent(); ;
+            });
+            Context.Changed = false;
+            return ret;
+        }
+        if (Context.CountGroupMode == DashboardItemContext.CountGroupDisplayType.Bar)
+        {
+            if (Context.Changed)
+            {
+                Context.BarConfig = (ChartHelpers.MakeBar(Context.Data as ChartHelpers.CountGroupModel));
+            }
+            var ret = new RenderFragment(builder =>
+            {
+                builder.OpenComponent<ChartJsBarChart>(index);
+                builder.AddAttribute(index, "Config", Context.BarConfig);
+                builder.AddComponentReferenceCapture(index, (x) => { Context.Bar = x as ChartJsBarChart; });
+                builder.CloseComponent(); ;
+            });
+            Context.Changed = false;
+            return ret;
+        }
+        if (Context.CountGroupMode == DashboardItemContext.CountGroupDisplayType.BarHorizontal)
+        {
+            if (Context.Changed)
+            {
+                Context.BarConfig = (ChartHelpers.MakeBarHorizontal(Context.Data as ChartHelpers.CountGroupModel));
+            }
+            var ret = new RenderFragment(builder =>
+            {
+                builder.OpenComponent<ChartJsBarChart>(index);
+                builder.AddAttribute(index, "Config", Context.BarConfig);
+                builder.AddComponentReferenceCapture(index, (x) => { Context.Bar = x as ChartJsBarChart; });
+                builder.CloseComponent(); ;
+            });
+            Context.Changed = false;
+            return ret;
+        }
+        if (Context.CountGroupMode == DashboardItemContext.CountGroupDisplayType.Polar)
+        {
+            if (Context.Changed)
+            {
+                Context.PolarConfig = (ChartHelpers.MakePolar(Context.Data as ChartHelpers.CountGroupModel));
+            }
+            var ret = new RenderFragment(builder =>
+            {
+                builder.OpenComponent<ChartJsPolarAreaChart>(index);
+                builder.AddAttribute(index, "Config", Context.PolarConfig);
+                builder.AddComponentReferenceCapture(index, (x) => { Context.Polar = x as ChartJsPolarAreaChart; });
+                builder.CloseComponent(); ;
+            });
+            Context.Changed = false;
+            return ret;
+        }
+        if (Context.CountGroupMode == DashboardItemContext.CountGroupDisplayType.Doughnut)
+        {
+            if (Context.Changed)
+            {
+                Context.DoughnutConfig = (ChartHelpers.MakeDoughnut(Context.Data as ChartHelpers.CountGroupModel));
+            }
+            var ret = new RenderFragment(builder =>
+            {
+                builder.OpenComponent<ChartJsPieChart>(index);
+                builder.AddAttribute(index, "Config", Context.DoughnutConfig);
+                builder.AddComponentReferenceCapture(index, (x) => { Context.Doughnut = x as ChartJsPieChart; });
+                builder.CloseComponent(); ;
+            });
+            Context.Changed = false;
+            return ret;
+        }
+        Context.Changed = false;
+        return null;
+    }
+}

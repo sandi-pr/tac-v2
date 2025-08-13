@@ -1,0 +1,116 @@
+﻿<DocketViewComponent @ref="Docket" Parent="this">
+    <div class="dock-body ps-container ps-theme-default ps-active-y" data-provide="emoji" data-ps-id="cb61f185-2802-5edc-7f4c-29a6ceb2799c">
+
+        <div class="media media-chat">
+            <img class="avatar" src="../assets/img/avatar/2.jpg" alt="...">
+            <div class="media-body">
+                <p>Hi</p>
+                <p>How are you ...???</p>
+                <p>What are you doing tomorrow?<br>Would you like to get out of the town for a while?</p>
+                <p class="meta"><time datetime="2018">23:58</time></p>
+            </div>
+        </div>
+
+        <div class="media media-meta-day">Today</div>
+
+        <div class="media media-chat media-chat-reverse">
+            <div class="media-body">
+                <p>Hiii, I'm good.</p>
+                <p>How are you doing?</p>
+                <p>Long time no see!</p>
+                <p class="meta"><time datetime="2018">00:06</time></p>
+            </div>
+        </div>
+
+        <div class="media media-chat">
+            <img class="avatar" src="../assets/img/avatar/2.jpg" alt="...">
+            <div class="media-body">
+                <p>Yeah</p>
+                <p>We were out of country for a vacation. We visited several beautiful countries and made a lot of memmories. <svg class="emojione"><description>😜</description><use xlink:href="../assets/vendor//emojione/emojione.svg#emoji-1f61c"></use></svg> <svg class="emojione"><description>😜</description><use xlink:href="../assets/vendor//emojione/emojione.svg#emoji-1f61c"></use></svg></p>
+                <p class="meta"><time datetime="2018">00:07</time></p>
+            </div>
+        </div>
+
+        <div class="media media-chat media-chat-reverse">
+            <div class="media-body">
+                <p>That's awesome!</p>
+                <p>You should tell me everything with all small details. I'm so curious to hear your stories.</p>
+                <p>Did you take pictures?</p>
+                <p class="meta"><time datetime="2018">00:09</time></p>
+            </div>
+        </div>
+
+        <div class="media media-chat">
+            <img class="avatar" src="../assets/img/avatar/2.jpg" alt="...">
+            <div class="media-body">
+                <p>We took a loooot. Here is some of them, I'll show you the rest once we meet.</p>
+                <p class="row gap-1" data-provide="photoswipe">
+                    <a class="col-4 d-inline-block" href="#"><img src="../assets/img/gallery/thumb-sm/8.jpg" alt="..."></a>
+                    <a class="col-4 d-inline-block" href="#"><img src="../assets/img/gallery/thumb-sm/11.jpg" alt="..."></a>
+                    <a class="col-4 d-inline-block" href="#"><img src="../assets/img/gallery/thumb-sm/7.jpg" alt="..."></a>
+                </p>
+                <p class="meta"><time datetime="2018">00:10</time></p>
+            </div>
+        </div>
+
+        <div class="media media-chat media-chat-reverse">
+            <div class="media-body">
+                <p>These places are fantastic. Wish I could join you guys <svg class="emojione"><description>😞</description><use xlink:href="../assets/vendor//emojione/emojione.svg#emoji-1f61e"></use></svg> <svg class="emojione"><description>😞</description><use xlink:href="../assets/vendor//emojione/emojione.svg#emoji-1f61e"></use></svg></p>
+                <p class="meta"><time datetime="2018">00:10</time></p>
+            </div>
+        </div>
+
+        <div class="media media-chat">
+            <img class="avatar ml-0" src="../assets/img/avatar/2.jpg" alt="...">
+            <div class="media-body">
+                <p>You can actually. We are planning our next vacation for new year holidays <svg class="emojione"><description>😉</description><use xlink:href="../assets/vendor//emojione/emojione.svg#emoji-1f609"></use></svg></p>
+                <p class="meta"><time datetime="2018">00:12</time></p>
+            </div>
+        </div>
+
+        <div class="media media-chat media-chat-reverse">
+            <div class="media-body">
+                <p>Are you serious?!! <svg class="emojione"><description>😍</description><use xlink:href="../assets/vendor//emojione/emojione.svg#emoji-1f60d"></use></svg></p>
+                <p class="meta"><time datetime="2018">00:12</time></p>
+            </div>
+        </div>
+
+        <div class="ps-scrollbar-x-rail" style="left: 0px; bottom: -1199px;"><div class="ps-scrollbar-x" tabindex="0" style="left: 0px; width: 0px;"></div></div><div class="ps-scrollbar-y-rail" style="top: 1199px; right: 2px; height: 340px;"><div class="ps-scrollbar-y" tabindex="0" style="top: 265px; height: 75px;"></div></div>
+    </div>
+
+</DocketViewComponent>
+<div id="dock-6" class="dock dock-sm ">
+    <header class="dock-header dock-header-inverse bg-dark">
+        <div class="dock-title">
+            <span><i class="fad fa-commenting-o"></i></span>
+            <span class="fs-13">Message Hossein</span>
+        </div>
+
+        <div class="dock-actions">
+            <span title="" data-provide="tooltip" data-dock="close" data-original-title="Close"></span>
+            <span title="" data-provide="tooltip" data-dock="maximize" data-original-title="Maximize"></span>
+            <span title="" data-provide="tooltip" data-dock="minimize" data-original-title="Minimize"></span>
+        </div>
+    </header>
+
+
+    <footer class="publisher pl-12">
+        <img class="avatar avatar-sm flex-top" src="../assets/img/avatar/1.jpg" alt="...">
+        <input class="publisher-input" placeholder="Write something">
+        <div class="flex-bottom gap-items">
+            <span class="publisher-btn file-group">
+                <i class="fad fa-paperclip file-browser"></i>
+                <input type="file">
+            </span>
+            <a class="publisher-btn" href="#"><i class="fad fa-smile-o"></i></a>
+        </div>
+    </footer>
+</div>
+
+@code { 
+    public DocketViewComponent Docket { get; set; }
+    public async Task Show(string type, string id)
+    {
+
+    }
+}

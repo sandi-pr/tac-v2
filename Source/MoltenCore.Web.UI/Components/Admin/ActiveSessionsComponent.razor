@@ -1,0 +1,180 @@
+﻿@using MoltenCore.Data.SQL.Entities.System.Mobile
+@using static MoltenCore.Web.UI.Components.BaseUIUtility
+@inherits BaseComponent
+
+<div class="row">
+    @foreach(var user in Model.ToList())
+    {
+    <div class="col-md-12">
+        <div class="card">
+            <h4 class="card-title bg-dark">@user.DisplayName <div style="float:right">@user.Tenant</div></h4>
+        
+                <div class="media-list media-list-divided media-list-hover">
+                    @foreach (var instance in user.WebUI.Where(w => w.Browser != null))
+                    {
+                        <div class="media media-single">
+                            <span class="avatar avatar-lg bg-primary"><i class="@instance.Icon.CssClass"></i></span>
+                            <div class="title">
+                                  @instance.Browser.Title [@(new Uri(instance.Browser.Href).PathAndQuery)]
+                                <div class=mt-2>
+                                    <span class="badge badge-dark mr-2"><i class="fad fa-hdd"></i> @instance.Browser?.OS</span>
+                                    <span class="badge badge-dark mr-2"><i class="fad fa-browser"></i>  @instance.Browser?.Browser</span>
+                                    <span class="badge badge-dark mr-2"><i class="fad fa-window-maximize"></i> @(instance.Browser?.WindowWidth)x@(instance.Browser?.WindowHeight) [@instance.Browser?.LayoutSize.ToString().ToUpper()]</span>
+                                    <span class="badge badge-dark mr-2"><i class="fad fa-mouse-pointer"></i> @instance.Browser?.Clicks</span>
+                                    <span class="badge badge-dark mr-2"><i class="fad fa-asterisk"></i> Created: @instance.UI.Created.ToString("dd/MM HH:mm:ss")</span>
+                                    @if(instance.Browser?.LastMove.HasValue ?? false)
+                                    {
+                                        <span class="badge badge-dark mr-2"><i class="fad fa-expand-arrows"></i> Last Move: @instance.Browser?.LastMove?.ToString("dd/MM HH:mm:ss")</span>
+                                    }                                        
+                                </div>
+                            </div>
+                            <div class="dropdown">
+                             <a class="text-lighter" href="#" data-toggle="dropdown" aria-expanded="false"><i class="ti-more-alt rotate-90"></i></a>
+                                <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: -147px;">
+                                    <a class="dropdown-item" href="#"><i class="fad fa-pencil"></i> Test</a>                                                               
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    @foreach (var instance in user.MobileUI)
+                    {
+                        <div class="media media-single">
+                            <span class="avatar avatar-lg @instance.BG"><i class="@instance.Icon.CssClass"></i></span>
+                            <div class="title">
+                                  @instance.CurrentTitle
+                                <div class=mt-2>
+                                    <span class="badge badge-dark mr-2"><i class="fad fa-hdd"></i> @instance.OS [@instance.OSVersion]</span>
+                                    <span class="badge badge-dark mr-2"><i class="fad fa-browser"></i> @instance.Version [@instance.Build]</span>
+                                    <span class="badge badge-dark mr-2"><i class="fad fa-window-maximize"></i> @(instance.Resolution) [@instance.Orientation]</span>
+                                    <span class="badge badge-dark mr-2"><i class="fad fa-globe"></i> @instance.Ip</span>
+                                    <span class="badge badge-dark mr-2"><i class="fad fa-asterisk"></i> Created: @instance.Connected.ToString("dd/MM HH:mm:ss")</span>
+                                    @if(instance.LastUpdate.HasValue)
+                                    {
+                                        <span class="badge badge-dark mr-2"><i class="fad fa-expand-arrows"></i> Last Update: @instance.LastUpdate?.ToString("dd/MM HH:mm:ss")</span>
+                                    }                                        
+                                </div>
+                            </div>
+                            <div class="dropdown">
+                             <a class="text-lighter" href="#" data-toggle="dropdown" aria-expanded="false"><i class="ti-more-alt rotate-90"></i></a>
+                                <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: -147px;">
+                                    <a class="dropdown-item" href="#"><i class="fad fa-pencil"></i> Test</a>                                                               
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>              
+         
+        </div>
+    </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        StartTimer(3);
+    }
+
+    public override async Task TimerTicked()
+    {
+        try
+        {
+            var users = new Dictionary<string, OnlineUserModel>();
+            foreach (var ui in BaseUIUtility.Instances.Select(s => s.Value).Where(w => w.Session !=null && w.Session.CurrentUser != null))
+            {
+                var user = ui.Session.CurrentUser;
+                OnlineUserModel match = null;
+                if (users.ContainsKey(user.Id)) { match = users[user.Id]; } else { match = new OnlineUserModel() { DisplayName = user.DisplayName, Id = user.Id, User = user, Tenant = user.Tenant.Name }; users.Add(user.Id, match); }
+
+                match.WebUI.Add(new WebUI()
+                {
+                        IP = "123",
+                        Browser = ui.Browser,
+                        Icon = WebIcon.Duotone.Browser,
+                        UI = ui
+                });
+            }
+
+            foreach (var ui in HubManager.Connections.Where(w => w.Value.UserId != null))
+            {
+                var userid = ui.Value.UserId;
+                var deviceid = ui.Value.DeviceId;
+                var user = Session.Data.Users.FirstOrDefault(f => f.Id == userid);
+                var device = Session.Data.Set<MobileDevice>().FirstOrDefault(f => f.DeviceId == deviceid);
+                Session.Data.Entry(device).Reload();
+                OnlineUserModel match = null;
+                if (users.ContainsKey(user.Id)) { match = users[user.Id]; } else { match = new OnlineUserModel() { DisplayName = user.DisplayName, Id = user.Id, User = user, Tenant = user.Tenant.Name }; users.Add(user.Id, match); }
+                var icon = WebIcon.Brands.Apple;
+                var bg = "bg-dark";
+                if (device.DevicePlatform == "Android") {  icon = WebIcon.Brands.Android; bg = "bg-success";}
+                match.MobileUI.Add(new MobileUI()
+                {
+                    CurrentPage = device.CurrentPage,
+                    CurrentTitle = device.CurrentTitle,
+                    AppState = device.AppState,
+                    Build = device.AppBuild,
+                    Version = device.AppVersion,
+                    OSVersion = device.OSVersion,
+                    OS = device.DevicePlatform,
+                    Resolution = device.DisplayWidth + "x" + device.DisplayHeight,
+                    Orientation = device.DisplayOrientation,
+                    Ip = ui.Value.Ip,
+                    Connected = ui.Value.Connected,
+                    Hub = ui.Value.HubType.Name,
+                    Id = ui.Key,
+                    Icon = icon,
+                    LastUpdate = device.LastRequest,
+                    BG = bg
+                });
+            }
+
+
+            Model = users.Select(s => s.Value).ToList();
+        }
+        catch(Exception e)
+        {
+            await Alert("Error", e.Message);
+        }
+        UpdateUI();
+    }
+    public class MobileUI
+    {
+        public WebIcon Icon { get; set;} 
+        public string Id { get; set; }
+        public string Hub { get; set; }
+        public string CurrentPage { get; set; }
+        public string CurrentTitle { get; set; }
+        public string AppState { get; set; }
+        public string Build { get; set; }
+        public string Version { get; set; }
+        public string OSVersion { get; set; }
+        public string OS { get; set; }
+        public string Resolution { get; set; }
+        public string Orientation { get; set; }
+        public string Ip { get; set; }
+            public string BG { get; set; }
+        public DateTime Connected { get; set; }
+        public DateTime? LastUpdate { get; set; }
+    }
+
+    public List<OnlineUserModel> Model = new List<OnlineUserModel>();
+
+    public class OnlineUserModel
+    {
+        public string DisplayName { get; set; }
+        public string Tenant { get; set; }
+        public string Id { get;  set;  }
+        public DBUser User { get; set; }
+        public List<WebUI> WebUI = new List<WebUI>();
+        public List<MobileUI> MobileUI = new List<MobileUI>();
+    }
+
+    public class WebUI
+    {
+        public WebIcon Icon { get; set; }
+        public string IP { get; set; }
+        public BrowserState Browser { get; set; }
+        public BaseUIUtility UI { get; set; }
+    }
+
+}

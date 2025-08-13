@@ -1,0 +1,140 @@
+﻿@using System.IO
+@inherits BaseModalComponent
+
+@if(Model != null && Model.Input != null)
+{
+    @if (Uploading)
+    {
+        <div style=" margin-bottom: 10px; font-weight: bold;">Uploading @FileName</div>
+        <div class="progress">
+            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="@Progress" aria-valuemin="0" aria-valuemax="100" style="width: @Progress%;height:25px;">
+                <strong>@((int)Progress)%</strong>
+            </div>
+        </div>
+        <div>
+            <div style="float:right">@ProgressText()</div>
+            <div>@Elapsed() seconds elapsed</div>
+        </div>
+    }
+    <div style="@Style()">
+
+    <textarea @onchange="@((x) => { Inputchanged(x.Value.ToString()); })" id="@Model.Input.ContainerId" style="display:none;"></textarea>
+        <InputFile data-provide="dropify" data-container="@Model.Input.ContainerId" data-max-file-size="@MaxSizeString()" accept="@Model.Input.AllowedExtensions" data-default-file="@Model.Input.PreviewPath()" OnChange="@((x)=> { OnInputFileChange(x); })" />
+        <div>
+            <div style=" margin-top: 10px; float: right; "><b>Types:</b> @Model.Input.AllowedExtensions.Replace(".","").ToUpper().Replace("*","Any")</div>
+            <div style=" margin-top: 10px; "><b>Max Size:</b> @MaxSizeString().Replace("K", " KB").Replace("M", " MB").Replace("G", " GB")</div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public FormFieldUploadModalStackItem Model { get; set; }
+    public bool Uploading { get; set; }
+    public double Progress = 0;
+
+    public async Task Inputchanged(string val)
+    {
+
+    }
+
+    public string MaxSizeString()
+    {
+        var size = (long)Model.Input.MaximumSizeKB;
+        if (size == 0) { size = ((long)10000 * (long)1024) * (long)1024; }
+        var ret = size + "K";
+        if (size > (long)1024)
+        {
+            ret = (size / (long)1024) + "M";
+        }
+        if (size > ((long)1024 * (long)1024))
+        {
+            ret = ((size / (long)1024) / (long)1024) + "G";
+        }
+        return ret;
+    }
+
+    public string Elapsed()
+    {
+        return ((int)(DateTime.Now - Started).TotalSeconds).ToString();
+    }
+
+    public string ProgressText()
+    {
+        var duration = (DateTime.Now - Started).TotalSeconds;
+        var donebytes = Current / 1024;
+        var speed = donebytes / duration;
+        return ((int)(Current / 1024)) + "kb / " + ((int)(Max / 1024)) + "kb (" + (int)speed + " KB/s)";
+    }
+
+    public string Style()
+    {
+        if(Uploading)
+        {
+            return "display:none;";
+        }
+        return "";
+    }
+
+    string FileName;
+    string TmpPath = System.IO.Path.GetTempFileName();
+    long Max {get;set;}
+    long Current {get;set;}
+    DateTime Started = DateTime.Now;
+    bool Hasfile = false;
+    public async Task GetFile(IBrowserFile file)
+    {
+        FileName = file.Name;
+        Started = DateTime.Now;
+        Max = file.Size;
+        byte[] buffer = new byte[32 * 1024];
+        try
+        {
+            Hasfile = false;
+            System.IO.File.Delete(TmpPath);
+        }
+        catch { }
+        using (FileStream ms = new FileStream(TmpPath,FileMode.CreateNew))
+        {
+            var input = file.OpenReadStream(Max);
+            int read;
+            while ((read = await input.ReadAsync(buffer, 0, buffer.Length)) > 0)
+            {
+                ms.Write(buffer, 0, read);
+                Current = ms.Length;
+                Progress = ((double)Current / (double)Max) * (double)100;
+            }
+            Hasfile = true;
+        }
+        Model.Modal.Cancel();
+    }
+
+    public async Task OnInputFileChange(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            var maxsize = Settings.Current().Platform.MaximumUploadSizeKb * 1024;
+
+            if (e.File.Size <= maxsize * 1024)
+            {
+                Uploading = true;
+                UpdateUI();
+                Hasfile = false;
+                GetFile(e.File);
+                while(Hasfile == false)
+                {
+                    await UpdateUI(50);
+                }
+                Model.Input.FileRecieved(e.File.Name, TmpPath);
+
+                Uploading = false;
+                UpdateUI();
+            }
+        }
+        catch (Exception ee)
+        {
+            Progress = 5;
+            var xxx = "";
+        }
+    }
+}

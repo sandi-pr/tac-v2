@@ -1,0 +1,10 @@
+﻿@inherits BaseModalComponent
+<div>
+    <p>@Model.Upload.Text</p>
+    <FileInput ColumnSpan="12" GetValue="@(() => { return null; })" OnTransferCompleted="@((file) => { Model.FileUploaded(file); })" Title="@Model.Title" AllowedExtensions="@Model.AllowExtensions" />
+</div>
+
+@code {
+    [Parameter]
+    public FileUploadModalStackItem Model { get; set; }
+}

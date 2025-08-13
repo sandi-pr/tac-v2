@@ -1,0 +1,167 @@
+﻿@inherits CoreFormControl
+
+    <FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" Button="@TitleButton" ColumnSpan="ColumnSpan" Title="@Title" Help="@Help">
+        @if (ReadOnly)
+        {
+              var boundary = "scrollParent";
+            <div class="dropdown bootstrap-select @ValidationCssClass()">
+                <button style="background: #eaecef;  color: #2b2c2f;" type="button" disabled class="btn dropdown-toggle" data-boundary="@boundary" data-toggle="dropdown" role="button" title="@DisplayValue()" aria-expanded="false">
+                    <div class="filter-option"><div class="filter-option-inner"><div class="filter-option-inner-inner">@if (DisplayIcon() != null && DisplayIcon().Length > 0)
+                    {<i class="@DisplayIcon()"></i> }@DisplayValue()</div></div> </div>
+                </button>
+            </div>
+        }
+        else
+        {
+            var boundary = "scrollParent";
+            <div class="dropdown bootstrap-select @ValidationCssClass()">
+                <button id="@DropDownId" type="button" class="btn dropdown-toggle" data-boundary="@boundary" data-toggle="dropdown" role="button" title="@DisplayValue()" aria-expanded="false">
+                    <div class="filter-option"><div class="filter-option-inner"><div class="filter-option-inner-inner">@if (DisplayIcon() != null && DisplayIcon().Length > 0)
+                    {<i class="@DisplayIcon()"></i> }@DisplayValue()</div></div> </div>
+                </button><div id="@(DropDownId)_menu" class="dropdown-menu" role="combobox" x-placement="bottom-start">
+                    @if (Items.Count > 8)
+                    {
+                        <div class="bs-searchbox">
+                            <input type="text" @oninput="@((__e) => Search = __e.Value.ToString())" class="form-control" autocomplete="off" placeholder="Search.." role="textbox" aria-label="Search">
+                        </div>
+                    }
+
+                    <div class="inner show" role="listbox" aria-expanded="false" tabindex="-1" style="max-height: 354px; overflow-y: auto; min-height: 0px;">
+                        @if(Items.Count > ShowItems.Count)
+                        {
+                            <p style=" text-align: center; font-weight: bold; ">Showing @ShowItems.Count / @Items.Count</p>
+                        }
+                        
+                        <ul class="dropdown-menu inner show">
+
+      
+
+                            @foreach (var item in ShowItems)
+                            {
+                                <li class="@SelectedClass(item)"><a @onclick="@(() => ChangeSelection(item))" role="option" class="dropdown-item" aria-disabled="false" tabindex="0" aria-selected="false"><span class="ti-check check-mark"></span><span class="text">@if (item.Icon != null) {<i class="@item.Icon"></i> }@item.Title</span></a></li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        }
+        </FieldWrapper>
+
+
+@code 
+{
+    [Parameter]
+    public List<ListItem> Items { get; set; }
+
+    List<ListItem> _ShowItems;
+    string _itemsLastSearch;
+    public List<ListItem> ShowItems
+    {
+        get
+        {
+            if(Items.Count > 8)
+            {
+                if(_ShowItems == null || _itemsLastSearch != Search)
+                {
+                    _itemsLastSearch = Search;
+                    _ShowItems = Items.Where(w => w.Title?.ToLower().Contains((Search ?? "").ToLower()) ?? false).Take(25).ToList();
+                }                    
+
+                return _ShowItems;
+            }
+            return Items.Where(w => w.Title?.ToLower().Contains(Search.ToLower()) ?? false).ToList();
+        }
+    }
+
+
+    public string DropDownId = Guid.NewGuid().ToString();
+
+    public string Search { get; set; } = "";
+
+    public ListItem _Selected;
+    public ListItem SelectedItem
+    {
+        get
+        {
+            if (_Selected != null) { return _Selected; }
+            var val = GetValue();
+            if(val == null)
+            {
+                return Items.FirstOrDefault(s => s.Value == null);
+            }
+            var ret = Items.Where(w => w.Value != null).FirstOrDefault(s => s.Value == val || s.Value.Equals(val));
+            if(ret == null)
+            {
+                if(val is BaseEntity)
+                {
+                    if(Items.Where(w => w.Value is Guid).Any())
+                    {
+                        ret = Items.Where(w => w.Value != null).FirstOrDefault(s => (Guid)s.Value == (val as BaseEntity).Id);
+                    }
+                }
+                if(val is DBUser)
+                {
+                    if(Items.Where(w => w.Value is string).Any())
+                    {
+                        ret = Items.Where(w => w.Value != null).FirstOrDefault(s => (string)s.Value == (val as DBUser).Id);
+                    }
+                }
+            }
+            _Selected = ret;
+            return ret;
+        }
+    }
+
+    public string SelectedClass(ListItem value)
+    {
+        if (value.Value == SelectedItem?.Value)
+        {
+            return "selected active";
+        }
+        return "";
+    }
+
+    public void ChangeSelection(ListItem value)
+    {
+        _Selected = null;
+        OnChange(value.Value);
+    }
+
+    public string DisplayValue()
+    {
+        return SelectedItem?.Title ?? "Please Select..";
+    }
+
+    public string DisplayIcon()
+    {
+        return SelectedItem?.Icon;
+    }
+
+    protected override void OnInitialized()
+    {
+
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        try
+        {
+            var currentVal = GetValue();
+            if(currentVal!= null)
+            {
+            if(!currentVal.Equals(_Selected?.Value))
+            {
+                var curr = Items?.FirstOrDefault(f => f.Value.Equals(currentVal));
+                if(curr != null)
+                {
+                    _Selected = curr;
+                    UpdateUI();
+                }
+            }
+                
+            }
+        }
+        catch { }
+        base.OnAfterRender(firstRender);
+    }
+}

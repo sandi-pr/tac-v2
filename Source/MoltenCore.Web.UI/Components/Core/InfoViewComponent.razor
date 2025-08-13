@@ -1,0 +1,181 @@
+﻿@inherits BaseComponent
+@if (Utility == null) // Only render if not inside of details
+{
+    <UIUtilityComponent  Parent="this" @ref="@Utility" />
+}
+
+<CascadingValue Value="@Utility">
+            @{
+            var stages = Context.Stages(Session, Context.Model as BaseEntity);
+        }
+        @if(stages.Any())
+        {
+            <div class="row mt-0"><div class="col mb-3"><div class="card mb-3">
+                <ul class="nav nav-process nav-process-box">
+                    @foreach(var item in stages)
+                    {
+                        <li class="nav-item @item.GetBGColor() @item.CompleteClass()" title="" data-placement="bottom" data-provide="tooltip" data-original-title="@item.Help">
+                            <a class="nav-link" href="#"> <span class="nav-link-number @item.GetCircleColor()"><i class="@item.GetIcon() text-white"></i></span> <span class="nav-title">@item.Name</span> </a>
+                        </li>                                
+                    }
+                  
+                </ul>
+              </div></div></div>
+        }
+    <div class="card-columns">
+        @foreach (var section in Context.Sections.Where(w => !w.Wide).OrderBy(o => o.Items.Count))
+        {
+            var width = "col-xs-12 col-sm-12 col-md-6 col-lg-6 col-xl-4 col-xxl-3 col-xxxl-3";
+            if (Modal) { width = "col-xs-12 col-sm-12 col-md-6 col-lg-6 col-xl-6 col-xxl-4 col-xxxl-4"; }
+            if (section.Wide) { width = "col-md-12"; }
+            if(section.Type == InfoViewSection.SectionType.Map)
+            {
+                var id = Guid.NewGuid().ToString();
+                var map = section.Items.First();
+                               
+                if(map.Data != null)
+                {
+                    <div class="card">
+                        <h5 class="card-title bg-dark"><strong>@(section.Name ?? "Misc.")</strong></h5>
+                                <div id="@id" class="auto-map" data-zoom="16" style="height:250px;pointer-events:none;" data-lat="@map.Data.Split(',').FirstOrDefault()" data-lon="@map.Data.Split(',').LastOrDefault()"> </div>
+                        
+                    </div>
+                }                     
+            }
+            if (section.Type == InfoViewSection.SectionType.KeyValue)
+            {
+                <div class="card">
+                    <h5 class="card-title bg-dark"><strong><i class="@(section.Icon?.CssClass)"></i> @(section.Name ?? "Misc.")</strong></h5>
+
+                    <div class="media-list media-list-divided">
+                        @foreach (var item in section.Items)
+                        {
+                            var val = item.Data ?? "...";
+                            <div class="media media-single">
+                                <span class="title" style="font-weight:500;white-space: nowrap;"><i class="@item.Icon?.CssClass" style="margin-right: 10px;"></i> @item.Title</span>
+                                @if (val.StartsWith("<span"))
+                                {
+                                    @((MarkupString)val)
+                                }
+                                else
+                                {
+                                    <span class="info-right">@((MarkupString)val)</span>
+                                }
+
+                            </div>
+                        }
+
+                    </div>
+                </div>
+            }
+            if (section.Type == InfoViewSection.SectionType.KeyAboveValue)
+            {
+                <div class="card">
+                    <h5 class="card-title bg-dark"><strong>@(section.Name ?? "Misc.")</strong></h5>
+
+                    <div class="media-list media-list-divided">
+                        @foreach (var item in section.Items)
+                        {
+                            <div class="media">
+                                <div class="media-body">
+                                    <p>
+                                        <a class="hover-primary" href="#"><strong>@item.Title</strong></a>
+                                    </p>
+                                    <p>@((MarkupString)(item.Data ?? "..."))</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+    <div class="card-columns" style="columns:1">
+        @foreach (var section in Context.Sections.Where(w => w.Wide))
+        {
+            var width = "col-xs-12 col-sm-12 col-md-6 col-lg-6 col-xl-4 col-xxl-3 col-xxxl-3";
+            if (Modal) { width = "col-xs-12 col-sm-12 col-md-6 col-lg-6 col-xl-6 col-xxl-4 col-xxxl-4"; }
+            if (section.Wide) { width = "col-md-12"; }
+            if (section.Type == InfoViewSection.SectionType.KeyValue)
+            {
+                <div class="card">
+                    <h5 class="card-title bg-dark"><strong><i class="@(section.Icon?.CssClass)"></i> @(section.Name ?? "Misc.")</strong></h5>
+
+                    <div class="media-list media-list-divided">
+                        @foreach (var item in section.Items)
+                        {
+                            var val = item.Data ?? "...";
+                            <div class="media media-single">
+                                <span class="title" style="font-weight:500;"><i class="@item.Icon?.CssClass" style="margin-right: 10px;"></i> @item.Title</span>
+                                @if (val.StartsWith("<span"))
+                                {
+                                    @((MarkupString)val)
+                                }
+                                else
+                                {
+                                    <span class="">@((MarkupString)val)</span>
+                                }
+
+                            </div>
+                        }
+
+                    </div>
+                </div>
+            }
+            if (section.Type == InfoViewSection.SectionType.KeyAboveValue)
+            {
+                <div class="card">
+                    <h5 class="card-title bg-dark"><strong><i class="@(section.Icon?.CssClass)"></i> @(section.Name ?? "Misc.")</strong></h5>
+
+                    <div class="media-list media-list-divided">
+                        @foreach (var item in section.Items)
+                        {
+                            <div class="media">
+                                <div class="media-body">
+                                    <p>
+                                        <a class="hover-primary" href="#"><strong>@item.Title</strong></a>
+                                    </p>
+                                    <p>@((MarkupString)(item.Data ?? "..."))</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+</CascadingValue>
+@if(Context != null && (Context.Model is BaseEntity) && Context.Model.GetType().Meta().ShowCommentsOnInfo)
+{
+    var m = (Context.Model as BaseEntity);
+    <CommentsViewComponent Id="m.Id" Type="@m.GetType().Name" />
+}
+    @code {
+
+        [Parameter]
+        public InfoViewContext Context { get; set; }
+
+        [Parameter]
+        public bool Modal { get; set; }
+
+
+        protected override void OnInitialized()
+        {
+            if (ControllerViewName != null && ControllerViewGroup != null)
+            {
+                var match = CoreUI.ControllerPaths.Find(ControllerViewGroup, ControllerViewName);
+                Context = match.GetView<InfoViewContext>(Session, this);
+            }
+            StartTimer(Context.UpdateIntervalSeconds);
+        }
+
+        public override async Task TimerTicked()
+        {
+
+            await Context.UpdateWithNewContext(this);
+            
+            await UpdateUI(100);
+            await JSRuntime.InvokeVoidAsync("updateAutoMaps");
+        }
+    }

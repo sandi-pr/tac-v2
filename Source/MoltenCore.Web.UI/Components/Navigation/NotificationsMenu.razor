@@ -1,0 +1,267 @@
+﻿@using MoltenCore.Logic.Entities
+@inherits BaseComponent
+@if (Settings.Current().Features.Notifications)
+{
+<li @onclick="@(()=> { OpenedMenu(); })" class="dropdown d-none d-md-block">
+    <span class="topbar-btn " data-toggle="dropdown" aria-expanded="false">
+        <i class="fad fa-bell"></i>
+        @if (NewNotifications > 0)
+        {
+            <span class="badge badge-danger badge-sm" style=" position: relative;  top: -10px; font-size: 10px; line-height: 12px; ">@NewNotifications</span>
+        }
+    </span>
+    <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 65px; left: 48px;max-width:420px!important;">
+
+        <div class="media-list media-list-divided media-list-hover media-list-xs" style="max-height: 400px; overflow-y: auto;width:420px !important">
+            <h6 class="dropdown-header">Notifications</h6>
+            @if (Recent != null)
+            {
+                @foreach (var not in Recent)
+                {
+                        <div class="media @NotSeenCss(not)" style="padding-left: 5px; padding-right: 10px;" @onclick="() => Clicked(not)">
+
+                        <Avatar User="@not.Creator.ToModel()" />
+
+                        <div style="display: inline-block;
+        left: 52px;
+        background: #242a33;
+        width: 16px;
+        height: 16px;
+        line-height: 16px;
+        text-align: center;
+        border-radius: 11px;
+        color: white;
+        top: 73px;
+        font-size: 9px;
+        float: left;
+        margin: 0px 0px 0px 0px;
+        z-index: 999999;
+        margin-left: -19px;
+        margin-right: 5px;
+        margin-top: 25px; ">
+                            <i class="@(not.Icon ?? "far fa-bell")"></i>
+                        </div>
+                        <div class="media-body">
+                            <strong>@((MarkupString)not.Title)</strong>
+                            <time class="float-right" style=" font-size: 10px;" datetime="@not.Created.ToString("dd/MM/yyyy HH:mm")">@GetPrettyDate(not.Created)</time>
+                            <p>@((MarkupString)not.Message)</p>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+
+        <div class="dropdown-footer">
+            <div class="left">
+                <a href="/core/view/user/notifications">View All</a>
+            </div>
+
+            <div class="right">
+                <a href="javascript:void(0)" @onclick="@(()=> { Update(); })" data-provide="tooltip" title="" data-original-title="Update"><i class="fad fa-repeat"></i></a>
+            </div>
+        </div>
+
+    </div>
+</li>
+
+}
+
+@code {
+
+    public List<MoltenCore.Data.SQL.Entities.System.Notification> Recent { get; set; }
+    public int NewNotifications = -1;
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (Settings.Current().Features.Notifications)
+        {
+            StartTimer(5);
+        }
+    }
+    // public string Clicked(MoltenCore.Data.SQL.Entities.System.Notification not)
+    // {
+    //     return "viewNotification('"+not.Id+"')";
+    // }
+    public async Task Clicked(MoltenCore.Data.SQL.Entities.System.Notification not)
+    {
+        // return "viewNotification('" + not.Id + "')";
+
+        var logic = Session.CurrentUser.Logic();
+
+        await Task.Run(() =>
+        {
+            using (var ctx = Session.NewContext())
+            {
+                logic.NotificationsSeenById(ctx, not.Ref);
+            }
+        });
+
+        await InvokeAsync(() =>
+        {
+            JSRuntime.InvokeVoidAsync("console.log", "State changed after click notif");
+            StateHasChanged();
+        });
+
+        await Update();
+    }
+    public async Task Clickedold(MoltenCore.Data.SQL.Entities.System.Notification not)
+    {
+        await not.GetHandler().Click(this, not);
+    }
+
+    public override async Task TimerTicked()
+    {
+        if (HasLoaded && !Scrollsetup)
+        {
+            Scrollsetup = true;
+            JSRuntime.InvokeVoidAsync("scrollerSetup");
+        }
+        await Update();
+    }
+
+
+    public async Task OpenedMenu()
+    {
+        // var logic = Session.CurrentUser.Logic();
+        // Task.Run(delegate
+        // {
+        //     using (var ctx = Session.NewContext())
+        //     {
+        //         logic.NotificationsSeen(ctx, Session.CurrentUser);
+        //     }
+        //     InvokeAsync(delegate
+        //     {
+        //         StateHasChanged();
+        //     });
+            
+        // });
+    }
+
+    bool Scrollsetup = false;
+
+
+    public async Task Update()
+    {
+        if (Settings.Current().Features.Notifications) {
+            if (Session.HasDisposed) { return; }
+            using(var ctx = Session.NewContext())
+            {
+                var oldcount = NewNotifications;
+                var logic = Session.CurrentUser.Logic();
+
+
+                var newcount =  logic.NewNotificationsCount(ctx, Session.CurrentUser);
+
+
+                   NewNotifications = newcount;
+                    Recent = logic.RecentNotifications(ctx, Session.CurrentUser, 15).AsNoTracking().Take(15).ToList();
+
+                StateHasChanged();
+
+                if (oldcount != -1)
+                {
+                    var diff = newcount - oldcount;
+                    if (diff > 0)
+                    {
+                        var message = "You have " + diff + " new notifications";
+                        if (diff == 1) { message = "You have a new notification"; }
+
+                        await Sound(BaseComponent.Sounds.NotificationAlert);
+                        foreach (var not in logic.NewNotifications(ctx, Session.CurrentUser).Take(3))
+                        {
+                            await Toast("Notifications", not.Message, "viewNotification('" + not.Id + "')", "#", WebIcon.Duotone.bell, "View");
+                        }
+                    }
+                }
+            }                
+        }
+    }
+
+    public string NotSeenCss(MoltenCore.Data.SQL.Entities.System.Notification not)
+    {
+        if (not.Seen)
+        {
+            return "";
+        }
+        return "media-new";
+    }
+
+
+    public string GetPrettyDate(DateTime d)
+    {
+        // 1.
+        // Get time span elapsed since the date.
+        TimeSpan s = DateTime.Now.Subtract(d);
+
+        // 2.
+        // Get total number of days elapsed.
+        int dayDiff = (int)s.TotalDays;
+
+        // 3.
+        // Get total number of seconds elapsed.
+        int secDiff = (int)s.TotalSeconds;
+
+        // 4.
+        // Don't allow out of range values.
+        if (dayDiff < 0 || dayDiff >= 31)
+        {
+            return null;
+        }
+
+        // 5.
+        // Handle same-day times.
+        if (dayDiff == 0)
+        {
+            // A.
+            // Less than one minute ago.
+            if (secDiff < 60)
+            {
+                return "just now";
+            }
+            // B.
+            // Less than 2 minutes ago.
+            if (secDiff < 120)
+            {
+                return "1 minute";
+            }
+            // C.
+            // Less than one hour ago.
+            if (secDiff < 3600)
+            {
+                return string.Format("{0} mins",
+                    Math.Floor((double)secDiff / 60));
+            }
+            // D.
+            // Less than 2 hours ago.
+            if (secDiff < 7200)
+            {
+                return "1 hour ago";
+            }
+            // E.
+            // Less than one day ago.
+            if (secDiff < 86400)
+            {
+                return string.Format("{0} hours",
+                    Math.Floor((double)secDiff / 3600));
+            }
+        }
+        // 6.
+        // Handle previous days.
+        if (dayDiff == 1)
+        {
+            return "yesterday";
+        }
+        if (dayDiff < 7)
+        {
+            return string.Format("{0} days",
+                dayDiff);
+        }
+        if (dayDiff < 31)
+        {
+            return string.Format("{0} weeks",
+                Math.Ceiling((double)dayDiff / 7));
+        }
+        return null;
+    }
+}

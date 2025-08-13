@@ -1,0 +1,61 @@
+﻿@inherits BaseComponent
+<div class="card-body" style="padding-bottom: 1px; padding-left: 10px; padding-right: 15px; padding-top: 10px;">
+    <div style=" width: 114px; float: left;">
+        @if (!Parent.Modal && !Utility.MobileDevice)
+        {
+            <div class="btn-group btn-group-sm ml-2 d-none d-sm-flex">
+                <button class="btn btn-dark dropdown-toggle" data-toggle="dropdown" aria-expanded="false">Page Size @Parent.Context.Pagesize</button>
+                <div class="dropdown-menu dropdown-menu" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 36px; left: -80px;">
+                    <a @onclick="@(() => { Parent.ChangePageSize(10); })" class="dropdown-item" href="#">10</a>
+                    <a @onclick="@(() => { Parent.ChangePageSize(15); })" class="dropdown-item" href="#">15</a>
+                    <a @onclick="@(() => { Parent.ChangePageSize(20); })" class="dropdown-item" href="#">20</a>
+                    <a @onclick="@(() => { Parent.ChangePageSize(25); })" class="dropdown-item" href="#">25</a>
+                    <a @onclick="@(() => { Parent.ChangePageSize(50); })" class="dropdown-item" href="#">50</a>
+                    <a @onclick="@(() => { Parent.ChangePageSize(100); })" class="dropdown-item" href="#">100</a>
+                    <a @onclick="@(() => { Parent.ChangePageSize(250); })" class="dropdown-item" href="#">250</a>
+                </div>
+            </div>
+        }
+
+
+    </div>
+    <nav>
+        @if (true || Parent.Context.TotalPages > 1)
+        {
+            <ul class="pagination  no-gutters" style="float:right">
+                <li class="page-item @Parent.PrevPageArrowClass()">
+                    <a @onclick="(() => Parent.Previous())" class="page-link" href="#">
+                        <span class="fad fa-arrow-left"></span>
+                    </a>
+                </li>
+                <li class="page-item @Parent.PrevPageArrowClass()">
+                    <a @onclick="(() => Parent.GoToStart())" class="page-link" href="#">
+                        <span class="fad fa-arrow-to-left"></span>
+                    </a>
+                </li>
+       
+                @foreach (var i in Parent.PaginationItems())
+                {
+                    <li class="page-item @Parent.ActivePageClass(i)"><a @onclick="(() => { Parent.SetPage(i); })" class="page-link" href="#">@(i + 1)</a></li>
+                }
+            
+
+                <li class="page-item @Parent.NextPageArrowClass()">
+                    <a @onclick="(() => Parent.GoToEnd())" class="page-link" href="#">
+                        <span class="fad fa-arrow-to-right"></span>
+                    </a>
+                </li>
+                <li class="page-item @Parent.NextPageArrowClass()">
+                    <a @onclick="(() => Parent.Next())" class="page-link" href="#">
+                        <span class="fad fa-arrow-right"></span>
+                    </a>
+                </li>
+            </ul>
+        }
+    </nav>
+</div>
+
+@code {
+    [Parameter]
+    public ListingViewComponent0 Parent { get; set; }
+}

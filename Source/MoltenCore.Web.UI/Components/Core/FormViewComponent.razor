@@ -1,0 +1,364 @@
+﻿@inherits BaseComponent
+@if (Utility == null) // Only render if not inside of details
+{
+<UIUtilityComponent @ref="@Utility" />
+}
+
+<CascadingValue IsFixed="true" Value="@Utility">
+<div class="form-cont">
+        <input type="hidden" id="form-type" value="@Type" />
+    <input type="hidden" id="form-id" value="@FindID()" />
+
+    @if (!HasLoaded)
+    {
+        <LoadingViewComponent Text="@("Rendering editor..")" />
+    }
+    else
+    {
+        if (Context != null)
+        {
+            var sections = FormSections();
+            if (Modal)
+            {
+                if (Saving)
+                {
+                    <LoadingViewComponent Text="@("Saving Changes..")" />
+                }
+                else
+                {
+                    @if (Context.IsFactoryDefault && !DetailsModal)
+                    {
+                            var buttons = new List<Button>();
+                            if (Context.Model is BaseEntity&& !Context.Model.GetType().Meta().DisableDetailsPage)
+                            {
+                                buttons.Add(new Button(WebIcon.Duotone.AlternateExternalLink, (Context.Model as BaseEntity).Logic(Session).Url) { Color = ColorType.Purple });
+                            }
+                        <ActionListComponent Buttons="buttons" Style="position: absolute; right: 10px; top: 8px;" FormComponent="@this" />
+                    }
+                    <form class="row" autocomplete="off">
+                        @foreach (var formSection in sections)
+                        {
+                            var css = "";
+                            if (!formSection.Properties.Where(w => !w.Property.IsHidden(Session, Context.Model)).Any()) { css = "display:none;"; }
+                            var mt = "0px;";
+                            var ml = "-1px;";
+                            if (Context.Sections.IndexOf(formSection) == 0) { mt = "-16px"; } else { mt = "10px"; }
+                            if (DetailsModal) { mt = "0px"; ml = "15px"; }
+                            if (formSection.Name != null && Context.Fields.Split(',').Count() > 1)
+                            {
+                                <h4 class="bg-secondary modal-form-header" style="margin-left:@ml;margin-top:@mt; @css"><i class="@formSection.Icon"></i> <strong>@formSection.Name</strong></h4> }
+                                
+                                        @foreach (var propertyInfo in formSection.Properties)
+                                        {
+                                            <FormViewFieldComponent Modal="Modal" SingleColumn="SingleColumn" FormProperty="propertyInfo" Parent="this" />
+                                        }
+                             
+
+                        }
+                    </form>
+                    @if (Context.HasTriedSaving && Context.FormLogic.Validator.ValidationErrors.Any())
+                    {
+                        <div>
+                            @foreach (var error in Context.FormLogic.Validator.ValidationErrors)
+                            {
+                                <div class="alert alert-danger" role="alert" style="">
+                                    <i class="fad fa-exclamation-triangle"></i> @error.Errors.First()
+                                </div>
+                            }
+                        </div>
+                    }
+                    @if (DetailsModal)
+                    {
+                        <div>
+                            @if (Saving)
+                            {
+                                <div class="spinner-circle" style="float:right"></div> }
+                            else
+                            {
+                                <button style="float:right" class="btn btn-primary" @onclick="@(() => Save())">@SaveButtonTitle</button>
+                            }
+
+                        </div>
+                    }
+                }
+            }
+            else
+            {
+                <div class="card">
+                    @foreach (var formSection in sections)
+                    {
+                        var css = "";
+                        if (!formSection.Properties.Where(w => !w.Property.IsHidden(Session, Context.Model)).Any()) { css = "display:none;"; }
+                        var mt = "0px;";
+                        if (formSection.Name != null)
+                        {
+                            <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; @css"><i class="@formSection.Icon"></i> <strong>@formSection.Name</strong></h4> }
+
+                        <div class="card-body" style=" @css">
+                            <form class="row" autocomplete="off">
+                                @foreach (var propertyInfo in formSection.Properties)
+                                {
+                                    <FormViewFieldComponent  Modal="Modal" FormProperty="propertyInfo" Parent="this" />
+                                }
+
+                            </form>
+                        </div>
+                    }
+                    <div class="card-body">
+                        @if (Context.HasTriedSaving && Context.FormLogic.Validator.ValidationErrors.Where(w => w.Errors.Any()).Any())
+                        {
+                            <div>
+                                @foreach (var error in Context.FormLogic.Validator.ValidationErrors)
+                                {
+                                    <div class="alert alert-danger" role="alert" style="">
+                                        <i class="fad fa-exclamation-triangle"></i> @error.Errors.First()
+                                    </div>
+                                }
+                            </div>
+                        }
+                        <div class="form-footer-controls">
+                            @if (Saving)
+                            {
+                                <div class="spinner-circle" style="float:right"></div> }
+                            else
+                            {
+                                <button class="btn btn-primary" @onclick="@(() => Save())">@SaveButtonTitle</button>}
+                        </div>
+                    </div>
+                </div>}
+
+        }
+    }
+    </div>
+</CascadingValue>
+
+@code {
+    [Parameter]
+    public BaseModalComponent ModalComponent { get; set; }
+    [Parameter]
+    public string Type { get; set; }
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    public string FindID()
+    {
+        if (Id != default(Guid)) { return Id.ToString(); }
+        if(Context?.Model is BaseEntity)
+        {
+            return (Context.Model as BaseEntity).Id.ToString();
+        }
+        return "";
+    }
+
+    [Parameter]
+    public bool Modal { get; set; }
+
+    [Parameter]
+    public bool DetailsModal { get; set; }
+
+    [Parameter]
+    public string OverrideForm { get; set; }
+
+    [Parameter]
+    public object ParentModel { get; set; }
+
+    [Parameter]
+    public object EditModel { get; set; }
+
+    [CascadingParameter] 
+    public DetailsViewComponent DetasilViewParent { get; set; }
+
+    [Parameter]
+    public bool OfferRedirect { get; set; } = true;
+
+    [Parameter]
+    public bool SingleColumn { get; set; }
+
+    public List<FormLogic.FormEditorSection> FormSections()
+    {
+        var ret = Context?.Sections.ToList() ?? new List<FormLogic.FormEditorSection>();
+        return ret;
+    }
+
+
+    [Parameter]
+    public bool ShowSuccessPopup { get; set; } = true;
+
+    [Parameter]
+    public FormViewContext Context { get; set; }
+    public Func<Task> AfterSave;
+
+    public Dictionary<string, string> SearchFields = new Dictionary<string, string>();
+
+    public string GetSearchField(string prop)
+    {
+        if (SearchFields.ContainsKey(prop))
+        {
+            return SearchFields[prop];
+        }
+        return "";
+    }
+
+    public void SetSearchField(string prop, string value)
+    {
+        SearchFields[prop] = value;
+    }
+
+
+    public async Task Save(Action<bool> finished = null)
+    {
+        if (!Saving)
+        {
+            Saving = true;
+            string error = null;
+            await UpdateUI(1);
+            var saved = false;
+            try
+            {
+                saved = Context.Save();
+                if (saved)
+                {
+                    if (finished != null)
+                    {
+                        finished(saved);
+                    }
+                    if (AfterSave != null)
+                    {
+                        await AfterSave();
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                error = e.Message;
+                Trace.WriteLine(e.Message + " " + e.StackTrace);
+            }
+            Saving = false;
+            await UpdateUI(1);
+            var valid = Context.FormLogic.Validator.Validate();
+            if (!saved & valid)
+            {
+                await Alert("Error!", "There was a problem saving your changes.", ColorType.Danger);
+            }
+        }
+    }
+
+
+    public bool Saving { get; set; }
+
+    string SaveButtonTitle = "Save";
+
+    protected override void OnInitialized()
+    {
+        RequiresSecondaryDrawAfterLoad = true;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        Setup();
+        base.OnAfterRender(firstRender);
+        if (Context != null && Context.Component == null)
+        {
+            Context.Component = this;
+        }
+    }
+    bool HasSetup = false;
+    public async Task Setup(bool redo = false)
+    {
+        if (!HasSetup || redo)
+        {
+            if (HasSetup)
+            {
+                Context = null;
+                await UpdateUI(5);
+            }
+            HasSetup = true;
+            var factory = new UIFactory();
+            if (Type != null && Id == default(Guid)) //  Is Create
+            {
+                SaveButtonTitle = "Create";
+                Context = factory.Create(Type, Session, ParentModel);
+                if (OverrideForm != null) { Context.Fields = OverrideForm; }
+                AfterSave = async delegate
+                {
+                    if (ShowSuccessPopup)
+                    {
+                        if (OfferRedirect)
+                        {
+                            var redirect = await Dialogue("Success!", "You have created a new " + Context.Model.GetType().Meta().Name + ", would you like to view it now?", ColorType.Success, "View Now", "Stay Here");
+                            if (redirect.Confirmed || !Modal)
+                            {
+                                NavigationManager.NavigateTo((Context.Model as BaseEntity).Logic(Session).Url, true);
+                            }
+                        }
+                        else
+                        {
+                            Alert("Success!", "Your " + Context.Model.GetType().Meta().Name + " has been created!", ColorType.Success);
+                        }
+                    }
+                    Context = factory.Create(Type, Session, ParentModel);
+                    await UpdateUI(1);
+                };
+            }
+            if (Type != null && Id != default(Guid))
+            {
+                Context = factory.Edit(Type, Id.ToString(), Session);
+                if (OverrideForm != null) { Context.Fields = OverrideForm; }
+                AfterSave = async delegate
+                {
+                    if (ShowSuccessPopup)
+                    {
+                        await Alert("Success!", "Your changes have been saved.", ColorType.Success);
+                    }
+                };
+            }
+            if (Type == null && Id == default(Guid) && EditModel != null)
+            {
+                Context = factory.Edit(EditModel, OverrideForm, Session);
+                AfterSave = async delegate
+                {
+                    if (ShowSuccessPopup)
+                    {
+                        await Alert("Success!", "Your changes have been saved.", ColorType.Success);
+                    }
+                };
+            }
+
+            if (AfterSave == null) { AfterSave = async delegate { }; }
+            UpdateUI(1);
+        }
+    }
+
+    public string EnumDisplay(string value)
+    {
+        return value.ToString();
+    }
+
+    public string EnumClass(object value, string name)
+    {
+        if (value.ToString() == name)
+        {
+            return "selected active";
+        }
+        return "";
+    }
+
+    public string BoolDisplay(bool value)
+    {
+        if (value)
+        {
+            return "Enabled";
+        }
+        return "Disabled";
+    }
+
+    public string BoolClass(bool value)
+    {
+        if (value)
+        {
+            return "selected active";
+        }
+        return "";
+    } 
+}

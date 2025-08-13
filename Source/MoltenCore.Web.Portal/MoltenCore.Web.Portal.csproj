@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+	  <Version>1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="6.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="6.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="6.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.NewtonsoftJson" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="2.1.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="6.0.0" />
+    <PackageReference Include="System.Data.SqlClient" Version="4.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MoltenCore.Attributes\MoltenCore.Attributes.csproj" />
+    <ProjectReference Include="..\MoltenCore.Constants\MoltenCore.Constants.csproj" />
+    <ProjectReference Include="..\MoltenCore.Data.DTO\MoltenCore.Data.DTO.csproj" />
+    <ProjectReference Include="..\Moltencore.Data.SQL\MoltenCore.Data.SQL.csproj" />
+    <ProjectReference Include="..\MoltenCore.Data\MoltenCore.Data.csproj" />
+    <ProjectReference Include="..\MoltenCore.Logic\MoltenCore.Logic.csproj" />
+    <ProjectReference Include="..\MoltenCore.Utility\MoltenCore.Utility.csproj" />
+    <ProjectReference Include="..\MoltenCore.Web.UI\MoltenCore.Web.UI.csproj" />
+    <ProjectReference Include="..\MoltenCore.Web\MoltenCore.Web.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

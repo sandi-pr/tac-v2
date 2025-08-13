@@ -1,0 +1,281 @@
+﻿@using MoltenCore.Data.SQL.Entities.System
+@using MoltenCore.Logic
+@inherits BaseComponent
+<div class="row">
+          <Dropdown Title="Automations" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { ChangeAutomation((EntityAutomation)x) ;})" GetValue="@(()=> { return Current; })" Items="@(Automations.Select(s => new ListItem(s.Name, s)).ToList())" />
+      <div class="col" style="text-align: right;">
+              @if (Current != null)
+    {
+        <button class="btn btn-danger btn-sm" style="float:left;margin-top: 34px" title="" @onclick="@(()=>{ DeleteCurrent(); })" data-placement="top" data-provide="tooltip" data-original-title="Delete">
+                <i class="fad fa-trash"></i>
+            </button>
+    }
+            <button class="btn btn-success btn-sm" style="margin-top: 34px" title="" @onclick="@(()=>{ AddAutomation(); })" data-placement="top" data-provide="tooltip" data-original-title="Add New">
+                <i class="fad fa-plus"></i>
+            </button>
+      </div>
+
+    @if (Current != null)
+    {
+        <div class="col-12">
+            <div class="card mt-3">
+              <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; "><i class="fad fa-cogs"></i> <strong>Details</strong></h4>
+              <div class="card-body">
+                    <div class="row">
+                        <TextField Title="Name" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { Current.Name = (string)x; Session.Data.PushChanges();})" GetValue="@(()=> { return Current.Name; })" />    
+                        <Dropdown Title="Status" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { Current.Status = (bool)x ;Session.Data.PushChanges();})" GetValue="@(()=> { return Current.Status; })" Items="@(new List<ListItem>(){ new ListItem("Enabled", true, "fad fa-check"), new ListItem("Disabled", false, "fad fa-times") })" />
+                        <Dropdown Title="Condition Mode" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { Current.TriggerType = (EntityAutomation.TriggerTypes)x ;Session.Data.PushChanges();})" GetValue="@(()=> { return Current.TriggerType; })" Items="@(Enum.GetValues<EntityAutomation.TriggerTypes>().Select(s => new ListItem(s.ToString().AddSpaces(), s, s.EnumIcon())).ToList())" />
+                    </div>
+                    
+                </div>
+
+                <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; "><i class="fad fa-pennant"></i> <strong>Triggers</strong> <div style="float:right"><a href="#" onclick="@(()=>{ AddTrigger(Current); })" class="btn btn-success btn-xs text-white"><i class="fad fa-plus"></i></a></div></h4>
+                <div class="card-body p-0">
+                <div class="media-list media-list-divided media-list-hover">
+                    @foreach(var trigger in Current.Triggers ?? new List<EntityAutomationTrigger>())
+                        {
+                            <div class="media">
+                              <span class="avatar bg-success"><i class="@trigger.Type.EnumIcon()"></i></span>
+                                <div class="media-body">
+                              <span>@trigger.Type.ToString().AddSpaces()</span>
+                                    </div>
+                                      <div class="media-right gap-items">
+                                          <div class="btn-group">
+                                              <a class="media-action lead mr-3" style="opacity: 1;" href="#" @onclick="@(()=>{ Delete(trigger); })"><i class="fad fa-trash"></i></a>
+                                              <a class="media-action lead" style="opacity: 1;display: none;" href="#" @onclick="@(()=>{ Edit(trigger); })"><i class="fad fa-pencil"></i></a>
+                                          </div>
+                                    </div>
+                            </div>
+                        }
+                        @if(Current.Triggers == null || !Current.Triggers.Any())
+                        {
+                            <div class="media media-single">
+                      <span>No Triggers added yet..</span>
+                    </div>
+                        }
+
+              </div>
+              </div>
+
+                <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; "><i class="fad fa-spell-check"></i> <strong>Conditions</strong><div style="float:right"><a href="#" onclick="@(()=>{ AddCondition(Current) ;})" class="btn btn-success btn-xs text-white"><i class="fad fa-plus"></i></a></div></h4>
+                <div class="card-body p-0">
+                               <div class="media-list media-list-divided media-list-hover">
+                    @foreach(var condition in Current.Conditions ?? new List<EntityAutomationCondition>())
+                        {
+<div class="media">
+                              <span class="avatar bg-warning"><i class="@condition.Type.EnumIcon()"></i></span>
+                                <div class="media-body">
+                              <span>@condition.Type.ToString().AddSpaces()</span>
+                                    </div>
+                                      <div class="media-right gap-items">
+                                          <div class="btn-group">
+                                              <a class="media-action lead mr-3" style="opacity: 1;" href="#" @onclick="@(()=>{ Delete(condition); })"><i class="fad fa-trash"></i></a>
+                                              <a class="media-action lead" style="opacity: 1;" href="#" @onclick="@(()=>{ Edit(condition); })"><i class="fad fa-pencil"></i></a>
+                                          </div>
+                                    </div>
+                            </div>
+                        }
+                                                @if(Current.Conditions == null || !Current.Conditions.Any())
+                        {
+                            <div class="media media-single">
+                      <span>No Conditions added yet..</span>
+                    </div>
+                        }
+                            
+              </div>
+                </div>
+
+                <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; "><i class="fad fa-play"></i> <strong>Actions</strong><div style="float:right"><a href="#" onclick="@(()=>{ AddAction(Current); })" class="btn btn-success btn-xs text-white"><i class="fad fa-plus"></i></a></div></h4>
+                <div class="card-body p-0">
+                               <div class="media-list media-list-divided media-list-hover">
+                    @foreach(var action in Current.Actions ?? new List<EntityAutomationAction>())
+                        {
+<div class="media">
+                              <span class="avatar bg-danger"><i class="@action.Type.EnumIcon()"></i></span>
+                                <div class="media-body">
+                              <span>@action.Type.ToString().AddSpaces()</span>
+                                    </div>
+                                      <div class="media-right gap-items">
+                                          <div class="btn-group">
+                                              <a class="media-action lead mr-3" style="opacity: 1;" href="#" @onclick="@(()=>{ Delete(action); })"><i class="fad fa-trash"></i></a>
+                                              <a class="media-action lead" style="opacity: 1;" href="#" @onclick="@(()=>{ Edit(action); })"><i class="fad fa-pencil"></i></a>
+                                          </div>
+                                    </div>
+                            </div>
+                        }
+                                        @if(Current.Actions == null || !Current.Actions.Any())
+                        {
+                            <div class="media media-single">
+                      <span>No Actions added yet..</span>
+                    </div>
+                        }
+              </div>
+                </div>
+              </div>
+            </div>
+            }
+</div>
+    @if (Current != null)
+{
+    <div class="row mt-2 mb-0">
+        <div class="col-md-6 col-xl-3">
+            <div class="card card-body bg-info mb-0">
+                <h6 class="text-uppercase text-white">Last run</h6>
+                <div class="flexbox mt-2">
+                    <span class="fad fa-calendar-day fs-30"></span>
+                    <span class="fs-30" style=" font-size: 18px!important; margin-top: 10px;">@Logic.LastRun(Current)</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card card-body bg-success mb-0">
+                <h6 class="text-uppercase text-white">Total Runs</h6>
+                <div class="flexbox mt-2">
+                    <span class="fad fa-check-circle fs-30"></span>
+                    <span class="fs-30">@Logic.TotalRuns(Current)</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card card-body bg-warning mb-0">
+                <h6 class="text-uppercase text-white">Avg. Duration</h6>
+                <div class="flexbox mt-2">
+                    <span class="fad fa-stopwatch fs-30"></span>
+                    <span class="fs-30">@Logic.AverageDuration(Current)</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <div class="card card-body bg-danger mb-0">
+                <h6 class="text-uppercase text-white">Fails</h6>
+                <div class="flexbox mt-2">
+                    <span class="fad fa-exclamation-triangle fs-30"></span>
+                    <span class="fs-30">@Logic.FailedRuns(Current)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string ModelType { get; set; }
+
+    [Parameter]
+    public string DynamicType { get; set; }
+
+    public List<EntityAutomation> Automations { get; set; } = new List<EntityAutomation>();
+    public EntityAutomation Current { get; set; }
+    public EntityAutomationLogic Logic { get; set; }
+
+    public async Task ChangeAutomation(EntityAutomation auto)
+    {
+        Current = auto;
+        UpdateUI();
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        Logic = new EntityAutomationLogic(ModelType,Session);
+        LoadData();
+    }
+
+    public async Task LoadData()
+    {
+        Automations = Logic.Automations();
+        if(Current == null)
+        {
+            Current = Automations.FirstOrDefault();
+        }
+        await UpdateUI();
+    }
+
+    public async Task Edit(BaseEntity entity)
+    {
+        var logic = entity.GetBaseEntityLogic();
+        await Utility.EditEntity(entity, logic.EditFormFields(Session,entity), false);
+        Session.Data.PushChanges();
+    }
+
+    public async Task Delete(BaseEntity entity)
+    {
+        await Utility.DeleteEntity(entity);
+        Session.Data.PushChanges();
+        await LoadData();
+    }
+
+    public async Task DeleteCurrent()
+    {
+        await DeleteEntity(Current);
+        Session.Data.PushChanges();
+        Current = null;
+        await LoadData();
+    } 
+
+    public async Task AddAutomation()
+    {
+        var name = await Utility.InputDialogue("New Automation", null, "Name");
+        if(name.Confirmed)
+        {
+            Logic.AddAutomation(name.Inputs.First().GetValue<string>());
+            await LoadData();
+        }
+    }              
+
+    public async Task AddTrigger(EntityAutomation auto)
+    {
+        var currentTriggers = Current.Triggers.Select(s => s.Type).ToList();
+        var all = Enum.GetValues<EntityAutomationTrigger.Types>().ToList();
+        all = all.Where(w => !currentTriggers.Contains(w)).ToList();
+        if(all.Count > 0)
+        {
+            var selected = await SelectionSheet("Add Trigger", all.Select(s => new ListItem(s.ToString().AddSpaces(), s, s.EnumIcon())).ToList());
+            if(selected.Confirmed)
+            {
+                Logic.AddTrigger(auto, all[selected.SelectedIndex]);
+                await LoadData();
+            }            
+        }
+        else
+        {
+            await Error("Not Available", "You already have every available trigger type enabled.");
+        }            
+    }
+
+    public async Task AddCondition(EntityAutomation auto)
+    {
+        var all = Enum.GetValues<EntityAutomationCondition.Types>().ToList();
+        //all = new List<EntityAutomationCondition.Types>();
+        if(all.Count > 0)
+        {
+            var selected = await SelectionSheet("Add Condition", all.Select(s => new ListItem(s.ToString().AddSpaces(), s, s.EnumIcon())).ToList());
+            if(selected.Confirmed)
+            {
+                Logic.AddCondition(auto, all[selected.SelectedIndex]);
+                await LoadData();
+            }            
+        }
+        else
+        {
+            await Error("Not Available", "There are currently no conditions available.");
+        }  
+    }
+
+    public async Task AddAction(EntityAutomation auto)
+    {
+        var all = Enum.GetValues<EntityAutomationAction.Types>().ToList();
+        all = all.Where(w => w != EntityAutomationAction.Types.SendSMS).ToList();
+        if(all.Count > 0)
+        {
+            var selected = await SelectionSheet("Add Action", all.Select(s => new ListItem(s.ToString().AddSpaces(), s, s.EnumIcon())).ToList());
+            if(selected.Confirmed)
+            {
+                Logic.AddAction(auto, all[selected.SelectedIndex]);
+                await LoadData();
+            }            
+        }
+        else
+        {
+            await Error("Not Available", "You already have every available condition type enabled.");
+        } 
+    }
+}

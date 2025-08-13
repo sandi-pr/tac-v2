@@ -1,0 +1,120 @@
+﻿@inherits CoreFormControl
+
+    <FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" IsValid="@IsValid" Title="@Title" Help="@Help">
+        @if (ReadOnly)
+        {
+            <input type="number" class="form-control" value="@GetValue()" disabled="">
+        }
+        else
+        {
+            <input id="@Id" type="number" class="form-control @ValidationCssClass()" value="@Get()" @onfocusout="@(()=>{ OnFinish(); })" @oninput="@((e) => UserEnteredText(e.Value?.ToString()))" />
+        }
+        </FieldWrapper>
+
+
+@code 
+{
+    [Parameter]
+    public Type NumberType { get; set; }
+    public string Id = Guid.NewGuid().ToString();
+    protected override void OnInitialized()
+    {
+        OnNumberChange = (x) =>
+        {
+            Changed(x?.ToString());
+        };
+    }
+
+    public async Task OnFinish()
+    {
+        await Task.Delay(750);
+        var ret = GetValue();  
+        JSRuntime.InvokeVoidAsync("setVal",Id, ret?.ToString());
+    }
+
+    public object Get()
+    {
+        var ret = GetValue();        
+        return ret;
+    }
+
+    string LastInputText = "";
+    public async Task UserEnteredText(string text)
+    {
+
+        LastInputText = text;
+        await Task.Delay(650);
+        if (text == LastInputText)
+        {
+            OnNumberChange(text);
+        }       
+    }
+
+    public void Changed(string val)
+    {
+        if (val == null || val == "") { val = "0"; }
+        if (NumberType == typeof(int))
+        {
+            int output = 0;
+            var parsed = int.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(double))
+        {
+            double output = 0;
+            var parsed = double.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(decimal))
+        {
+            decimal output = 0;
+            var parsed = decimal.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(long))
+        {
+            long output = 0;
+            var parsed = long.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(float))
+        {
+            float output = 0;
+            var parsed = float.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+
+        if (NumberType == typeof(int?))
+        {
+            int output = 0;
+            var parsed = int.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(double?))
+        {
+            double output = 0;
+            var parsed = double.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(decimal?))
+        {
+            decimal output = 0;
+            var parsed = decimal.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(long?))
+        {
+            long output = 0;
+            var parsed = long.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(float?))
+        {
+            float output = 0;
+            var parsed = float.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+    }
+
+    public Action<object> OnNumberChange = (x) => { };
+}

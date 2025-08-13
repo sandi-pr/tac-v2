@@ -1,0 +1,320 @@
+﻿@inherits BaseComponent
+@if (Parent?.ViewModel?.CurrentPage != null)
+{
+<tbody>
+
+
+    @foreach (var model in Parent.ViewModel.CurrentPage)
+    {
+        if (model.Values == null || model.Values.Count == 0)
+        {
+            continue;
+        }
+        <tr class="@model.RowClass">
+            @if (Parent.Context.DataType.Meta().CanBeDeleted && Parent.Context.DataType.HasDeletePermissions(Parent.Session))
+            {
+                <td style="white-space: nowrap;vertical-align:middle; width:10px">
+                    @if (model.Selected)
+                    {
+                        <i @onclick="@(() => { Parent.Context.DeselectItem(model); Parent.UpdateUI(); })" class="fa fa-check-square text-success"></i>
+                    }
+                    else
+                    {
+                        <i @onclick="@(() => { Parent.Context.SelectItem(model); Parent.UpdateUI(); })" style="color: #00000070;" class="fal fa-square"></i>
+                    }
+                </td>
+            }
+            
+            @if (model.IsBaseEntity && Parent.Context.DisplayMode != ListingViewDisplayMode.List)
+            {
+                <td style="white-space: nowrap;">
+                    @if (model.DisableDetailsPage)
+                    {
+                        @if (model.Data is BaseEntity && (model.Data as BaseEntity).GetType().HasEditPermissions(Session))
+                        {
+                            <div style="cursor:pointer" @onclick="@(() => { Utility.EditEntity(model.Data as BaseEntity); })"><i class="fad fa-pencil text-primary"></i></div>
+                        }
+                    }
+                    else
+                    {
+                        <a href="@model.Url" class="mr-2"><i class="fad fa-play text-primary"></i></a>
+                        @if (model.Data is BaseEntity && (model.Data as BaseEntity).GetType().HasEditPermissions(Session))
+                        {
+                            <span style="cursor:pointer" @onclick="@(() => { Utility.EditEntity(model.Data as BaseEntity); })"><i class="fad fa-edit text-primary"></i></span>
+                        }
+                    }
+                </td>
+            }
+            @if (Parent.Context.DisplayMode == ListingViewDisplayMode.List)
+            {
+
+                <td>
+                    <div class="media" style="margin-right: -15px; margin-left: -10px;">
+                        @if (model.IsBaseEntity && model.ShowAvatar)
+                        {
+                            var status = "pending";
+                            var avatarStatus = "";
+                            if (model.DefaultAvatar?.StatusIndicator != null)
+                            {
+                                avatarStatus = "status-" + model.DefaultAvatar.StatusIndicator.ToString().ToLower();
+                            }
+                            if (!model.DefaultAvatar?.LoadImage ?? false)
+                            {
+                                status = "dontload";
+                            }
+                            <a style="margin-left: 2px;" class="avatar @avatarStatus avatar-lg bg-@model.DefaultAvatar.Background.ToString().ToLower() row-avatar" href="@model.Url" data-status="@status" data-location="/core/@(model.GetType().Name.ToLower())/avatar/@((model.Data as BaseEntity).Id)?thumb=true">
+                                <i style="color: white;font-style: normal;" class="@model.DefaultAvatar.Icon?.CssClass">@model.DefaultAvatar.Initials</i>
+                                <img style="display:none;" src="#" alt="...">
+                            </a>
+                        }
+                        <div class="media-body">
+                            @{
+                                if (String.IsNullOrEmpty(model.GridMeta.Title))
+                                {
+                                    model.GridMeta.Title = "Untitled " + model.GetType().Meta().Name;
+                                }
+                            }
+                            <p>
+                                <a class="hover-primary" href="@model.Url"><strong>@model.GridMeta.Title</strong></a>
+                                @if (!String.IsNullOrEmpty(model.GridMeta.Status))
+                                {
+                                    <small class="sidetitle">@model.GridMeta.Status</small>
+                                }
+                            </p>
+                            @if (!String.IsNullOrEmpty(model.GridMeta.SubTitle))
+                            {
+                                <p>@model.GridMeta.SubTitle</p>
+                            }
+                            <nav class="nav mt-2" style="flex-wrap: wrap;margin-left: 0px;margin-top:0px!important;">
+                                @{
+                                    var cols = Parent.Context.ViewModel.Columns;
+                                }
+                                @foreach (var prop in cols.Select(s => s.Key))
+                                {
+                                    var first = cols.First().Key == prop;
+                                    var modelValue = model.Values.FirstOrDefault(f => f.ColumnKey == prop);
+                                    var val = modelValue.Content;
+                                    if (val == model.GridMeta.Title || val == model.GridMeta.SubTitle || val == model.GridMeta.Status)
+                                    {
+                                        continue;
+                                    }
+                                    if (val == null)
+                                    {
+                                        continue;
+                                    }
+                                    if (val is string && val == "...")
+                                    {
+                                        continue;
+                                    }
+                                    if (val is string && val == "")
+                                    {
+                                        continue;
+                                    }
+
+                                    if (val is DBUser)
+                                    {
+                                        var user = val as DBUser;
+                                        <a title="" data-placement="top" data-provide="tooltip" data-original-title="@modelValue.ColumnName" class="nav-link media-grid-pill text-primary" href="#" @onclick="@(() => { Utility.UserInfo(user); })"><i class="@modelValue.Icon text-dark" style=" margin-right: 3px;"></i> <b class="text-dark">@modelValue.ColumnName</b> @user.DisplayName</a>
+                                    }
+                                    else if (val is BaseEntity)
+                                    {
+                                        var entity = val as BaseEntity;
+                                        <a title="" data-placement="top" data-provide="tooltip" data-original-title="@modelValue.ColumnName" class="nav-link media-grid-pill text-primary" href="/core/@entity.GetType().Name/details/@entity.Id"><i class="@modelValue.Icon text-dark" style=" margin-right: 3px;"></i> <b class="text-dark">@modelValue.ColumnName</b> @entity.ToString()</a>
+                                    }
+                                    else
+                                    {
+                                        var realVal = new MarkupString(val.ToViewString());
+                                        if (model.Data is MoltenCore.Data.SQL.Entities.Dynamic.DynamicEntity && modelValue.CanEdit)
+                                        {
+
+                                        }
+                                        else if (model.IsBaseEntity && modelValue.CanEdit)
+                                        {
+                                            <a title="" data-placement="top" data-provide="tooltip" data-original-title="@modelValue.ColumnName" class="nav-link media-grid-pill" style="cursor: pointer;" href="#" @ondblclick="@(() => { Parent.EditField(model.Data as BaseEntity, prop); })"><i class="@modelValue.Icon" style=" margin-right: 3px;"></i> <b>@modelValue.ColumnName</b> @((MarkupString)realVal)</a>
+                                        }
+                                        else
+                                        {
+                                            <a title="" data-placement="top" data-provide="tooltip" data-original-title="@modelValue.ColumnName" class="nav-link media-grid-pill" href="#"><i class="@modelValue.Icon" style=" margin-right: 3px;"></i> <b>@modelValue.ColumnName</b> @((MarkupString)realVal)</a>
+                                        }
+                                    }
+                                }
+                            </nav>
+                        </div>
+                        <div class="media-right gap-items">
+                            @if (model.IsBaseEntity)
+                            {
+                                foreach (var counter in model.Counters)
+                                {
+                                    <div @onclick="(() => { CounterClicked(model.Data, counter.Counter); })" title="@counter.Name" data-placement="left" data-provide="tooltip" data-original-title="@counter.Name" id="@Guid.NewGuid().ToString()" class="addon-counters" data-type="@model.GetType().Name" data-id="@((model.Data as BaseEntity).Id.ToString())" data-counter-type="@counter.Name" style="display: inline-block; padding-right: 6px;margin-left: -12px;cursor:pointer; ">
+                                        <span class="badge badge-sm badge-@counter.Color info-cell" style=" position: relative; right: -9px; top: -11px; background: #f96868; opacity: 1; z-index: 1;">@counter.Badge</span>
+                                        <i class="@counter.Icon" style=" font-size: 16px; margin-right: 3px; "></i>
+                                    </div>
+                                }
+                            }
+                            @if (model.ShowActions)
+                            {
+                                <div class="btn-group">
+                                    <a class="media-action lead" style="opacity: 1;" href="#" data-toggle="dropdown" aria-expanded="false"><i class="ti-more-alt rotate-90"></i></a>
+                                    <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 30px; left: 16px;">
+                                        @if (model.Actions.Any())
+                                        {
+                                            @foreach (var item in model.Actions)
+                                            {
+                                                if (item.Type == ListingViewContext2.ActionsItem.TableActionsType.Hyperlink)
+                                                {
+                                                    <a title="@item.Description" data-placement="left" data-provide="tooltip" data-original-title="@item.Description" class="dropdown-item" href="@item.Url"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                                }
+                                                else if (item.Type == ListingViewContext2.ActionsItem.TableActionsType.QuickEdit)
+                                                {
+                                                    <a title="@item.Description" data-placement="left" data-provide="tooltip" data-original-title="@item.Description" @onclick="@(() => { Parent.QuickEdit(model.Data); })" class="dropdown-item" href="#"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                                }
+                                                else if (item.Type == ListingViewContext2.ActionsItem.TableActionsType.QuickView)
+                                                {
+                                                    <a title="@item.Description" data-placement="left" data-provide="tooltip" data-original-title="@item.Description" @onclick="@(() => { Parent.QuickView(model.Data); })" class="dropdown-item" href="#"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                                }
+                                                else if (item.Type == ListingViewContext2.ActionsItem.TableActionsType.Delete)
+                                                {
+                                                    <a title="@item.Description" data-placement="left" data-provide="tooltip" data-original-title="@item.Description" @onclick="@(() => { Parent.Delete(model.Data as BaseEntity); })" class="dropdown-item" href="#"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                                }
+                                            }
+                                        }
+                                        <ActionListComponent Model="model.Data" ListingComponent="Parent"/>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </td>
+
+
+            }
+            else if (Parent.Context.DisplayMode == ListingViewDisplayMode.Table)
+            {
+                foreach (var prop in Parent.Context.EnabledColumns)
+                {
+                    var first = Parent.Context.EnabledColumns.FirstOrDefault() == prop;
+                    var modelValue = model.Values?.FirstOrDefault(f => f.ColumnKey == prop);
+                    var val = modelValue?.Content;
+                    if (val is DBUser)
+                    {
+                        var user = val as DBUser;
+                        <td style="white-space: nowrap;"><a href="#" @onclick="@(() => { Utility.UserInfo(user); })"><Avatar User="user.ToModel()" ExtraCssClass="avatar-sm"/></a></td>
+
+                    }
+                    else if (val is BaseEntity)
+                    {
+                        var entity = val as BaseEntity;
+                        <td style="white-space: nowrap;"><a href="/core/@entity.GetType().Name/details/@entity.Id">@entity.ToString()</a></td>
+                    }
+                    else
+                    {
+                        var realVal = new MarkupString(val.ToViewString());
+                        if (model.Data is MoltenCore.Data.SQL.Entities.Dynamic.DynamicEntity && modelValue.CanEdit)
+                        {
+
+                        }
+                        else if (model.IsBaseEntity && (modelValue?.CanEdit ?? false))
+                        {
+                            <td style="cursor:pointer;vertical-align: middle;white-space: nowrap;" @ondblclick="@(() => { Parent.EditField(model.Data as BaseEntity, prop); })">@((MarkupString)realVal)</td>
+                        }
+                        else
+                        {
+                            <td style="white-space: nowrap;">@((MarkupString)realVal)</td>
+                        }
+                    }
+                }
+                @if (model.ShowActions)
+                {
+                    <td style="white-space: nowrap;" class="table-actions">
+                        @if (model.IsBaseEntity)
+                        {
+                            foreach (var counter in model.Counters ?? new List<ListingViewContext2.ListingViewModel.PageItem.CounterModel>())
+                            {
+                                <div @onclick="(() => { CounterClicked(model.Data, counter.Counter); })" title="@counter.Name" data-placement="left" data-provide="tooltip" data-original-title="@counter.Name" id="@Guid.NewGuid().ToString()" class="addon-counters" data-type="@model.GetType().Name" data-id="@((model.Data as BaseEntity).Id.ToString())" data-counter-type="@counter.Name" style="display: inline-block; padding-right: 6px;margin-left: -12px;cursor:pointer; ">
+                                    <span class="badge badge-sm badge-@counter.Color info-cell" style=" position: relative; right: -9px; top: -11px; background: #f96868; opacity: 1; z-index: 1;">@counter.Badge</span>
+                                    <i class="@counter.Icon" style=" font-size: 16px; margin-right: 3px; "></i>
+                                </div>
+                            }
+                        }
+
+
+                        <div class="dropdown breakout">
+                            <a @onclick="@(() => { model.LoadActions = true;UpdateUI(); })" class="text-lighter" href="#" data-toggle="dropdown" aria-expanded="false"><i class="ti-more-alt rotate-90"></i></a>
+                            <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: 13px;">
+                                @if (model.Actions != null && model.Actions.Any())
+                                {
+                                    @foreach (var item in model.Actions.Where(w => w != null))
+                                    {
+                                        if (item.Type == ListingViewContext2.ActionsItem.TableActionsType.Hyperlink)
+                                        {
+                                            <a title="@item.Description" data-placement="left" data-provide="tooltip" data-original-title="@item.Description" class="dropdown-item" href="@item.Url"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                        }
+                                        else if (item.Type == ListingViewContext2.ActionsItem.TableActionsType.QuickEdit)
+                                        {
+                                            <a title="@item.Description" data-placement="left" data-provide="tooltip" data-original-title="@item.Description" @onclick="@(() => { Parent.QuickEdit(model.Data); })" class="dropdown-item" href="#"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                        }
+                                        else if (item.Type == ListingViewContext2.ActionsItem.TableActionsType.QuickView)
+                                        {
+                                            <a title="@item.Description" data-placement="left" data-provide="tooltip" data-original-title="@item.Description" @onclick="@(() => { Parent.QuickView(model.Data); })" class="dropdown-item" href="#"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                        }
+                                        else if (item.Type == ListingViewContext2.ActionsItem.TableActionsType.Delete)
+                                        {
+                                            <a title="@item.Description" data-placement="left" data-provide="tooltip" data-original-title="@item.Description" @onclick="@(() => { Parent.Delete(model.Data as BaseEntity); })" class="dropdown-item" href="#"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                        }
+                                    }
+                                    @if (model.LoadActions)
+                                    {
+                                        <ActionListComponent Model="model.Data" ListingComponent="Parent"/>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </td>
+                }
+            }
+
+        </tr>
+    }
+    </tbody>
+}
+
+@code {
+    [Parameter]
+    public ListingViewComponent2 Parent { get; set; }
+    public async Task CounterClicked(object model, EntityListCounter counter)
+    {
+        if (model is BaseEntity)
+        {
+            var entity = model as BaseEntity;
+            if (entity.Ref == 0) { return; }
+            if (counter.Type == EntityListCounter.CounterType.Attachments)
+            {
+                await EntityAttachments(entity.Id.ToString(), entity.GetType().Name);
+            }
+            if (counter.Type == EntityListCounter.CounterType.Comments)
+            {
+                await EntityComments(entity.Id.ToString(), entity.GetType().Name);
+            }
+            if (counter.Type == EntityListCounter.CounterType.Notes)
+            {
+                await EntityNotes(entity.Id.ToString(), entity.GetType().Name);
+            }
+            if (counter.Type == EntityListCounter.CounterType.People)
+            {
+                await EntityPeople(entity.Id.ToString(), entity.GetType().Name);
+            }
+            if (counter.Type == EntityListCounter.CounterType.Photos)
+            {
+                await EntityPhotos(entity.Id.ToString(), entity.GetType().Name);
+            }
+            if (counter.Type == EntityListCounter.CounterType.Entity)
+            {
+                var realType = BaseDB.GetDBTypeFromName(counter.EntityType);
+                if (realType != null)
+                {
+                    await EntityListing(realType, model as BaseEntity);
+                }
+            }
+        }
+    }
+}

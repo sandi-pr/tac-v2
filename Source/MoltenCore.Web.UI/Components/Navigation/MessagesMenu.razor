@@ -1,0 +1,191 @@
+﻿@inherits BaseComponent
+@if (Settings.Current().Features.Messaging)
+{
+<li class="dropdown d-none d-md-block">
+    <span class="topbar-btn" data-toggle="dropdown">
+        <i class="fad fa-comments"></i>
+        @if (NewMessages > 0)
+            {
+        <span class="badge badge-danger badge-sm" style=" position: relative;  top: -10px; font-size: 10px; line-height: 12px; ">@NewMessages</span>
+            }
+    </span>
+    <div class="dropdown-menu dropdown-menu-right">
+
+        <div class="media-list media-list-divided media-list-hover media-list-xs" style="max-height: 400px; overflow-y: auto;">
+            <h6 class="dropdown-header">Messaging</h6>
+            @foreach(var room in Rooms.OrderByDescending(o => o.LastMessageRecieved))
+                {
+              var name = room.Name;
+            <a class="media @NewCss(room)" style="padding-left: 5px; padding-right: 10px;" href="/core/view/user/messaging?id=@room.Id.ToString()">
+                @if (room.Type == Room.RoomType.Personal)
+                            {
+                                var otherGuy = room.Members.FirstOrDefault(w => w.AssignedTo?.Id != Session.CurrentUser.Id).AssignedTo;
+                                if (otherGuy != null)
+                                {
+                                    name = otherGuy.DisplayName;
+                <Avatar User="@otherGuy.ToModel()" />
+                                }
+                            }
+                            else
+                            {
+                <span class="avatar status-success">
+                    <img src="../assets/img/avatar/1.jpg" alt="...">
+                </span>
+                            }
+
+                <div class="media-body">
+                    <p><strong>@name</strong> <time style=" font-size: 10px;" class="float-right" datetime="@room.LastMessageRecieved.ToString()">@GetPrettyDate(room.LastMessageRecieved)</time></p>
+                    <p class="text-truncate">@room.LastMessage</p>
+                </div>
+            </a>
+                }
+        </div>
+
+        <div class="dropdown-footer">
+            <div class="left">
+                <a href="/core/view/user/messaging">Open Messenger</a>
+            </div>
+
+            <div class="right">
+                <a href="#" data-provide="tooltip" title="" data-original-title="Mark all as read"><i class="fad fa-edit"></i></a>
+            </div>
+        </div>
+
+    </div>
+</li>
+}
+
+@code {
+    bool Scrollsetup = false;
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Logic = new ChatLogic(Session.CurrentUser, Session);
+        if (Settings.Current().Features.Messaging)
+        {
+            StartTimer(3);
+        }
+    }
+
+    public string NewCss(Room room)
+    {
+        if(room.HasNew(Session.CurrentUser))
+        {
+            return "media-new";
+        }
+        return "";
+    }
+
+    public List<Room> Rooms { get; set; } = new List<Room>();
+    ChatLogic Logic;
+    public override async Task TimerTicked()
+    {
+        if (HasLoaded && !Scrollsetup)
+        {
+            Scrollsetup = true;
+            JSRuntime.InvokeVoidAsync("scrollerSetup");
+        }
+        await Update();
+    }
+    public async Task Update()
+    {
+        Rooms = Logic.Rooms().AsNoTracking().Include(s => s.Members).ThenInclude(s => s.AssignedTo).ToList();
+        var newm = Rooms.Where(w => w.HasNew(Session.CurrentUser)).ToList();
+        var sound = newm.Count > NewMessages;
+        NewMessages = newm.Count;
+        if (sound)
+        {
+            await UpdateUI();
+            LastUIUpdate = DateTime.Now;
+            await Sound(BaseComponent.Sounds.MessageAlert);
+            foreach(var n in newm)
+            {
+                var other = n.Members.SingleOrDefault(w => w.AssignedTo.Id != Session.CurrentUser.Id);
+                var title = other?.AssignedTo.DisplayName ?? "Messenger";
+                await Toast(title, n.LastMessage, "", "/core/view/user/messaging?id=" + n.Id, WebIcon.Duotone.comments, "Open Messenger");
+            }
+        }
+        else
+        {
+            if (LastUIUpdate < DateTime.Now.AddSeconds(-60)) { await UpdateUI(); LastUIUpdate = DateTime.Now;}
+        }
+    }
+    public DateTime LastUIUpdate = DateTime.Now.AddSeconds(-100);
+    public int NewMessages = 0;
+    public string GetPrettyDate(DateTime d)
+    {
+        // 1.
+        // Get time span elapsed since the date.
+        TimeSpan s = DateTime.Now.Subtract(d);
+
+        // 2.
+        // Get total number of days elapsed.
+        int dayDiff = (int)s.TotalDays;
+
+        // 3.
+        // Get total number of seconds elapsed.
+        int secDiff = (int)s.TotalSeconds;
+
+        // 4.
+        // Don't allow out of range values.
+        if (dayDiff < 0 || dayDiff >= 31)
+        {
+            return null;
+        }
+
+        // 5.
+        // Handle same-day times.
+        if (dayDiff == 0)
+        {
+            // A.
+            // Less than one minute ago.
+            if (secDiff < 60)
+            {
+                return "just now";
+            }
+            // B.
+            // Less than 2 minutes ago.
+            if (secDiff < 120)
+            {
+                return "1 minute";
+            }
+            // C.
+            // Less than one hour ago.
+            if (secDiff < 3600)
+            {
+                return string.Format("{0} mins",
+                    Math.Floor((double)secDiff / 60));
+            }
+            // D.
+            // Less than 2 hours ago.
+            if (secDiff < 7200)
+            {
+                return "1 hour ago";
+            }
+            // E.
+            // Less than one day ago.
+            if (secDiff < 86400)
+            {
+                return string.Format("{0} hours",
+                    Math.Floor((double)secDiff / 3600));
+            }
+        }
+        // 6.
+        // Handle previous days.
+        if (dayDiff == 1)
+        {
+            return "yesterday";
+        }
+        if (dayDiff < 7)
+        {
+            return string.Format("{0} days",
+                dayDiff);
+        }
+        if (dayDiff < 31)
+        {
+            return string.Format("{0} weeks",
+                Math.Ceiling((double)dayDiff / 7));
+        }
+        return null;
+    }
+}

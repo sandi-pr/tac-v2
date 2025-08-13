@@ -1,0 +1,47 @@
+﻿@inherits BaseComponent
+<UIUtilityComponent Parent="this" @ref="@Utility" />
+<CascadingValue IsFixed="true" Value="@Utility">
+    @Page()
+</CascadingValue>
+@code {
+    [Parameter]
+    public string Args { get; set; }
+
+    [Parameter]
+    public string TypeName { get; set; }
+
+    public Type Type
+    {
+        get
+        {
+            return Type.GetType(TypeName);
+        }
+    }
+
+    [Parameter]
+    public string ParamaterJson { get; set; }
+
+    public RenderFragment Page()
+    {
+        return new RenderFragment(builder =>
+        {
+            builder.OpenComponent(0, Type);
+            foreach (var item in Newtonsoft.Json.JsonConvert.DeserializeObject<List<string>>(Args))
+            {
+                var key = item.Split(',')[0];
+                var val = item.Split(',')[1];
+                if (val == "NULL") { val = null; }
+
+                builder.AddAttribute(0, key, val);
+            }
+
+            builder.CloseComponent();
+        });
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+    }
+}

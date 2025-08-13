@@ -1,0 +1,720 @@
+﻿@inherits BaseComponent
+@if (Utility == null || Utility.Parent == this) // Only render if not inside of details
+{
+    <UIUtilityComponent Parent="this" @ref="@Utility" />
+}
+
+<CascadingValue IsFixed="true" Value="@Utility">
+    @if (!HasLoaded)
+    {
+        <LoadingViewComponent Text="@("Rendering data..")" />
+    }
+    else
+    {
+        @if (CurrentPageItems == null) { GeneratePage(); }
+        <ListingViewToolbarComponent Listing="this" Context="Context" />
+
+        @if (CurrentPageItems == null || !CurrentPageItems.Any() && !IsBusy)
+        {
+            <p style="text-align: center; padding: 50px; font-size: 18px;">No matching @Context.DataType.Meta().Plural found.</p>
+        }
+        else
+        {
+            if (Context.DisplayMode == ListingViewDisplayMode.Grid)
+            {
+                @if (!IsBusy)
+                {
+                    <ListingViewCardGrid Parent="this" />
+                    <ListingViewTableFooter Parent="this" />
+                }
+                else
+                {
+                    <div style="padding:30px;">
+
+                        <LoadingViewComponent Text="Loading grid.." />
+                    </div>
+                }
+            }
+            else if (Context.DisplayMode == ListingViewDisplayMode.Kanban)
+            {
+                @if (!IsBusy)
+                {
+                    
+                }
+                else
+                {
+                    <div style="padding:30px;">
+
+                        <LoadingViewComponent Text="Loading kanban.." />
+                    </div>
+                }
+            }
+            else if (Context.DisplayMode == ListingViewDisplayMode.Gantt)
+            {
+                @if (!IsBusy)
+                {
+                    
+                }
+                else
+                {
+                    <div style="padding:30px;">
+
+                        <LoadingViewComponent Text="Loading gantt chart.." />
+                    </div>
+                }
+            }
+            else
+            {
+
+                var responsiveClass = "table-responsive-core";
+                if (Context.DisplayMode == ListingViewDisplayMode.List) { responsiveClass = ""; }
+                <div class="card @responsiveClass">
+
+                    <table class="table table-hover">
+                        <ListingViewTableHeader Parent="this" />
+                        @if (!IsBusy)
+                        {
+                            <ListingViewTableItems @ref="TableItems" Parent="this" />
+                        }
+                        else
+                        {
+                            <tbody>
+
+                                <tr>
+                                    <td colspan="@Context.EnabledColumns.Count">
+                                        <div style="padding:30px;">
+
+                                            <LoadingViewComponent Text="Loading page.." />
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        }
+                    </table>
+
+                    @if (!Utility.MobileDevice && !IsBusy)
+                    {
+                        <div style="display: inline-block; width: 100%; text-align: center; margin: -13px; margin-top: 17px; margin-bottom: -34px; " class="">
+                            @if (true || Context.TotalPages > 1)
+                            {
+                                <div>
+                                    Found @(Context.TotalFilteredRecords) Records
+                                </div>
+                            }
+                        </div>
+                    }
+                    @if (!IsBusy)
+                    {
+                        <ListingViewTableFooter Parent="this" />
+                    }
+                </div>
+            }
+        }
+    }
+</CascadingValue>
+@code {
+    ListingViewTableItems TableItems { get; set; }
+    DateTime start = DateTime.Now;
+    public IQueryable<object> CurrentPageItems { get; set; }
+    DateTime end = DateTime.Now;
+    TimeSpan duration = new TimeSpan();
+
+    [Parameter]
+    public ListingViewDisplayMode? OverrideDisplayMode { get; set; }
+
+    [Parameter]
+    public bool BlockDisplayModeChange { get; set; }
+
+    public KanbanViewComponent Kanban { get; set; }
+    public GanttViewComponent Gantt { get; set; }
+
+    public bool fullScreen = false;
+    public async Task Fullscreen()
+    {
+        await JSRuntime.InvokeVoidAsync("toggleFullscreenMainContent");
+        fullScreen = !fullScreen;
+    }
+
+    public void GeneratePage()
+    {
+        try
+        {
+            start = DateTime.Now;
+            CurrentPageItems = Context.GetPage().ToList().AsQueryable();
+            end = DateTime.Now;
+            duration = end - start;
+            Trace.WriteLine("Generated Listing Page  D:" + ((int)(end - start).TotalSeconds));
+            GenerateNewUrl();
+        }
+        catch (Exception e)
+        {
+            Trace.WriteLine("Error Generating Listing Page  D:" + e.Message + "  ---  " + e.StackTrace);
+        }
+
+    }
+    public async Task SwitchViewMode(ListingViewDisplayMode mode)
+    {
+        Context.DisplayMode = mode;
+        Context.Pagesize = 15;
+        IsBusy = true;
+        await UpdateUI(1);
+        Context.Page = 0;
+        GeneratePage();
+        IsBusy = false;
+       UpdateUI(1);
+    }
+    public void GenerateNewUrl()
+    {
+        if (!Modal)
+        {
+            var qs = Context.GenerateQueryString();
+            var url = new Uri(NavigationManager.Uri);
+            if (Utility.Parent != null && Utility.Parent is DetailsViewComponent)
+            {
+                var d = Utility.Parent as DetailsViewComponent;
+                var tabno = d.SelectedTab;
+                qs = qs + "&tab=" + tabno;
+            }
+            NavigationManager.NavigateTo(url.AbsolutePath + qs, false);
+        }
+    }
+
+    public void ShowColumnSelect()
+    {
+        
+    }
+
+    public void SearchKeyUp(string x)
+    {
+        if (x == "Enter")
+        {
+            DoSearch();
+        }
+    }
+
+    public string FieldEnabledCss(PropertyInfo prop)
+    {
+        if (Context.EnabledColumns.Contains(prop.Name))
+        {
+            return "filter-item-active";
+        }
+        return "";
+    }
+
+    public bool IsBusy { get; set; } = false;
+    public async Task ClearFilter(FilterItem filter)
+    {
+        filter.CurrentSelections.Clear();
+    }
+    public async Task ShowFilters()
+    {
+        var filters = Context.Filters.Where(w => !w.Enabled).Select(s => new ListItem(s.DisplayNane, s, s.Icon)).ToList();
+        var selected = await SelectionSheet("Filter by..", filters, "Cancel", SizeType.Default, ColorType.Dark, LocationType.Center, SelectionSheetDisplayMode.Grid);
+        if (selected.Confirmed)
+        {
+            // await this.ListingViewFilters();
+            await ShowFilter(filters[selected.SelectedIndex].Value as FilterItem);
+        }
+    }
+
+    public async Task ShowFilter(FilterItem filter)
+    {
+        
+        FilterChanged();
+    }
+    public async Task ShowQuickFilters()
+    {
+       
+        FilterChanged();
+    }
+
+    public async Task ClearQuickFilters()
+    {
+        Context.SystemDefinedQuickFilter = null;
+        FilterChanged();
+    }
+    public async Task ChangeFilterOption(FilterItem filter, FilterItem.Option option)
+    {
+        if (filter.SingleSelection) { filter.ClearSelections(); }
+        if (filter.CurrentSelections.Contains(option))
+        {
+            filter.CurrentSelections.Remove(option);
+        }
+        else
+        {
+            filter.CurrentSelections.Add(option);
+        }
+    }
+
+    public async Task FilterChanged()
+    {
+        Context.QueryChanged();
+        IsBusy = true;
+        await UpdateUI(10);
+        GeneratePage();
+        IsBusy = false;
+        await UpdateUI(1);
+    }
+
+    public string AllEnabledCss(FilterItem filter)
+    {
+        if (filter.CurrentSelections.Count() == 0)
+        {
+            return "filter-item-active";
+        }
+
+        return "";
+    }
+
+    public string FilterEnabledCss(FilterItem filter, FilterItem.Option option)
+    {
+        if (filter.CurrentSelections.Contains(option))
+        {
+            return "filter-item-active";
+        }
+
+        return "";
+    }
+
+    public string ExportEnabledCss(PropertyInfo prop)
+    {
+        if (Context.ExportFields.Contains(prop))
+        {
+            return "filter-item-active";
+        }
+
+        return "";
+    }
+
+    public async Task ToggleExportField(PropertyInfo prop)
+    {
+        if (Context.ExportFields.Contains(prop))
+        {
+            Context.ExportFields.Remove(prop);
+        }
+        else
+        {
+            Context.ExportFields.Add(prop);
+        }
+        await UpdateUI();
+    }
+
+    public async Task DoExport()
+    {
+        Context.IsExporting = true;
+        await UpdateUI();
+        byte[] data = new byte[] { };
+        Task.Run(delegate
+        {
+            data = Context.Export();
+        });
+        await Task.Delay(1000);
+        while (true)
+        {
+            if (data == null || data.Length > 0 || !Context.IsExporting)
+            {
+                break;
+            }
+            await Task.Delay(100);
+        }
+        if (Context.ExportFormat == ListingViewContext.ExportFormats.Print)
+        {
+            var html = System.Text.Encoding.ASCII.GetString(data);
+
+            await PrintHtml(html);
+        }
+        else
+        {
+            await DownloadFile(Context.DataType.Name + "_export_" + DateTime.Now.ToString("yyyy-MM-dd-HH-mm") + "." + Context.ExportExtension(), data);
+        }
+        await UpdateUI(100);
+    }
+
+    ModalView FilterModal { get; set; }
+
+    [Parameter]
+    public string Type { get; set; }
+
+    [Parameter]
+    public Guid? DynamicTypeId { get; set; }
+
+    [Parameter]
+    public Type CLRType { get; set; }
+
+    [Parameter]
+    public bool Archive { get; set; }
+
+    [Parameter]
+    public string DynamicId { get; set; }
+
+    [Parameter]
+    public bool Modal { get; set; }
+
+    [Parameter]
+    public object ParentModel { get; set; }
+
+    [Parameter]
+    public string OrderingPrefix { get; set; }
+
+    [Parameter]
+    public IQueryable<object> Items { get; set; }
+
+    [Parameter]
+    public string Fields { get; set; }
+
+    // public ModalView Modal { get; set; }
+
+    public ListingViewContext Context { get; set; }
+
+    public async Task DoSearch()
+    {
+        Context.QueryChanged();
+        IsBusy = true;
+        await UpdateUI(1);
+        Context.Page = 0;
+        GeneratePage();
+        IsBusy = false;
+        await UpdateUI(1);
+    }
+
+    public async Task CreateNew()
+    {
+        var logic = BaseDB.GetDBTypeFromName(Type).GetBaseEntityLogic();
+        await logic.CreateEntity(this, (ParentModel as BaseEntity ?? Context.DynamicType as BaseEntity));
+        IsBusy = true;
+        await UpdateUI(1);
+        GeneratePage();
+        IsBusy = false;
+        await UpdateUI();
+    }
+
+    public async Task GoToStart()
+    {
+        IsBusy = true;
+        await UpdateUI();
+        Context.FirstPage();
+        GeneratePage();
+        IsBusy = false;
+        await UpdateUI();
+    }
+    public async Task GoToEnd()
+    {
+        IsBusy = true;
+        await UpdateUI();
+        Context.LastPage();
+        GeneratePage();
+        IsBusy = false;
+        await UpdateUI();
+    }
+
+    public async Task EditField(BaseEntity model, string field)
+    {
+        if (model.GetType().Meta().CanBeEdited)
+        {
+            await Utility.EditEntity(model, field, false);
+            await UpdateUI();
+        }
+    }
+
+    public string ActivePageClass(int i)
+    {
+        if (i == Context.Page) { return "active"; }
+        return "";
+    }
+
+    public async Task Delete(BaseEntity entity)
+    {
+        var confirm = await Utility.DeleteEntity(entity);
+        if (confirm)
+        {
+            IsBusy = true;
+            await UpdateUI();
+            GeneratePage();
+            IsBusy = false;
+            await UpdateUI();
+        }
+    }
+
+    public async Task Delete(List<BaseEntity> entities)
+    {
+        var confirm = await Utility.DeleteEntities(entities);
+        if (confirm)
+        {
+            //await entity.Logic(Session).Delete();
+            IsBusy = true;
+            await UpdateUI();
+            GeneratePage();
+            IsBusy = false;
+            await UpdateUI();
+        }
+    }
+
+    public void ToggleTableField(string field)
+    {
+        Context.ToggleTableField(field);
+        InvokeAsync(delegate
+        {
+            StateHasChanged();
+        });
+    }
+
+    public async Task QuickEdit(object model)
+    {
+        if (model is BaseEntity)
+        {
+            await Utility.EditEntity(model as BaseEntity);
+            GeneratePage();
+            await UpdateUI();
+        }
+    }
+
+    public async Task QuickView(object model)
+    {
+        if (model is BaseEntity)
+        {
+            await Utility.EntityDetails(model as BaseEntity);
+            await UpdateUI();
+        }
+    }
+
+    public async Task ChangePageSize(int size)
+    {
+        IsBusy = true;
+        await UpdateUI();
+        Context.Pagesize = size;
+        GeneratePage();
+        IsBusy = false;
+        await UpdateUI();
+    }
+
+    object lastpageinationpage = null;
+    List<int> CachedPagination = null;
+    public List<int> PaginationItems()
+    {
+        if(lastpageinationpage != CurrentPageItems || CachedPagination == null)
+        {
+            lastpageinationpage = CurrentPageItems;
+            var allNumbers = new List<int>();
+            int i = 0;
+            var tot = Context.TotalPages;
+            while (i < tot)
+            {
+                allNumbers.Add(i);
+                i++;
+            }
+            var rightoffset = 3 - Context.Page;
+            if (rightoffset < 1) { rightoffset = 1; }
+
+            CachedPagination =  allNumbers.Where(w => w > (Context.Page - 3) && w < (Context.Page + 3) + rightoffset).ToList();
+        }  
+        return CachedPagination;
+    }
+
+    public async Task ClearSelected()
+    {
+        Context.Selected.Clear();
+        await UpdateUI();
+    }
+
+    public async Task EditSelected()
+    {
+
+    }
+
+    public async Task DeleteSelected()
+    {
+        await Delete(Context.Selected.Where(w => w as BaseEntity != null).Cast<BaseEntity>().ToList());
+    }
+
+    public async Task Export()
+    {
+        Context.ExportFormat = ListingViewContext.ExportFormats.CSVSpreadsheet;
+        Context.ExportFields = Context.Properties.Where(w => !w.Meta().Private && w.Meta().AllowExport).Where(w => Context.EnabledColumns.Contains(w.Name)).ToList();
+        //await this.ListingViewExport();
+    }
+
+    public async Task Import()
+    {
+        //await this.ListingViewImport();
+    }
+
+    public async Task Scan()
+    {
+        var scan = await Scan("Scan QR Code", "");
+        if (scan.Confirmed)
+        {
+            var logic = Context.DataType.GetBaseEntityLogic();
+            var result = await logic.Scanned(Session, scan.Result);
+            if (result.Items.Any(w => w.Type == Context.DataType.Name && w.Action == EntityScanResults.ActionType.ViewDetails))
+            {
+                var r = result.Items.First(w => w.Type == Context.DataType.Name && w.Action == EntityScanResults.ActionType.ViewDetails);
+                await OpenUrl("/core/" + r.Type + "/details/" + r.Id);
+            }
+            else
+            {
+                await Error("No Match!", "The code you scanned was not a valid " + Context.DataType.Meta().Name + " QR code.");
+            }
+        }
+    }
+
+    public string NextPageArrowClass()
+    {
+        if (Context.Page >= Context.TotalPages) { return "disabled"; }
+        return "";
+    }
+    public string PrevPageArrowClass()
+    {
+        if (Context.Page == 0) { return "disabled"; }
+        return "";
+    }
+
+    public async Task Sort(string field)
+    {
+        if (Context.SortableProperties.Contains(field))
+        {
+            IsBusy = true;
+            await UpdateUI();
+            Context.Sort(field);
+            GeneratePage();
+            IsBusy = false;
+            await UpdateUI();
+
+        }
+    }
+
+    public async Task RefreshTable()
+    {
+        IsBusy = true;
+        await UpdateUI();
+        var oldSearch = Context.SearchTerm;
+        ResetContext();
+        Context.SearchTerm = oldSearch;
+        GeneratePage();
+        IsBusy = false;
+        await UpdateUI();
+    }
+    bool First = true;
+    public void ResetContext(bool parseQuerystring = false)
+    {
+        if (ControllerViewName != null && ControllerViewGroup != null)
+        {
+            var view = CoreUI.ControllerPaths.Find(ControllerViewGroup, ControllerViewName);
+            Context = view.GetView<ListingViewContext>(Session, this);
+        }
+        else
+        {
+            var factory = new UIFactory();
+            if (Items != null && Fields != null)
+            {
+                Type type = null;
+                if (Type == null)
+                {
+                    Items.GetType().GetGenericArguments().First();
+                }
+                else
+                {
+                    type = BaseDB.GetDBTypeFromName(Type);
+                }
+
+                if (type != null)
+                {
+                    if (typeof(BaseEntity).IsAssignableFrom(type))
+                    {
+                        var listFields = type.GetBaseEntityLogic().OverrideTableForm(Session, ParentModel as BaseEntity, Fields);
+                        Fields = listFields;
+                    }
+                }
+                var oldView = Context?.DisplayMode;
+                Context = new ListingViewContext(Fields, "", null, Items, type, Session);
+                Context.Archive = Archive;
+                if (type != null)
+                {
+                    try
+                    {
+                        Context.DisplayMode = type.Meta().DefaultListingDisplayMode;
+                    }
+                    catch { }
+                }
+                if (oldView != null && !First)
+                {
+                    Context.DisplayMode = oldView.Value;
+                }
+                else if (OverrideDisplayMode.HasValue)
+                {
+                    Context.DisplayMode = OverrideDisplayMode.Value;
+                }
+                First = false;
+
+
+                if (Type != null)
+                { Context.DataType = BaseDB.GetDBTypeFromName(Type); }
+                if (CLRType != null)
+                { Context.DataType = CLRType; }
+            }
+            else if (Type != null)
+            {
+                if (DynamicTypeId != null)
+                {
+                    var t = Session.Data.Set<DynamicDefinition>().FirstOrDefault(f => f.Id == DynamicTypeId);
+                   // Context = factory.DynamicListing("d_" + t.Name, Session);
+                    Context.Archive = Archive;
+                }
+                else
+                {
+                  //  Context = factory.Listing(Type, ParentModel, Session);
+                    Context.Archive = Archive;
+                }
+            }
+        }
+        MobileDevice = false;
+        if (Utility?.MobileDevice ?? false)
+        {
+            Context.DisplayMode = ListingViewDisplayMode.List;
+            MobileDevice = true;
+        }
+        if (parseQuerystring)
+        {
+            Context?.ParseQuerystring(new Uri(NavigationManager.Uri).Query);
+        }
+    }
+
+
+    public bool MobileDevice = false;
+
+    protected override void OnInitialized()
+    {
+        RequiresSecondaryDrawAfterLoad = true;
+
+        ResetContext(!Modal);
+    }
+
+    public async Task SetPage(int i)
+    {
+        IsBusy = true;
+        await UpdateUI();
+        Context.SetPage(i);
+        GeneratePage();
+        IsBusy = false;
+        await UpdateUI();
+    }
+
+    public async Task Next()
+    {
+        IsBusy = true;
+        await UpdateUI();
+        Context.NextPage();
+        GeneratePage();
+        IsBusy = false;
+        await UpdateUI();
+    }
+
+    public async Task Previous()
+    {
+        IsBusy = true;
+        await UpdateUI();
+        Context.PrevPage();
+        GeneratePage();
+        IsBusy = false;
+        await UpdateUI();
+    }
+}

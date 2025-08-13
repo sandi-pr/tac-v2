@@ -1,0 +1,560 @@
+﻿@using System.Threading
+@using System.ComponentModel.DataAnnotations
+@inherits BaseComponent
+<MoltenCore.Web.UI.Components.Controls.DragConfig ChildClass="form-control-item" ParentClass="form-control-section" ContainerClass="form-editor" />
+<div class="row form-editor">
+    <div class="col-md-12">
+        <div class="card" style="   background:transparent;">
+            @{
+                var groups = Groups.OrderBy(o => GetGroupIndex(o)).ToList();
+            }
+            @foreach (var group in groups)
+            {
+                var index = groups.IndexOf(group);
+                if (GetGroupIndex(group) == 0 && group != groups.First()) { SetGroupIndex(group, index); }
+                var items = ItemsInGroup(group);
+                if (items.Any())
+                {
+                    <div data-group="@group" class="mb-3 bg-white ">
+                        <header class="card-header bg-dark">
+                            <h6 class="card-title card-title-bold" style="color:white;"><i class="@GetGroupIcon(group)"></i> @group</h6>
+                            <div>
+                                 <a href="#" class="btn btn-warning btn-xs mr-2" @onclick="@(()=>{ EditSection(group); })"><i class="fad fa-pencil"></i></a>
+                                @if(index > 0)
+                                {
+                                    <a href="#" class="btn btn-success btn-xs mr-2" @onclick="@(()=>{ MoveGroup(group, index -1); })"><i class="fad fa-arrow-up"></i></a>
+                                }
+                                @if(group != groups.Last())
+                                {
+                                    <a href="#" class="btn btn-success btn-xs" @onclick="@(()=>{ MoveGroup(group, index +1); })"><i class="fad fa-arrow-down"></i></a>
+                                }
+                            </div>
+                        </header>
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-dark">
+                                <tr>
+                                    <th style="width:99%">
+                                        Name
+                                    </th>
+                                    <th>
+                                        Type
+                                    </th>
+                                    <th><i title="Icon" data-placement="top" data-tooltip="tooltip" class="fad fa-circle"></i></th>
+                                    <th><i title="Required" data-placement="top" data-tooltip="tooltip" class="fad fa-exclamation-triangle"></i></th>
+                                    <th><i title="Read Only" data-placement="top" data-tooltip="tooltip" class="fad fa-eye"></i></th>
+                                    <th><i title="Shows On Tables" data-placement="top" data-tooltip="tooltip" class="fad fa-table"></i></th>
+                                    <th><i title="Shows On Create Form" data-placement="top" data-tooltip="tooltip" class="fad fa-asterisk"></i></th>
+                                    <th><i title="Shows On Edit Form" data-placement="top" data-tooltip="tooltip" class="fad fa-pencil"></i></th>
+                                    <th><i title="Shows On Info Panel" data-placement="top" data-tooltip="tooltip" class="fad fa-info-square"></i></th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody class="form-control-section" id="Section_@(group.Replace(" ","______"))">
+                                @foreach (var item in items)
+                                {
+                                    if(GetIndex(item) == 0){ SetIndex(item, items.IndexOf(item)); }
+                                    <tr class="form-control-item" id="Property_@item.Name">
+                                        <td><a href="#"  @onclick="@(()=>{ EditField(item); })">@item.Meta().DisplayName</a></td>
+                                        <td style=" overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 145px;">@FriendlyTypeName(item)</td>
+                                        <td><i class="@item.Meta().Icon"></i></td>
+                                        <td><i class="fad fa-times text-danger"></i></td>
+                                        <td><i class="fad @BoolIcon(!item.CanWrite) @BoolColor(!item.CanWrite)"></i></td>
+                                          <td><i class="fad @BoolIcon(GetTable(item)) @BoolColor(GetTable(item))"></i></td>
+                                        <td><i class="fad @BoolIcon(GetCreate(item)) @BoolColor(GetCreate(item))"></i></td>
+                                       <td><i class="fad @BoolIcon(GetEdit(item)) @BoolColor(GetEdit(item))"></i></td>
+                                       <td><i class="fad @BoolIcon(GetInfo(item)) @BoolColor(GetInfo(item))"></i></td>
+                                        <td class="table-actions">
+                                            <div class="dropdown">
+                                                <a class="text-lighter" href="#" data-toggle="dropdown" aria-expanded="true"><i class="ti-more-alt rotate-90"></i></a>
+                                                <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: -147px;">
+                                                     <a class="dropdown-item" href="#" @onclick="@(()=>{ EditField(item); })"><i class="fad fa-edit"></i> Edit</a>
+                                                    <div class="dropdown-divider"></div>
+                                                    @if(item != items.First())
+                                                    {
+                                                        <a class="dropdown-item" href="#" @onclick="@(()=>{ DragDroppedHandler(item.Name, group,items.IndexOf(item) - 1); })"><i class="fad fa-arrow-up"></i> Move Up</a>
+                                                    }
+                                                    @if (item != items.Last())
+                                                    {
+                                                        <a class="dropdown-item" href="#" @onclick="@(()=>{ DragDroppedHandler(item.Name, group,items.IndexOf(item) + 1); })"><i class="fad fa-arrow-down"></i> Move Down</a>
+                                                    }
+                                                    <div class="dropdown-divider"></div>
+                                                    <a class="dropdown-item" href="#" @onclick="@(()=>{ Move(item, group); })"><i class="fad fa-sort-circle-up"></i> Switch Section</a>
+                                                    <div class="dropdown-divider"></div>
+                                                    <a class="dropdown-item" style="display:none;" href="#" @onclick="@(()=>{ Edit(item); })"><i class="fad fa-pencil"></i> Edit</a>
+                                                    <a class="dropdown-item" href="#" @onclick="@(()=>{ SetEnabled(item, false); })"><i class="fad fa-ban"></i> Disable</a>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            }
+
+            @{
+                var diabled = DisabledItems();
+            }
+            @if (diabled.Any())
+                {
+                    <div data-group="!DISABLED!" class="bg-white">
+                        <header class="card-header bg-danger">
+                            <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-ban"></i> Disabled</h6>
+                        </header>
+                           <table class="table table-hover mb-0">
+                            <thead class="thead-dark">
+                                <tr>
+                                    <th style="width:99%">
+                                        Name
+                                    </th>
+                                    <th>
+                                        Type
+                                    </th>
+                                    <th><i title="Icon" data-placement="top" data-tooltip="tooltip" class="fad fa-circle"></i></th>
+                                    <th><i title="Required" data-placement="top" data-tooltip="tooltip" class="fad fa-exclamation-triangle"></i></th>
+                                    <th><i title="Read Only" data-placement="top" data-tooltip="tooltip" class="fad fa-eye"></i></th>
+                                    <th><i title="Shows On Tables" data-placement="top" data-tooltip="tooltip" class="fad fa-table"></i></th>
+                                    <th><i title="Shows On Create Form" data-placement="top" data-tooltip="tooltip" class="fad fa-asterisk"></i></th>
+                                    <th><i title="Shows On Edit Form" data-placement="top" data-tooltip="tooltip" class="fad fa-pencil"></i></th>
+                                    <th><i title="Shows On Info Panel" data-placement="top" data-tooltip="tooltip" class="fad fa-info-square"></i></th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody class="form-control-section" id="Section_DISABLED">
+                                @foreach (var item in diabled)
+                                {                                    
+                                    <tr class="form-control-item" id="Property_@item.Name">
+                                        <td><a href="#">@item.Meta().DisplayName</a></td>
+                                        <td style=" overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 145px;">@FriendlyTypeName(item)</td>
+                                        <td><i class="@item.Meta().Icon"></i></td>
+                                        <td><i class="fad fa-times text-danger"></i></td>
+                                        <td><i class="fad @BoolIcon(!item.CanWrite) @BoolColor(!item.CanWrite)"></i></td>
+                                          <td><i class="fad @BoolIcon(GetTable(item)) @BoolColor(GetTable(item))"></i></td>
+                                        <td><i class="fad @BoolIcon(GetCreate(item)) @BoolColor(GetCreate(item))"></i></td>
+                                       <td><i class="fad @BoolIcon(GetEdit(item)) @BoolColor(GetEdit(item))"></i></td>
+                                       <td><i class="fad @BoolIcon(GetInfo(item)) @BoolColor(GetInfo(item))"></i></td>
+                                        <td class="table-actions">
+                                            <div class="dropdown">
+                                                <a class="text-lighter" href="#" data-toggle="dropdown" aria-expanded="true"><i class="ti-more-alt rotate-90"></i></a>
+                                                <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: -147px;">
+                                                    <a class="dropdown-item" href="#" @onclick="@(()=>{ Move(item, null); })"><i class="fad fa-sort-circle-up"></i> Add to Section</a>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+
+        </div>
+    </div>
+</div>
+
+
+
+@code {
+    [Parameter]
+    public Type Type { get; set; }
+
+    [Parameter]
+    public PreferenceLevel Level { get; set; } = PreferenceLevel.User;
+
+    [Parameter]
+    public FormTypes FormType { get; set; }
+
+
+    public List<string> Groups
+    {
+        get
+        {
+            return Preferences.Where(w => GetEnabled(w)).Select(s => new { Group = GetGroup(s), Index = GetIndex(s), Enabled = GetEnabled(s), Item = s }).Select(s => s.Group != null ? s.Group : "Misc.").Distinct().ToList();
+        }
+    }
+
+    public string BoolIcon(bool item)
+    {
+        return item ? "fad fa-check" : "fad fa-times";
+    }
+
+    public string BoolColor(bool item)
+    {
+        return item ? "text-success" : "text-danger";
+    }
+
+    public async Task Edit(PropertyInfo pi)
+    {
+
+    }
+
+
+
+    public async Task Move(PropertyInfo pi, string group)
+    {
+        var groups = Groups.Where(w => w != group).Select(s => new ListItem(s, s, GetGroupIcon(s))).ToList();
+        groups.Insert(0,new ListItem("New Section","New Section", "fad fa-asterisk"));
+        var i = await SelectionSheet("Move", groups);
+        SetEnabled(pi, true);
+        if(i.Confirmed)
+        {
+            var newGroup = i.Item.Value as string;
+            if(newGroup == "New Section")
+            {
+                var name = await InputDialogue("New Section", "Enter a new section name.", "Sction");
+                if(name.Confirmed)
+                {
+                    SetGroup(pi, name.Inputs[0].GetValue<string>());
+                    await UpdateUI();
+                }
+            }
+            else
+            {
+                SetGroup(pi, newGroup);
+                await UpdateUI();
+            }
+        }
+    }
+
+    public async Task EditSection(string section)
+    {
+        var form = new InputDialogueModel("Edit Section", "") { Size = SizeType.Default, Ok = "Save" };
+        form.Inputs.Add(new InputDialogueModel.Input("Name", InputDialogueInputType.Text) {  StringValue = section});
+        form.Inputs.Add(new InputDialogueModel.Input("Icon", InputDialogueInputType.Icon) {  StringValue = GetGroupIcon(section)});
+         form.Inputs.Add(new InputDialogueModel.Input("Help", InputDialogueInputType.MultilineText) {  StringValue = GetGroupHelp(section)});
+        var edit = await InputDialogue(form);
+        if(edit.Confirmed)
+        {
+            SetGroupName(section, edit.Inputs[0].GetValue<string>());
+            SetGroupIcon(section, edit.Inputs[1].GetValue<string>());
+            SetGroupHelp(section, edit.Inputs[2].GetValue<string>());
+        }
+        await UpdateUI();        
+    }
+
+     public async Task EditField(PropertyInfo pi)
+    {
+        var form = new InputDialogueModel("Edit " + GetName(pi), "") { Size = SizeType.Default, Ok = "Save" };
+        form.Inputs.Add(new InputDialogueModel.Input("Name", InputDialogueInputType.Text) {  StringValue = GetName(pi)});
+        form.Inputs.Add(new InputDialogueModel.Input("Icon", InputDialogueInputType.Icon) {  StringValue = GetIcon(pi)});
+         form.Inputs.Add(new InputDialogueModel.Input("Help", InputDialogueInputType.MultilineText) {  StringValue = GetHelp(pi)});
+        var edit = await InputDialogue(form);
+        if(edit.Confirmed)
+        {
+            SetName(pi, edit.Inputs[0].GetValue<string>());
+            SetIcon(pi, edit.Inputs[1].GetValue<string>());
+            SetHelp(pi, edit.Inputs[2].GetValue<string>());
+        }
+        await UpdateUI();        
+    }
+
+    public string FriendlyTypeName(PropertyInfo pi)
+    {
+        if (pi.IsColor()) { return "Colour"; }
+        if (pi.IsDate()) { return "Date"; }
+        if (pi.IsIcon()) { return "Icon"; }
+        if (pi.IsEnum()) { return "Fixed Dropdown"; }
+        if (pi.IsDictionary()) { return "Dictionary"; }
+        if (pi.IsBaseEntity()) { return pi.PropertyType.Meta().Name; }
+        if (pi.IsTime()) { return "Time"; }
+        if (pi.IsCreditCard()) { return "Credit Card"; }
+        if (pi.IsHtml()) { return "Html"; }
+
+        var type = pi.PropertyType;
+        if(Nullable.GetUnderlyingType(pi.PropertyType) != null)
+        {
+            type = Nullable.GetUnderlyingType(pi.PropertyType);
+        }
+
+        var att = pi.GetCustomAttribute<DataTypeAttribute>();
+        if(att != null)
+        {
+            var dt = att?.DataType.ToString().AddSpaces();
+            return dt;
+        }
+
+        if (type == typeof(string)) { return "Text"; }
+        if (type == typeof(int)) { return "Number"; }
+        if (type == typeof(float)) { return "Decimal"; }
+        if (type == typeof(TimeSpan)) { return "Duration"; }
+        return type.Name.AddSpaces();
+    }
+
+
+    public List<PropertyInfo> Preferences { get; set; } = new List<PropertyInfo>();
+
+    public enum FormTypes
+    {
+        [PropMeta(Icon = "fad fa-asterisk")]
+        Create,
+        [PropMeta(Icon = "fad fa-edit")]
+        Edit
+    }
+
+    public List<PropertyInfo> ItemsInGroup(string group)
+    {
+        var ret = Preferences.Select(s => new { Group = GetGroup(s), Index = GetIndex(s), Enabled = GetEnabled(s), Item = s }).Where(w => w.Enabled && w.Group == group);
+        return ret.OrderBy(o => o.Index).Select(s => s.Item).ToList();
+    }
+
+    public List<PropertyInfo> DisabledItems()
+    {
+        var ret = Preferences.Select(s => new { Group = GetGroup(s), Index = GetIndex(s), Enabled = GetEnabled(s), Item = s }).Where(w => !w.Enabled);
+        return ret.Select(s => s.Item).ToList();
+    }
+
+    protected override void OnInitialized()
+    {
+        Preferences = Type.GetProperties().Where(w => !w.Meta().Private).ToList();
+        Utility.DragDroppedHandler = (id, dest, index) =>
+        {
+            DragDroppedHandler(id, dest, index);
+        };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+        }
+        await JSRuntime.InvokeVoidAsync("initDraggables");
+    }
+
+    public void DragDroppedHandler(string id, string dest, int index)
+    {
+        var pi = Preferences.FirstOrDefault(f => f.Name == id.Replace("Property_", ""));
+        var group = Groups.FirstOrDefault(f => f == dest.Replace("Section_", "").Replace("______", " "));
+        if(pi != null && group != null)
+        {
+            var oldgroup = GetGroup(pi);
+            if(oldgroup != group)
+            {
+                SetGroup(pi, group);
+                var items = ItemsInGroup(group);
+                items.Insert(index, pi);
+                foreach(var item in items)
+                {
+                    SetIndex(item,items.IndexOf(item));
+                }
+                items = ItemsInGroup(oldgroup);
+                foreach(var item in items)
+                {
+                    SetIndex(item,items.IndexOf(item));
+                }
+            }
+            else
+            {
+                var items = ItemsInGroup(group);
+                items.Remove(pi);
+                items.Insert(index, pi);
+                foreach(var item in items)
+                {
+                    SetIndex(item,items.IndexOf(item));
+                }
+
+            }
+
+            UpdateUI();
+        }
+    }
+
+
+    public void SetIndex(PropertyInfo pi, int index)
+    {
+        var metaProp = typeof(PropMeta).GetProperty(nameof(PropMeta.Index));
+        SetValue(pi, metaProp, index,Level);
+    }
+
+    public void SetHelp(PropertyInfo pi, string index)
+    {
+        var metaProp = typeof(PropMeta).GetProperty(nameof(PropMeta.Help));
+        SetValue(pi, metaProp, index,Level);
+    }
+    public void SetName(PropertyInfo pi, string index)
+    {
+        var metaProp = typeof(PropMeta).GetProperty(nameof(PropMeta.DisplayName));
+        SetValue(pi, metaProp, index,Level);
+    }
+    public void SetIcon(PropertyInfo pi, string index)
+    {
+        var metaProp = typeof(PropMeta).GetProperty(nameof(PropMeta.Icon));
+        SetValue(pi, metaProp, index,Level);
+    }
+
+    public void SetEnabled(PropertyInfo pi, bool val)
+    {
+        var pref = nameof(PropMeta.ShowOnCreate);
+        if (FormType == FormTypes.Edit) { pref = nameof(PropMeta.ShowOnEdit); }
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        SetValue(pi, metaProp,val, Level);
+    }
+
+    public void SetGroup(PropertyInfo pi, string group)
+    {
+        var metaProp = typeof(PropMeta).GetProperty(nameof(PropMeta.Group));
+        SetValue(pi, metaProp, group,Level);
+    }
+
+    public int GetIndex(PropertyInfo pi)
+    {
+        var metaProp = typeof(PropMeta).GetProperty(nameof(PropMeta.Index));
+        return (int)GetValue(pi, metaProp);
+    }
+
+    public bool GetEnabled(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.ShowOnCreate);
+        if (FormType == FormTypes.Edit) { pref = nameof(PropMeta.ShowOnEdit); }
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (bool)GetValue(pi, metaProp);
+    }
+
+    public int GetGroupIndex(string group)
+    {
+        var pref = nameof(PropMeta.GroupIndex);
+        var items = ItemsInGroup(group);
+        var values = items.Select(s => (int)GetValue(s, typeof(PropMeta).GetProperty(pref)));
+        return values.FirstOrDefault();
+    }
+
+    public string GetGroupIcon(string group)
+    {
+        var pref = nameof(PropMeta.GroupIcon);
+        var items = ItemsInGroup(group);
+        var values = items.Select(s => (string)GetValue(s, typeof(PropMeta).GetProperty(pref)));
+        return (values.FirstOrDefault(f => f != null) ?? "fad fa-circle");
+    }
+
+    public string GetGroupHelp(string group)
+    {
+        var pref = nameof(PropMeta.GroupHelp);
+        var items = ItemsInGroup(group);
+        var values = items.Select(s => (string)GetValue(s, typeof(PropMeta).GetProperty(pref)));
+        return (values.FirstOrDefault(f => f != null));
+    }
+
+    public async Task MoveGroup(string group, int index)
+    {
+        var groups = Groups.OrderBy(o => GetGroupIndex(o)).ToList();
+        groups.Remove(group);
+        groups.Insert(index,group);
+        foreach(var g in groups)
+        {
+            SetGroupIndex(g, groups.IndexOf(g));
+        }
+        await UpdateUI();
+    }
+
+    public void SetGroupIndex(string group, int index)
+    {
+        var pref = nameof(PropMeta.GroupIndex);
+        var items = ItemsInGroup(group);
+        foreach(var item in items)
+        {
+            SetValue(item, typeof(PropMeta).GetProperty(pref), index, Level);
+        }
+    }
+
+     public void SetGroupName(string group, string name)
+    {
+        var pref = nameof(PropMeta.Group);
+        var items = ItemsInGroup(group);
+        foreach(var item in items)
+        {
+            SetValue(item, typeof(PropMeta).GetProperty(pref), name, Level);
+        }
+    }
+
+    public void SetGroupIcon(string group, string icon)
+    {
+        var pref = nameof(PropMeta.GroupIcon);
+        var items = ItemsInGroup(group);
+        foreach(var item in items)
+        {
+            SetValue(item, typeof(PropMeta).GetProperty(pref), icon, Level);
+        }
+    }
+
+      public void SetGroupHelp(string group, string help)
+    {
+        var pref = nameof(PropMeta.GroupHelp);
+        var items = ItemsInGroup(group);
+        foreach(var item in items)
+        {
+            SetValue(item, typeof(PropMeta).GetProperty(pref), help, Level);
+        }
+    }
+
+    public bool GetTable(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.ShowOnTable);
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (bool)GetValue(pi, metaProp);
+    }
+
+    public bool GetInfo(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.ShowOnInfo);
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (bool)GetValue(pi, metaProp);
+    }
+
+        public string GetName(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.DisplayName);
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (string)GetValue(pi, metaProp);
+    }
+
+            public string GetIcon(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.Icon);
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (string)GetValue(pi, metaProp);
+    }
+
+                public string GetHelp(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.Help);
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (string)GetValue(pi, metaProp);
+    }
+
+    public bool GetEdit(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.ShowOnEdit);
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (bool)GetValue(pi, metaProp);
+    }
+
+    public bool GetCreate(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.ShowOnCreate);
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (bool)GetValue(pi, metaProp);
+    }
+
+    public string GetGroup(PropertyInfo pi)
+    {
+        var metaProp = typeof(PropMeta).GetProperty(nameof(PropMeta.Group));
+        return (string)GetValue(pi, metaProp);
+    }
+
+    public object GetValue(PropertyInfo entityProp, PropertyInfo metaProp, PreferenceLevel? level = null)
+    {
+        var specific = level != null && level != Level;
+        if (level == null) { level = Level; }
+        var x = PropertyPreferenceItem.GetPreference(entityProp, metaProp, metaProp.GetValue(entityProp.Meta()), level.Value);
+        if (specific && x == null) { return null; }
+        if (x == null) { return metaProp.GetValue(entityProp.Meta()); }
+        return x;
+    }
+
+    public void SetValue(PropertyInfo entityProp, PropertyInfo metaProp, object value, PreferenceLevel level)
+    {
+        PropertyPreferenceItem.SetPreference(entityProp, metaProp, value, level);
+    }
+
+}

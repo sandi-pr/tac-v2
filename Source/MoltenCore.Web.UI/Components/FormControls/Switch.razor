@@ -1,0 +1,67 @@
+﻿@inherits CoreFormControl
+
+@if (UseFieldWrapp)
+{
+    <FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" IsValid="@IsValid" Title="@Title" Help="@Help">
+        @if (ReadOnly)
+        {
+            <input type="text" class="form-control" value="@IsChecked()" disabled="">
+        }
+        else
+        {
+            <div></div>
+            <label class="switch switch-lg switch-success">
+                @if (IsChecked() == true)
+                {
+                    <input checked type="checkbox" @onchange="@((x) => { OnChange(x.Value); })">
+                }
+                else
+                {
+                    <input type="checkbox" @onchange="@((x) => { OnChange(x.Value); })">
+                }
+                <span class="switch-indicator"></span>
+            </label>
+        }
+        </FieldWrapper>
+}
+else
+{
+    <label class="switch switch-lg switch-success">
+        @if (IsChecked() == true)
+        {
+            <input checked type="checkbox" @onchange="@((x)=> { OnChange(x.Value); })">
+        }
+        else
+        {
+            <input type="checkbox" @onchange="@((x)=> { OnChange(x.Value); })">
+        }
+        <span class="switch-indicator"></span>
+    </label>
+}
+
+
+@code
+{
+    protected override void OnInitialized()
+    {
+
+    }
+
+    [Parameter]
+    public bool UseFieldWrapp { get; set; } = true;
+
+    public bool IsChecked()
+    {
+        var val = GetValue();
+        if (val is bool)
+        {
+            var b = (bool)val;
+            return b;
+        }
+        if (val is string)
+        {
+
+        }
+        return false;
+    }
+}

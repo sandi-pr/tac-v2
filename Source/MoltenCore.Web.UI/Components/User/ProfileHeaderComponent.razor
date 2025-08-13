@@ -1,0 +1,63 @@
+﻿@inherits BaseComponent
+<header class="header bg-img" style="@User.ProfileBackgroundCss() ">
+    <div class="header-info h-250px mb-0">
+        <div class="media align-items-center">
+            <Avatar Border="3" ExtraCssClass="avatar-xxxl" User="User.ToModel()" />
+            <div class="media-body">
+                <p class="text-white opacity-90"><strong style="font-size: 37px;  font-weight: bolder;text-shadow: black 1px 2px;">@User.DisplayName</strong></p>
+            </div>
+        </div>
+
+        @{
+            var actions = Parent.Details.ActionProvider(this.Parent);
+        }
+        @if (actions.Any())
+        {
+            <div class="dropdown" style="  position: relative;  top: 20px; ">
+
+                <a class="text-white" href="#" data-toggle="dropdown" aria-expanded="false">
+                    <i class="ti-more-alt rotate-90" style="font-size: 21px;  text-shadow: black 1px 2px;"></i>
+                </a>
+                <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 23px; left: -139px;">
+                    <DetailsViewActionListComponent Parent="@this.Parent" Actions="actions" />
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="header-action bg-white">
+        <DetailsViewNavComponent Parent="@Parent" />
+    </div>
+</header>
+
+@code {
+    [Parameter]
+    public DetailsViewComponent Parent { get; set; }
+    public DBUser User { get; set; }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        User = Parent.Details.Model as DBUser;
+    }
+
+    public async Task ChangeCover()
+    {
+        var dic = new Dictionary<string, string>();
+        var options = Enum.GetValues(typeof(MoltenCore.Constants.Enums.ProfileCovers));
+        foreach (var option in options)
+        {
+            dic.Add(option.ToString(), option.ToString());
+        }
+
+
+        var result = await Utility.SelectionSheet("Change Cover", dic.ToList().Select(s => new ListItem(s.Key, s.Value)).ToList());
+        if (result.Confirmed)
+        {
+            var selected = result.Item;
+            User.CoverStyle = (MoltenCore.Constants.Enums.ProfileCovers)Enum.Parse(typeof(MoltenCore.Constants.Enums.ProfileCovers), selected.Value.ToString());
+            StateHasChanged();
+            Session.SaveChanges();
+        }
+    }
+}

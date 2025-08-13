@@ -1,0 +1,19 @@
+﻿<div style="background:black;">
+    <div></div>
+    <div>
+        <div style="width:10%;">Molten Core > : </div>
+        <div style="width:90%;">
+            <input @onkeyup="@((x)=>{ OnKeyUp(x.Key); })" @bind="@CurrentLine" style="color:white;background:black;" type="text" />
+        </div>
+    </div>
+</div>
+
+@code {
+    public string CurrentLine { get; set; }
+
+    public void OnKeyUp(string key)
+    {
+
+    }
+
+}

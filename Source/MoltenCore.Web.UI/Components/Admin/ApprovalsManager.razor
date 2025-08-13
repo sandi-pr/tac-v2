@@ -1,0 +1,252 @@
+﻿@using MoltenCore.Data.SQL.Entities.System
+@using MoltenCore.Data.SQL.Entities.System.Approval
+@using MoltenCore.Logic
+@inherits BaseComponent
+<div class="row">
+    <Dropdown Title="Process" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { ChangeProcess((EntityProcess)x) ;})" GetValue="@(()=> { return CurrentProcess; })" Items="@(Processes.Select(s => new ListItem(s.Name, s, s.EntityType.Meta().Icon)).ToList())" />
+    <Dropdown Title="Stage" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { ChangeStage((EntityProcess.Stage)x) ;})" GetValue="@(()=> { return CurrentStage; })" Items="@(CurrentProcess?.Stages.OrderBy(o => o.Step).Skip(1).Select(s => new ListItem(s.Name, s, s.Icon.CssClass)).ToList() ?? new List<ListItem>())" />
+
+
+    @if (CurrentStage != null)
+    {
+        <div class="col" style="text-align: right;">
+            <button class="btn btn-success btn-sm" style="margin-top: 34px" title="" @onclick="@(()=>{ AddGroup(); })" data-placement="top" data-provide="tooltip" data-original-title="Add Group">
+                <i class="fad fa-plus"></i>
+            </button>
+        </div>
+
+        @foreach (var group in Groups)
+        {
+
+            <div class="col-12">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card mt-3">
+                            <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; "><i class="fad fa-user-check"></i> <strong>@group.Name</strong><div style="float:right"><a href="#" onclick="@(()=>{ Delete(group); })" class="btn btn-danger  btn-xs text-white"><i class="fad fa-trash"></i></a></div></h4>
+                            <div class="card-body">
+                                <div class="row">
+                                    <TextField Title="Name" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { group.Name = (string)x; Session.Data.PushChanges(); UpdateUI();})" GetValue="@(()=> { return group.Name; })" />
+                                    <Dropdown Title="Status" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { group.Status = (bool)x ;Session.Data.PushChanges();UpdateUI();})" GetValue="@(()=> { return group.Status; })" Items="@(new List<ListItem>(){ new ListItem("Enabled", true, "fad fa-check"), new ListItem("Disabled", false, "fad fa-times") })" />
+                                   <Dropdown Title="Confirm Identity" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { group.ConfirmIdentity = (bool)x ;Session.Data.PushChanges();UpdateUI();})" GetValue="@(()=> { return group.ConfirmIdentity; })" Items="@(new List<ListItem>(){ new ListItem("Yes", true, "fad fa-check"), new ListItem("No", false, "fad fa-times") })" />
+                                    <Dropdown Title="Condition Mode" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { group.TriggerType = (EntityAutomation.TriggerTypes)x ;Session.Data.PushChanges();UpdateUI();})" GetValue="@(()=> { return group.TriggerType; })" Items="@(Enum.GetValues<EntityAutomation.TriggerTypes>().Select(s => new ListItem(s.ToString().AddSpaces(), s, s.EnumIcon())).ToList())" />
+                                    <TextArea ColumnSpan="12" Title="Reason" IsValid="@(()=> { return new ValidationResponse(true); })" OnChange="@((x)=> { group.Reason = (string)x; Session.Data.PushChanges(); UpdateUI();UpdateUI();})" GetValue="@(()=> { return group.Reason; })" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="row pr-3">
+                            <h4 class="card-title bg-dark w-100 mt-3" style="padding: 10px; padding-left: 20px;"><i class="fad fa-spell-check"></i> <strong>Conditions</strong><div style="float:right"><a href="#" onclick="@(()=>{ AddCondition(group) ;})" class="btn btn-success btn-xs text-white"><i class="fad fa-plus"></i></a></div></h4>
+                            <div class="card-body p-0 bg-white">
+                                <div class="media-list media-list-divided media-list-hover">
+                                    @foreach (var condition in group.Conditions ?? new List<ApprovalCondition>())
+                                    {
+                                        <div class="media">
+                                            <span class="avatar bg-warning"><i class="@condition.Type.EnumIcon()"></i></span>
+                                            <div class="media-body">
+                                                <span style="font-size: 15px;  line-height: 35px; ">@(condition.GetEntityLogic<MoltenCore.Logic.Entities.ApprovalConditionLogic>().ExpressionDescription(Session,condition))</span>
+                                            </div>
+                                            <div class="media-right gap-items">
+                                                <div class="btn-group">
+                                                    <a class="media-action lead mr-3" style="opacity: 1;" href="#" @onclick="@(()=>{ Delete(condition); })"><i class="fad fa-trash"></i></a>
+                                                    <a class="media-action lead" style="opacity: 1;" href="#" @onclick="@(()=>{ Edit(condition); })"><i class="fad fa-pencil"></i></a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                    @if (group.Conditions == null || !group.Conditions.Any())
+                                    {
+                                        <div class="media media-single">
+                                            <span>No Conditions added yet..</span>
+                                        </div>
+                                    }
+
+                                </div>
+                            </div>
+                            <h4 class="card-title bg-dark w-100" style="padding: 10px; padding-left: 20px; "><i class="fad fa-user"></i> <strong>Approvers</strong> <div style="float:right"><a href="#" onclick="@(()=>{ AddUser(group); })" class="btn btn-success btn-xs text-white"><i class="fad fa-plus"></i></a></div></h4>
+                            <div class="card-body p-0 bg-white">
+                                <div class="media-list media-list-divided media-list-hover">
+                                    @foreach (var approver in group.Users ?? new List<ApprovalUser>())
+                                    {
+                                        <div class="media">
+                                            <span class="avatar bg-success"><i class="fad fa-user"></i></span>
+                                            <div class="media-body">
+                                                <span style="font-size: 15px;  line-height: 35px;  ">@(approver.Approver?.DisplayName.ToString() ?? "None")</span>
+                                            </div>
+                                            <div class="media-right gap-items">
+                                                <div class="btn-group">
+                                                    <a class="media-action lead" style="opacity: 1;" href="#" @onclick="@(()=>{ Delete(approver); })"><i class="fad fa-trash"></i></a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                    @if (group.Users == null || !group.Users.Any())
+                                    {
+                                        <div class="media media-single">
+                                            <span>No Approvers added yet..</span>
+                                        </div>
+                                    }
+
+                                </div>
+                            </div>
+
+
+                            <h4 class="card-title bg-dark w-100" style="padding: 10px; padding-left: 20px; "><i class="fad fa-users"></i> <strong>Approver Groups</strong><div style="float:right"><a href="#" onclick="@(()=>{ AddUserGroup(group); })" class="btn btn-success btn-xs text-white"><i class="fad fa-plus"></i></a></div></h4>
+                            <div class="card-body p-0 bg-white">
+                                <div class="media-list media-list-divided media-list-hover">
+                                    @foreach (var userGroup in group.UserGroups ?? new List<ApprovalUserGroup>())
+                                    {
+                                        <div class="media">
+                                            <span class="avatar bg-danger"><i class="@(userGroup.UserGroup?.Icon ?? "fad fa-circle")"></i></span>
+                                            <div class="media-body">
+                                                <span style="font-size: 15px;  line-height: 35px; ">@(userGroup?.UserGroup?.Name.ToString() ?? "None")</span>
+                                            </div>
+                                            <div class="media-right gap-items">
+                                                <div class="btn-group">
+                                                    <a class="media-action lead" style="opacity: 1;" href="#" @onclick="@(()=>{ Delete(userGroup); })"><i class="fad fa-trash"></i></a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                    @if (group.UserGroups == null || !group.UserGroups.Any())
+                                    {
+                                        <div class="media media-single">
+                                            <span>No Approver Groups added yet..</span>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-12 mb-3"></div>
+        }
+    }
+</div>
+
+
+@code {
+    public List<EntityProcess> Processes { get; set; } = new List<EntityProcess>();
+    public List<ApprovalGroup> Groups { get; set; } = new List<ApprovalGroup>();
+
+    public EntityProcess CurrentProcess { get; set; }
+    public EntityProcess.Stage CurrentStage { get; set; }
+
+    public async Task ChangeProcess(EntityProcess process)
+    {
+        CurrentProcess = process;
+        CurrentStage = null;
+        LoadData();
+    }
+
+    public async Task ChangeStage(EntityProcess.Stage stage)
+    {
+        CurrentStage = stage;
+        var type = CurrentProcess?.EntityType.Name;
+        Groups = Session.Data.Set<ApprovalGroup>().Where(w => w.EntityType == type && w.StageKey == stage.Key.ToString()).Include(s => s.Conditions).Include(s => s.UserGroups).ThenInclude(s => s.UserGroup).Include(s => s.Users).ThenInclude(s => s.Approver).ToList();
+        UpdateUI();
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        LoadData();
+    }
+
+    public async Task LoadData()
+    {
+        Processes = EntityProcess.Processes;
+        if (CurrentProcess == null)
+        {
+            CurrentProcess = Processes.FirstOrDefault();
+        }
+        if (CurrentStage == null)
+        {
+            CurrentStage = CurrentProcess?.Stages?.OrderBy(o => o.Step).Skip(1).FirstOrDefault();
+        }
+        var type = CurrentProcess?.EntityType.Name;
+        var key = CurrentStage?.Key;
+        Groups = Session.Data.Set<ApprovalGroup>().Where(w => w.EntityType == type && w.StageKey == key).Include(s => s.Conditions).Include(s => s.UserGroups).Include(s => s.Users).ToList();
+        await UpdateUI();
+    }
+
+    public async Task Edit(BaseEntity entity)
+    {
+        await Utility.EditEntity(entity, null, false);
+        Session.Data.PushChanges();
+    }
+
+    public async Task Delete(BaseEntity entity)
+    {
+        await Utility.DeleteEntity(entity);
+        Session.Data.PushChanges();
+        await LoadData();
+    }
+
+
+    public async Task AddGroup()
+    {
+        var e = await CreateEntity(typeof(ApprovalGroup), false, false, null);
+        if (e != null)
+        {
+            var en = e as ApprovalGroup;
+            en.EntityType = CurrentProcess.EntityType.Name;
+            en.StageKey = CurrentStage.Key.ToString();
+            en.Priority = 100;
+            Session.SaveChanges();
+            var type = CurrentProcess?.EntityType.Name;
+            Groups = Session.Data.Set<ApprovalGroup>().Where(w => w.EntityType == type).Include(s => s.Conditions).Include(s => s.UserGroups).Include(s => s.Users).ToList();
+            await UpdateUI();
+        }
+    }
+
+    public async Task MoveGroupUp(ApprovalGroup group)
+    {
+
+    }
+
+    public async Task MoveGroupDown(ApprovalGroup group)
+    {
+
+    }
+
+    public async Task AddUser(ApprovalGroup group)
+    {
+        var users = Session.Data.SafeUsers.ToList();
+        var current = group.Users.Select(s => s.Approver).ToList();
+        users = users.Where(w => !current.Contains(w)).ToList();
+        if (!users.Any()) { await Error("No Additional Users", "No further users are available to add."); return; }
+        var user = await UserPicker("Add User", users);
+        if (user.Confirmed)
+        {
+            var userEnt = users.First(f => f.Id == user.User.Id);
+            var model = new ApprovalUser() { Approver = userEnt, Group = group };
+            Session.Data.Add(model);
+            Session.SaveChanges();
+        }
+        await UpdateUI();
+    }
+
+    public async Task AddUserGroup(ApprovalGroup group)
+    {
+        var groups = Session.Data.Set<UserGroup>().ToList();
+        if (!groups.Any()) { await Error("No Groups", "No groups have been configured on the system."); return; }
+        var current = group.UserGroups.Select(s => s.UserGroup).ToList();
+        groups = groups.Where(w => !current.Contains(w)).ToList();
+        if (!groups.Any()) { await Error("No Additional Groups", "No further groups are available to add."); return; }
+        var userGroup = await SelectionSheet("Add Group", groups.Select(s => new ListItem(s.Name, s, s.Icon)).ToList());
+        if (userGroup.Confirmed)
+        {
+            var model = new ApprovalUserGroup() { UserGroup = groups[userGroup.SelectedIndex], Group = group };
+            Session.Data.Add(model);
+            Session.SaveChanges();
+        }
+        await UpdateUI();
+    }
+
+    public async Task AddCondition(ApprovalGroup group)
+    {
+        var e = await CreateEntity(typeof(ApprovalCondition), false, false, group);
+        await UpdateUI();
+    }
+
+}

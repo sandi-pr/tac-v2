@@ -1,0 +1,176 @@
+﻿@inherits BaseComponent
+<div class="row mb-3">
+    @if(CanSetEntityType)
+    {
+        <Dropdown Items="@Types" Title="Entitiy" GetValue="@(()=>{return CurrentType;})" OnChange="@((x)=>{ CurrentType = (Type)x ;Update();})" IsValid="@(()=>{return new ValidationResponse(true);})" ColumnSpan="3" />
+    }        
+    @if(CanSetMode)
+    {
+        <Dropdown Items="@AllModes" Title="Preference Group" GetValue="@(()=>{return Mode;})" OnChange="@((x)=>{ Mode = (Modes)x ;Update();})" IsValid="@(()=>{return new ValidationResponse(true);})" ColumnSpan="3" />
+    }
+    @if(CanSetProperty && Mode == Modes.FieldSettings)
+    {
+        <Dropdown Items="@Properties" Title="Field" GetValue="@(()=>{return CurrentProperty;})" OnChange="@((x)=>{ CurrentProperty = (PropertyInfo)x;Update();})" IsValid="@(()=>{return new ValidationResponse(true);})" ColumnSpan="3" />
+    } 
+    @if(CanSetLevel)
+    {
+        <Dropdown Items="@Levels" Title="Level" GetValue="@(()=>{return Level;})" OnChange="@((x)=>{ Level = (PreferenceLevel)x ;Update();})" IsValid="@(()=>{return new ValidationResponse(true);})" ColumnSpan="3" />
+    }
+      @if(CanSetFormType && Mode == Modes.FormEditor)
+    {
+        <Dropdown Items="@AllForms" Title="Form Type" GetValue="@(()=>{return Form;})" OnChange="@((x)=>{ Form = (FormEditorComponent.FormTypes)x ;Update();})" IsValid="@(()=>{return new ValidationResponse(true);})" ColumnSpan="3" />
+    }
+        @if(CanSetListingType && Mode == Modes.ListingEditor)
+    {
+        <Dropdown Items="@AllListings" Title="Category" GetValue="@(()=>{return Listing;})" OnChange="@((x)=>{ Listing = (ListingEditorComponent.ListingTypes)x ;Update();})" IsValid="@(()=>{return new ValidationResponse(true);})" ColumnSpan="3" />
+    }
+        
+</div>
+@if(Busy)
+{
+    <div class="p-5">Loading..</div>
+}
+else
+{
+    if(CurrentType != null)
+    {
+        if(Mode == Modes.FieldSettings && CurrentProperty != null)
+        {
+            <PropMetaComponent Property="@CurrentProperty" Level="Level" />
+        }
+        if(Mode == Modes.EntitySettings && CurrentType != null)
+        {
+            <TypeMetaComponent Type="@CurrentType" Level="Level" />
+        }
+        if(Mode == Modes.FormEditor && CurrentType != null)
+        {
+            <FormEditorComponent Type="@CurrentType" Level="Level" FormType="Form" />
+        }
+         if(Mode == Modes.ListingEditor && CurrentType != null)
+        {
+            <ListingEditorComponent Type="@CurrentType" ListingType="Listing" Level="Level" />
+        }
+    }
+}
+
+
+    
+@code {
+    [Parameter]
+    public Organisation Organisation { get; set; }
+
+    [Parameter]
+    public ListingEditorComponent.ListingTypes Listing { get; set; }
+    public List<ListItem> AllListings { get; set; }
+
+    [Parameter]
+    public FormEditorComponent.FormTypes Form { get; set; }
+    public List<ListItem> AllForms { get; set; }
+
+    [Parameter]
+    public Modes Mode { get; set; }
+    public List<ListItem> AllModes { get; set; }
+
+    [Parameter]
+    public PreferenceLevel Level { get; set; }
+    public List<ListItem> Levels { get; set; }
+
+    [Parameter]
+    public Type CurrentType { get; set; }
+    public List<ListItem> Types { get; set; }
+
+    [Parameter]
+    public PropertyInfo CurrentProperty { get; set; }
+    public List<ListItem> Properties { get; set; }
+
+    bool Busy = false;
+    string _Search;
+    public string Search
+    {
+        get { return _Search; }
+        set { _Search = value; }
+    }
+
+    public bool CanSetEntityType { get; set; }
+    public bool CanSetProperty { get; set; }
+    public bool CanSetLevel { get; set; }
+    public bool CanSetMode { get; set; }
+    public bool CanSetFormType { get; set; }
+    public bool CanSetListingType { get; set; }
+
+    [Parameter]
+    public DisplayContext ContextMode { get; set; }
+    public enum DisplayContext
+    {
+        TypeHome,
+        TenantManager,
+        UserSettings,
+        OrganisationEditor
+    }
+
+    public enum Modes
+    {
+        [PropMeta(Icon = "fad fa-cogs")]
+        EntitySettings,
+        [PropMeta(Icon = "fad fa-pencil")]
+        FieldSettings,
+        [PropMeta(Icon = "fad fa-newspaper")]
+        FormEditor,
+        [PropMeta(Icon = "fad fa-list-alt")]
+        ListingEditor
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        AllModes = Enum.GetValues<Modes>().Select(s => new ListItem(s.ToString().AddSpaces(), s, s.EnumIcon())).ToList();
+        AllForms = Enum.GetValues<FormEditorComponent.FormTypes>().Select(s => new ListItem(s.ToString().AddSpaces(), s, s.EnumIcon())).ToList();
+        AllListings = Enum.GetValues<ListingEditorComponent.ListingTypes>().Select(s => new ListItem(s.ToString().AddSpaces(), s, s.EnumIcon())).ToList();
+
+        Levels = Enum.GetValues<PreferenceLevel>().Select(s => new ListItem(s.ToString().AddSpaces(), s, s.EnumIcon())).ToList();
+
+        var types = BaseDB.DataTypes;
+        types = types.Where(w => !w.Assembly.FullName.Contains("MoltenCore.Data.SQL")).ToList();
+        Types = types.Select(s => new ListItem(s.Name, s, s.Meta().Icon)).ToList();
+        if (CurrentType == null) { CurrentType = Types.FirstOrDefault().Value as Type; }
+
+        Properties = CurrentType.GetProperties().Select(s => new ListItem(s.Meta().DisplayName, s, s.Meta().Icon)).ToList();
+        CurrentProperty = Properties.FirstOrDefault().Value as PropertyInfo;
+
+        if(ContextMode == DisplayContext.TenantManager)
+        {
+            CanSetEntityType = true;
+            CanSetMode = true;
+            CanSetProperty = true;
+        }
+        if(ContextMode == DisplayContext.TypeHome)
+        {
+            CanSetMode = true;
+            CanSetProperty = true;
+        }
+        if(ContextMode == DisplayContext.UserSettings)
+        {
+            CanSetEntityType = true;
+            CanSetMode = true;
+            CanSetProperty = true;
+        }
+        if(ContextMode == DisplayContext.OrganisationEditor)
+        {
+            CanSetEntityType = true;
+            CanSetMode = true;
+            CanSetProperty = true;
+        }
+
+        CanSetFormType = true;
+        CanSetListingType = true;
+    }
+
+    public async Task Update()
+    {
+        Busy = true;
+        await ShowLoading();
+        await Task.Delay(100);
+        Busy = false;
+        await UpdateUI();
+        await HideLoading();
+    }
+}

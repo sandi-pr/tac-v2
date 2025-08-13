@@ -1,0 +1,500 @@
+﻿@inherits BaseModalComponent
+<div data-provide="wizard">
+    <ul class="nav nav-process nav-process-circle">
+        <li class="nav-item  @CompleteCss(ImportStatus.Import)">
+            <span class="nav-title"><i class="fad fa-upload"></i> Upload</span>
+            <a class="nav-link" data-toggle="tab" href="#wizard-preselected-1"></a>
+        </li>
+
+        <li class="nav-item @CompleteCss(ImportStatus.Match)">
+            <span class="nav-title"><i class="fad fa-check"></i> Match</span>
+            <a class="nav-link" data-toggle="tab" href="#wizard-preselected-2"></a>
+        </li>
+
+        <li class="nav-item   @CompleteCss(ImportStatus.Defaults)">
+            <span class="nav-title"><i class="fad fa-clipboard-list-check"></i>  Defaults</span>
+            <a class="nav-link" data-toggle="tab" href="#wizard-preselected-3"></a>
+        </li>
+
+        <li class="nav-item  @CompleteCss(ImportStatus.Analyze)">
+            <span class="nav-title"><i class="fad fa-clipboard-check"></i>  Analyze</span>
+            <a class="nav-link active" data-toggle="tab" href="#wizard-preselected-4"></a>
+        </li>
+
+        <li class="nav-item  @CompleteCss(ImportStatus.Fix)">
+            <span class="nav-title"><i class="fad fa-wrench"></i> Fix</span>
+            <a class="nav-link active" data-toggle="tab" href="#wizard-preselected-4"></a>
+        </li>
+
+        <li class="nav-item  @CompleteCss(ImportStatus.Save)">
+            <span class="nav-title"><i class="fad fa-save"></i> Save</span>
+            <a class="nav-link active" data-toggle="tab" href="#wizard-preselected-4"></a>
+        </li>
+    </ul>
+
+
+    <div class="tab-content">
+        <div class="row" style="padding-bottom: 20px;">
+            @if (IsBusy)
+            {
+            <div class="col-md-12">
+                <div style="text-align:center;width:100%;">
+                    <LoadingViewComponent Text="@LoadingMessage" />
+                </div>
+            </div>
+            }
+            else
+            {
+            @if (Status == ImportStatus.Import)
+                {
+            <div class="col-md-12">
+                <h4>Upload</h4>
+                <p>Select a file containing the @Model.Listing.Context.DataType.Meta().Plural you wish to upload, the supported types are CSV and Excel spreadsheets. When importing @Model.Listing.Context.DataType.Meta().Plural you should ensure that your heading names closly match the heading names in the system, you can download a sample spreadsheet template containing all supported headings <a href="#">here</a>.</p>
+            </div>
+            <FileInput ColumnSpan="12" GetValue="@(() => { return null; })" OnTransferCompleted="@((file) => { FileUploaded(file); })" Title="Upload File" AllowedExtensions=".csv,.xls,.xlsx" />
+
+                }
+            @if (Status == ImportStatus.Match)
+                {
+            <div class="col-md-12">
+                <h4>Match</h4>
+                <p>Found <b>@DataModel.Columns.Count</b> headings in your uploaded file and, successfully matched <b>@DataModel.Columns.Where(w => w.DestinationProperty != null).Count()</b> of these headings to <b>@Model.Listing.Context.DataType.Meta().Name</b> headings. Please ensure the headings below are matched correct and manually match any unmatched headings before proceeding. Any unmatched or missing headings can be populated with default values in the next step.</p>
+            </div>
+            @foreach (var column in DataModel.Columns)
+                    {
+                        var help = DataModel.ColumnHelp(column);
+                        var options = Availables(column);
+                        if (options.Any())
+                        {
+                            options.Add(new ListItem("Do Not Bind", null, "fad fa-times"));
+            <Dropdown Help="@help" Title="@column.Name" Icon="@("fad fa-table")" Items="@Availables(column)" GetValue="@(() => { return column.DestinationProperty; })" OnChange="@((val) => { column.DestinationProperty = val as PropertyInfo; })" IsValid="@(() => { return new ValidationResponse(column.DestinationProperty != null); })" />
+                        }
+                        else
+                        {
+            <div class="col-md-4 form-field  has-form-text">
+                <label title="" data-placement="top" data-provide="tooltip" data-original-title="@help"><i class="fad fa-exclamation-triangle" style=" width: 18px; "></i> @column.Name</label>
+                <input disabled type="text" class="form-control" value="Unmatchable" />
+            </div>
+                        }
+                    }
+                }
+            @if (Status == ImportStatus.Defaults)
+                {
+            <div class="col-md-12" style="margin-bottom:20px">
+                <h4>Default Values</h4>
+                <p>The following unmatched headings can be assigned default values, some heading will require a default value and others can be left empty.</p>
+            </div>
+            <div class="col-md-12">
+                <FormViewComponent @ref="@Form" Modal="true" OverrideForm="@UnMatchedForm()" Type="@Model.Listing.Context.DataType.Name" />
+            </div>
+                }
+            @if (Status == ImportStatus.Fix)
+                {
+            <div class="col-md-12">
+                <div class="btn-group" style=" float: right; ">
+                    <button class="btn btn-xs btn-@StatusColor dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
+                        <i class="@StatusIcon"></i> @AnalyzeMode.ToString()
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 24px; left: -92px;">
+                        <a class="dropdown-item" href="#" @onclick="@(()=> { AnalyzeMode = AnalyzeModes.Valid; UpdateUI(); })"><i class="fad fa-check-circle"></i> Valid</a>
+                        <a class="dropdown-item" href="#" @onclick="@(()=> { AnalyzeMode = AnalyzeModes.Invalid; UpdateUI(); })"><i class="fad fa-exclamation-triangle"></i> Invalid</a>
+                    </div>
+                </div>
+
+                <h4>Analyze</h4>
+                @if(AnalyzeData().Count() == 0)
+            {
+                <div>There are no @AnalyzeMode.ToString() Results from your import..</div>
+            }
+            else
+            {
+                <table class="table table-hover">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th style="text-align:center"><i style="font-size: 12px;" class="fad fa-hashtag"></i></th>
+                            <th><i style="font-size: 12px;" class="fad fa-info-circle"></i></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            var page = AnalyzeData().Skip(AnalyzePage * AnalyzePageSize).Take(AnalyzePageSize);
+                        }
+                        @foreach (var record in page)
+                        {
+                        <tr>
+                            <td style="text-align:center">
+                                @DataModel.Results.IndexOf(record)
+                            </td>
+                            <td style="width:100%;text-align:left;">
+                                @if(AnalyzeMode == AnalyzeModes.Valid )
+                                    {
+                                @record.Result.ToString()
+                                    }
+                                    else
+                                    {
+                                @record.Validator.ValidationErrors.FirstOrDefault()
+                                    }
+
+                            </td>
+                            <td class="table-actions">
+                                <div class="dropdown">
+                                    <a class="text-lighter" href="#" data-toggle="dropdown" aria-expanded="false"><i class="ti-more-alt rotate-90"></i></a>
+                                    <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: 13px;">
+                                        <a @onclick="@(()=>{ Edit(record); })" class="dropdown-item" href="#"><i class="fad fa-pencil"></i> Edit</a>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (AnalyzeData().Count() > AnalyzePageSize)
+                {
+                <nav>
+                    <ul class="pagination justify-content-center" style="justify-content: space-between;">
+                        <li class="page-item ">
+                            <a class="page-link" href="#" @onclick="@(()=> { AnalyzePage--;  UpdateUI(); })">
+                                <span class="ti-arrow-left"></span>
+                            </a>
+                        </li>
+                        <li class="page-item disabled">
+                            <a class="page-link" href="#">
+                                <span class="">Page @(AnalyzePage + 1) / @(AnalyzeData().Count() / AnalyzePageSize)</span>
+                            </a>
+                        </li>
+                        <li class="page-item ">
+                            <a class="page-link" href="#" @onclick="@(()=> { AnalyzePage++;UpdateUI(); })">
+                                <span class="ti-arrow-right"></span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+                }
+            }
+            </div>
+                }
+            @if (Status == ImportStatus.Save)
+                {
+                    <div class="col-md-12" style="  text-align: center; ">
+                        <i class="fad fa-check-circle text-success" style=" font-size:200px; margin: 20px; "></i>
+                        <h2>Success!</h2><p>You have successfully import @DataModel.Results.Count @Model.Listing.Context.DataType.Meta().Plural.</p>
+                    </div>
+                }
+            }
+
+        </div>
+    </div>
+
+    <div class="flexbox">
+        @if (BackEnabled())
+        {
+            <button onmouseup="$(this).parents('.scrollable').scrollTop(0)" @onclick="@Back" class="btn btn-secondary">Back</button>
+        }
+        else
+        {
+            <button disabled class="btn btn-secondary disabled">Back</button>
+        }
+        @if (!Finished)
+        {
+            @if (NextEnabled())
+            {
+                <button onmouseup="$(this).parents('.scrollable').scrollTop(0)" @onclick="@Next" class="btn btn-primary">Next</button>
+            }
+            else
+            {
+                <button disabled class="btn btn-primary disabled">Next</button>
+            }
+        }
+        else
+        {
+            <button   @onclick="@(()=>{ Model.Modal.Finished = true; })" class="btn btn-primary">Done</button>
+        }
+    </div>
+</div>
+
+
+@code {
+    [Parameter]
+    public ListingViewModalStackItem Model { get; set; }
+
+    public FormViewComponent Form { get; set; }
+
+    public DynamicImporter.ImportDataModel DataModel { get; set; }
+    public string LoadingMessage = "";
+    public bool IsBusy { get; set; }
+    public ImportStatus Status { get; set; }
+    public object Defaults { get; set; }
+    public AnalyzeModes AnalyzeMode { get; set; }
+    public int AnalyzePage { get; set; }
+    public int ErrorResults { get; set; }
+    public int SuccessResults { get; set; }
+    public int AnalyzePageSize = 10;
+
+    public IQueryable<DynamicImporter.ImportDataModel.ResultObject> AnalyzeData()
+    {
+        if(AnalyzeMode == AnalyzeModes.Invalid)
+        {
+            return DataModel.Results.Where(w => !w.Validator.IsValid).OrderBy(o => o.Index).AsQueryable();
+        }
+        else
+        {
+            return DataModel.Results.Where(w => w.Validator.IsValid).AsQueryable();
+        }
+    }
+
+    public string StatusColor
+    {
+        get {
+            if (AnalyzeMode == AnalyzeModes.Invalid) { return "danger"; }
+            return "success";
+        }
+    }
+
+    public string StatusIcon
+    {
+        get
+        {
+            if (AnalyzeMode == AnalyzeModes.Invalid) { return "fad fa-exclamation-triangle"; }
+            return "fad fa-check-circle";
+        }
+    }
+
+    public string UnMatchedForm()
+    {
+        return String.Join(",", DataModel.UnmatchedPoperties().Select(s => s.Name));
+    }
+
+    public bool NextEnabled()
+    {
+        if (Status == ImportStatus.Import && File == null) { return false; }
+        if (Status == ImportStatus.Fix && DataModel.Results.Where(w => !w.Validator.IsValid).Count() > 0) { return false; }
+        return true;
+    }
+
+    public bool BackEnabled()
+    {
+        if (Status == ImportStatus.Import) { return false; }
+        if (Finished) { return false; }
+        return true;
+    }
+
+    public async Task Next()
+    {
+        if (Status == ImportStatus.Import && File != null)
+        {
+            Status = ImportStatus.Match;
+            LoadFile();
+        }
+        else if (Status == ImportStatus.Match)
+        {
+            Status = ImportStatus.Defaults;
+            await UpdateUI();
+            while (Form == null || Form.Context == null || Form.Context.Model == null)
+            {
+                await UpdateUI();
+            }
+            if (Defaults != null)
+            {
+                Form.Context.Model = Defaults;
+                await Form.UpdateUI();
+                await UpdateUI();
+            }
+            else
+            {
+                Defaults = Form.Context.Model;
+            }
+        }
+        else if (Status == ImportStatus.Defaults)
+        {
+            Status = ImportStatus.Analyze;
+            Analyze();
+        }
+        else if (Status == ImportStatus.Analyze)
+        {
+            Status = ImportStatus.Fix;
+        }
+        else if (Status == ImportStatus.Fix)
+        {
+            Status = ImportStatus.Save;
+            Save();
+        }
+        await UpdateUI(1);
+    }
+
+    public async Task Save()
+    {
+        int i = 0;
+        var saved = 0;
+        IsBusy = true;
+        LoadingMessage = "Saving..";
+        await UpdateUI();
+        foreach(var item in DataModel.Results)
+        {
+            Model.Listing.Session.Data.Add(item.Result);
+            i++;
+            if(i > 99)
+            {
+                Model.Listing.Session.SaveChanges();
+                saved = saved + i;
+                i = 0;
+                LoadingMessage = "Saved " + saved + " of " + DataModel.Results.Count;
+                await UpdateUI();
+            }
+        }
+        Model.Listing.Session.SaveChanges();
+        LoadingMessage = "Saved " + DataModel.Results.Count + " " + Model.Listing.Context.DataType.Meta().Plural;
+        await UpdateUI(1200);
+        IsBusy = false;
+        await Model.Listing.RefreshTable();
+        Finished = true;
+        await UpdateUI(1);
+    }
+
+    bool Finished = false;
+
+    public async Task Analyze()
+    {
+        IsBusy = true;
+        await UpdateUI();
+        var fin = false;
+        Task.Run(async delegate {
+            await DataModel.GenerateResults(Model.Listing.Session);
+            await Task.Delay(1500);
+            fin = true;
+        });
+
+        while(!fin)
+        {
+            LoadingMessage = "Generated " + DataModel.ResultCounter + " of " + DataModel.Data.Count + " " + Model.Listing.Context.DataType.Meta().Plural;
+            await UpdateUI(1);
+        }
+        IsBusy = false;
+        AnalyzeMode = AnalyzeModes.Invalid;
+        ErrorResults = DataModel.Results.Where(w => !w.Validator.IsValid).Count();
+        SuccessResults = DataModel.Results.Where(w => w.Validator.IsValid).Count();
+        AnalyzePage = 0;
+        Status = ImportStatus.Fix;
+        await UpdateUI(1);
+    }
+
+    public async Task Back()
+    {
+        if (Status == ImportStatus.Match)
+        {
+            Status = ImportStatus.Import; File = null;
+            await UpdateUI();
+        }
+        if (Status == ImportStatus.Defaults)
+        {
+            Status = ImportStatus.Match;
+            await UpdateUI();
+        }
+        if (Status == ImportStatus.Fix)
+        {
+            Status = ImportStatus.Defaults;
+            await UpdateUI();
+            while (Form == null || Form.Context == null || Form.Context.Model == null)
+            {
+                await UpdateUI();
+            }
+            if (Defaults != null)
+            {
+                Form.Context.Model = Defaults;
+                await Form.UpdateUI();
+                await UpdateUI();
+            }
+            else
+            {
+                Defaults = Form.Context.Model;
+            }
+        }
+        if (Status == ImportStatus.Save)
+        {
+            Status = ImportStatus.Fix; await UpdateUI();
+        }
+        await UpdateUI(1);
+    }
+
+    FileInput.FileTransfer File { get; set; }
+    public async Task FileUploaded(FileInput.FileTransfer file)
+    {
+        File = file;
+        await UpdateUI();
+    }
+
+    public async Task LoadFile()
+    {
+        LoadingMessage = "Parsing uploaded file..";
+        IsBusy = true;
+        await UpdateUI();
+        DataModel = DynamicImporter.CreateImporter(File.TmpPath, File.Extension, Model.Listing.Context.DataType);
+        var fin = false;
+        Task.Run(delegate {
+            DataModel.ParseData();
+            fin = true;
+        });
+        while(!fin)
+        {
+            LoadingMessage = DataModel.Status;
+            await UpdateUI(10);
+        }
+        LoadingMessage = "Found " + DataModel.RawData.Count + " rows with " + DataModel.Columns.Count + " columns..";
+        await UpdateUI(1200);
+        LoadingMessage = "Attempting to match columns against fields..";
+        DataModel.AttemptMatch(Model.Listing.Context.DataType);
+        LoadingMessage = "Matched " + DataModel.Columns.Where(w => w.DestinationProperty != null).Count() + " / " + DataModel.Columns.Count + " columns successfully..";
+        await UpdateUI(1200);
+
+        IsBusy = false;
+        await UpdateUI();
+    }
+
+    public List<ListItem> Availables(DynamicImporter.Column col)
+    {
+        var unmatched = DataModel.UnmatchedPoperties().Where(w => col.ConvertableTypes.Contains(w.PropertyType)).ToList();
+        if (col.DestinationProperty != null)
+        {
+            unmatched.Add(col.DestinationProperty);
+        }
+        unmatched = unmatched.Distinct().ToList();
+        return unmatched.Select(s => new ListItem(s.Meta().DisplayName, s, s.Meta().Icon)).ToList();
+    }
+
+    public async Task Edit(DynamicImporter.ImportDataModel.ResultObject record)
+    {
+        await Model.Listing.Utility.EditObject(record.Result);
+    }
+
+    public string CompleteCss(ImportStatus status)
+    {
+        var enums = Enum.GetNames(typeof(ImportStatus)).ToList();
+        var currentIndex = enums.IndexOf(Status.ToString());
+        var pasedIndex = enums.IndexOf(status.ToString());
+        if (pasedIndex < currentIndex)
+        {
+            return " complete ";
+        }
+        if (pasedIndex == currentIndex)
+        {
+            return " processing ";
+        }
+        return "";
+    }
+
+    public enum ImportStatus
+    {
+        Import,
+        Match,
+        Defaults,
+        Analyze,
+        Fix,
+        Save
+    }
+
+    public enum AnalyzeModes
+    {
+        Invalid,
+        Valid
+    }
+}

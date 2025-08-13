@@ -1,0 +1,42 @@
+﻿<ModalView Size="@Size" HideHeader="true" Color="@Color" Location="@Location" @ref="Modal" Title="@User.DisplayName" ShowConfirm="false" OnConfirm="@(async () => { return new ModalConfirmResult() { Success = true, Result = true }; })">
+    <div style="
+    margin: -16px;
+    padding: 50px;
+    text-align: center;
+    @User.ProfileBackgroundCss()
+">
+        <Avatar User="User.ToModel()" ExtraCssClass="avatar-xxxl" />
+        <h2 style="
+    color: white;
+    /* text-transform: uppercase; */
+    margin-top: 20px;
+    margin-bottom: 0px;
+">
+           @User.DisplayName
+        </h2>
+        <h4 style="
+    color: white;
+    font-size: 15px;
+">
+           @User.Org?.Name
+        </h4>
+    </div>
+</ModalView>
+@code {
+    public ModalView Modal { get; set; }
+    public DBUser User { get; set; } = new DBUser();
+
+    ColorType ConfirmColor = ColorType.Primary;
+    ColorType Color = ColorType.Dark;
+    ColorType CancelColor = ColorType.Secondary;
+    SizeType Size = SizeType.Small;
+    LocationType Location = LocationType.Center;
+
+    public async Task Show(DBUser user)
+    {
+        User = user;
+        Modal.Result = null;
+        StateHasChanged();
+        var response = await Modal.ShowForResult();
+    }
+}

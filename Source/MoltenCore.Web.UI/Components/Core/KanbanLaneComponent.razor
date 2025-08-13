@@ -1,0 +1,57 @@
+﻿@using System.Linq.Dynamic.Core
+@inherits BaseComponent
+@{
+    var shouldntHide = !Lane.Cards.Any();
+    var extraClass = "";
+    if(shouldntHide)
+    {
+        extraClass = "hidden-kanban";
+    }
+}
+            
+            <div id="lane_@Lane.Key.ToString()" data-lane="@Lane.Key.ToString()" data-valid-lanes="@String.Join(",",Lane.ValidLanes)" class="kanban-lane @extraClass" style="min-width:400px;max-width:400px;margin-right:10px;" ondrop="kanbanCardDropped(this,event)" ondragover="kanbanCardDraggedOver(this,event)">
+                <div class="card bg-secondary">
+                    <div class="card-body p-2">
+                        <h6 class="card-title text-dark text-uppercase pl-0 ml-1 mb-0 mt-0 pt-1 pr-0"><i class="@Lane.Icon"></i> @Lane.Title<div style="float:right;"><span class="badge badge-danger">@Lane.Count</span></div></h6>
+                        <div class="items" style="overflow-y: auto;max-height: 60vh;">
+                            @if (Lane.Cards.Any())
+                                {
+                                    foreach (var item in Lane.Cards.Take(Lane.ToShow))
+                                    {
+                                        <KanbanCardComponent Card="item" Kanban="Kanban" Lane="this" />
+                                    }
+                                    if (Lane.Count > Lane.ToShow)
+                                    {
+                                        <a href="#" @onclick="@(() => { NextPage(Lane); })">Load more..</a>
+                                    }
+                                }
+                                else
+                                {
+                                <p style="padding: 10px;text-align: center;margin-top: 20px;">No @Lane.Title Items..</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+@code {
+    [Parameter]
+    public KanbanLane Lane { get; set; }    
+
+    [Parameter]
+    public KanbanViewComponent Kanban { get; set; }    
+
+    protected override async Task OnInitializedAsync()
+    {
+
+    }
+
+    public async Task NextPage(KanbanLane lane)
+    {
+        if(lane.Count > lane.ToShow)
+        {
+            lane.ToShow = lane.ToShow + 20;
+        }
+        await UpdateUI();
+    }
+}

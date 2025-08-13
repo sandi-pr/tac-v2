@@ -1,0 +1,371 @@
+﻿@inherits BaseComponent
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <header class="card-header bg-dark">
+                <h6 style="color:white;" class="card-title card-title-bold"><i class="fad fa-filter"></i> Permission Filter</h6>
+            </header>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label>Permission Type</label>
+
+                        <div class="dropdown bootstrap-select">
+                            <button type="button" class="btn dropdown-toggle btn-light" data-toggle="dropdown" role="button" title="@GetModeName(Mode)" aria-expanded="false">
+                                <div class="filter-option"><div class="filter-option-inner"><div class="filter-option-inner-inner"><i class="@GetModeIcon(Mode)"></i> @GetModeName(Mode)</div></div> </div>
+                            </button><div class="dropdown-menu" role="combobox" x-placement="bottom-start" style="max-height: 398px; overflow: hidden; min-height: 42px; position: absolute; will-change: top, left; top: 36px; left: 0px;">
+                                <div class="inner show" role="listbox" aria-expanded="false" tabindex="-1" style="max-height: 354px; overflow-y: auto; min-height: 0px;">
+                                    <ul class="dropdown-menu inner show">
+                                        @foreach (var mode in AvailableTypes())
+                                        {
+                                            var val = (Modes)Enum.Parse(typeof(Modes), mode);
+                                            <li class="@ModeSelectionClass(val)"><a @onclick="@(()=> { ChangeMode(val); })" role="option" class="dropdown-item" aria-disabled="false" tabindex="0" aria-selected="false"><span class="ti-check check-mark"></span><span class="text"><i class="@GetModeIcon(val)"></i> @GetModeName(val)</span></a></li>
+                                        }
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        @if (Mode == Modes.Entities)
+                        {
+                            <label>Entity Type</label>
+
+                            <div class="dropdown bootstrap-select">
+                                <button type="button" class="btn dropdown-toggle btn-light" data-toggle="dropdown" role="button" title="@SelectedType.Name?.AddSpaces()" aria-expanded="false">
+                                    <div class="filter-option"><div class="filter-option-inner"><div class="filter-option-inner-inner"><i class="@SelectedType.Meta().Icon"></i> @SelectedType.Name?.AddSpaces()</div></div> </div>
+                                </button><div class="dropdown-menu" role="combobox" x-placement="bottom-start" style="max-height: 398px; overflow: hidden; min-height: 42px; position: absolute; will-change: top, left; top: 36px; left: 0px;">
+
+                                    <div class="bs-searchbox">
+                                        <input type="text" @oninput="@((__e) => Search = __e.Value.ToString())" class="form-control" autocomplete="off" role="textbox" aria-label="Search">
+                                    </div>
+
+
+                                    <div class="inner show" role="listbox" aria-expanded="false" tabindex="-1" style="max-height: 354px; overflow-y: auto; min-height: 0px;">
+                                        <ul class="dropdown-menu inner show">
+                                            @foreach (var name in SystemTypes.Where(w => w.Name.ToLower().Contains(Search.ToLower())).OrderBy(o => o.Name))
+                                            {
+                                                <li class="@SelectionClass(name)"><a @onclick="@(() => { SelectedType = name; })" role="option" class="dropdown-item" aria-disabled="false" tabindex="0" aria-selected="false"><span class="ti-check check-mark"></span><span class="text"><i class="@name.Meta().Icon"></i> @name.Name.AddSpaces()</span></a></li>
+                                            }
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                        @if (Mode == Modes.System)
+                        {
+                            <label>Permission Group</label>
+
+                            <div class="dropdown bootstrap-select">
+                                <button type="button" class="btn dropdown-toggle btn-light" data-toggle="dropdown" role="button" title="@SelectedSystemGroup?.Key" aria-expanded="false">
+                                    <div class="filter-option"><div class="filter-option-inner"><div class="filter-option-inner-inner"><i class="@IconForSystemGroup(SelectedSystemGroup?.Key)"></i> @SelectedSystemGroup?.Key</div></div> </div>
+                                </button><div class="dropdown-menu" role="combobox" x-placement="bottom-start" style="max-height: 398px; overflow: hidden; min-height: 42px; position: absolute; will-change: top, left; top: 36px; left: 0px;">
+
+
+                                    <div class="inner show" role="listbox" aria-expanded="false" tabindex="-1" style="max-height: 354px; overflow-y: auto; min-height: 0px;">
+                                        <ul class="dropdown-menu inner show">
+                                            @{
+                                                var sysPerms = PermissionRegister.SystemPermissions.GroupBy(g => g.Group).OrderBy(g => g.Key);
+                                                if (!Session.IsAdmin)
+                                                {
+                                                    sysPerms = PermissionRegister.SystemPermissions.Where(w => w.Name == "Tenant Administrator").GroupBy(g => g.Group).OrderBy(g => g.Key);
+                                                }
+                                            }
+                                            @foreach (var group in sysPerms)
+                                            {
+                                                <li class="@SystemSelectionClass(group.Key)"><a @onclick="@(() => { SelectedSystemGroup = group; })" role="option" class="dropdown-item" aria-disabled="false" tabindex="0" aria-selected="false"><span class="ti-check check-mark"></span><span class="text"><i class="@IconForSystemGroup(group.Key)"></i> @group.Key</span></a></li>
+                                            }
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                        @if (Mode == Modes.Custom)
+                        {
+                            <label>Permission Group</label>
+
+                            <div class="dropdown bootstrap-select">
+                                <button type="button" class="btn dropdown-toggle btn-light" data-toggle="dropdown" role="button" title="@SelectedSystemGroup?.Key" aria-expanded="false">
+                                    <div class="filter-option"><div class="filter-option-inner"><div class="filter-option-inner-inner">@SelectedSystemGroup?.Key</div></div> </div>
+                                </button><div class="dropdown-menu" role="combobox" x-placement="bottom-start" style="max-height: 398px; overflow: hidden; min-height: 42px; position: absolute; will-change: top, left; top: 36px; left: 0px;">
+
+
+                                    <div class="inner show" role="listbox" aria-expanded="false" tabindex="-1" style="max-height: 354px; overflow-y: auto; min-height: 0px;">
+                                        <ul class="dropdown-menu inner show">
+                                            @foreach (var group in PermissionRegister.CustomPermissions.GroupBy(g => g.Group).OrderBy(g => g.Key))
+                                            {
+                                                <li class="@SystemSelectionClass(group.Key)"><a @onclick="@(() => { SelectedSystemGroup = group; })" role="option" class="dropdown-item" aria-disabled="false" tabindex="0" aria-selected="false"><span class="ti-check check-mark"></span><span class="text">@group.Key</span></a></li>
+                                            }
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+@if (Mode == Modes.System || Mode == Modes.Custom)
+{
+    <div>
+        @if(SelectedSystemGroup != null)
+        {
+            var i = 0;
+            @foreach (var permissionGroup in SelectedSystemGroup.GroupBy(s => s.SubGroup))
+            {
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="card">
+                            <header class="card-header bg-@ColorUtility.IndexColor(i).ToString().ToLower()">
+                                <h6 style="color:white;" class="card-title card-title-bold">@permissionGroup.Key</h6>
+                                  <div><a class="btn btn-xs btn-success" href="#" @onclick="@(()=>{ CheckAll(permissionGroup); })"><i class="fad fa-check-square"></i> Check All</a> <a class="btn btn-xs btn-danger" href="#" @onclick="@(()=>{ UncheckAll(permissionGroup); })"><i class="fad fa-square"></i> Uncheck All</a></div>
+                          </header>
+
+                            <div class="card-body">
+                                <div class="row">
+                                    @foreach (var permission in permissionGroup)
+                                    {
+                                        <div class="form-field col-xs-12 col-sm-12 col-md-6 col-lg-6 col-xl-4 col-xxl-3 col-xxxl-2">
+                                            <IconCheckBox OnChange="@((x)=> { ToggleRole(permission.Role, (bool)x); })" GetValue="@(()=> { return HasRole(permission.Role); })" IsValid="@(()=> { return new ValidationResponse(true); })" UseFieldWrapp="false" />
+                                            <label style="margin-left:10px;">@permission.Name</label>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+
+
+                </div>
+                i++;
+            }
+        }
+    </div>
+}
+@if (Mode == Modes.Entities)
+{
+    var grps = SystemPermissions.Where(w => w.Object == SelectedType).GroupBy(g => g.Group).OrderBy(o => o.Key);
+    <div>
+        @foreach (var permissionGroup in grps)
+        {
+            var granular =  SelectedType.Meta().GranularPermissions;
+            if(permissionGroup.Key.ToLower().Contains("properties") && !granular)
+            {
+
+            }
+            else
+            {
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="card">
+                            <header class="card-header @ClassForGroupType(permissionGroup.Key)">
+                                <h6 style="color:white;" class="card-title card-title-bold">@permissionGroup.Key</h6>
+                                 <div><a class="btn btn-xs btn-success" href="#" @onclick="@(()=>{ CheckAll(permissionGroup); })"><i class="fad fa-check-square"></i> Check All</a> <a class="btn btn-xs btn-danger" href="#" @onclick="@(()=>{ UncheckAll(permissionGroup); })"><i class="fad fa-square"></i> Uncheck All</a></div>
+                           </header>
+
+                            <div class="card-body">
+                                <div class="row">
+                                    @foreach (var permission in permissionGroup)
+                                    {
+                                        <div class="form-field col-xs-12 col-sm-12 col-md-6 col-lg-6 col-xl-4 col-xxl-3 col-xxxl-2">
+                                            <IconCheckBox OnChange="@((x)=> { ToggleRole(permission.Role, (bool)x); })" GetValue="@(()=> { return HasRole(permission.Role); })" IsValid="@(()=> { return new ValidationResponse(true); })" UseFieldWrapp="false" />
+                                            <label style="margin-left:10px;">@permission.Name</label>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string GroupId { get; set; }
+    public Modes Mode { get; set; }
+    public enum Modes
+    {
+        Entities,
+        System,
+        Custom
+    }
+
+    public async Task UncheckAll(IGrouping<string, DBPermission>  group)
+    {
+        await ShowLoading();
+        foreach(var item in group)
+        {
+            await ToggleRole(item.Role, false);
+        }
+        await HideLoading();
+    }
+
+    public async Task CheckAll(IGrouping<string, DBPermission> group)
+    {
+        await ShowLoading();
+        foreach(var item in group)
+        {
+            await ToggleRole(item.Role, true);
+        }
+        await HideLoading();
+    }
+
+    public async Task UncheckAll(IGrouping<string, PermissionRegisterItem>  group)
+    {
+        await ShowLoading();
+        foreach(var item in group)
+        {
+            await ToggleRole(item.Role, false);
+        }
+        await HideLoading();
+    }
+
+    public async Task CheckAll(IGrouping<string, PermissionRegisterItem> group)
+    {
+        await ShowLoading();
+        foreach(var item in group)
+        {
+            await ToggleRole(item.Role, true);
+        }
+        await HideLoading();
+    }
+
+    public void ChangeMode(Modes mode)
+    {
+        Mode = mode;
+        SelectedSystemGroup = null;
+        if (Mode == Modes.Custom) { SelectedSystemGroup = PermissionRegister.CustomPermissions.GroupBy(g => g.Group).OrderBy(o => o.Key).First(); }
+        if (Mode == Modes.System) { SelectedSystemGroup = PermissionRegister.SystemPermissions.GroupBy(g => g.Group).OrderBy(o => o.Key).First(); }
+        UpdateUI();
+    }
+
+    public string IconForSystemGroup(string key)
+    {
+        if (key == "General") { return "fad fa-info-square"; }
+        if (key == "Super Powers") { return "fad fa-mask"; }
+        return "fad fa-circle";
+    }
+
+    public List<string> AvailableTypes()
+    {
+        var ret = Enum.GetNames(typeof(Modes)).ToList();
+        if (PermissionRegister.CustomPermissions.Count == 0) { ret.Remove("Custom"); }
+        return ret;
+    }
+
+    public IGrouping<string, PermissionRegisterItem> SelectedSystemGroup;
+    public string GetModeName(Modes mode)
+    {
+        if (mode == Modes.Custom) { return Settings.Current().Platform.Name; }
+        return mode.ToString().AddSpaces();
+    }
+
+    public string GetModeIcon(Modes mode)
+    {
+        if (mode == Modes.Custom) { return "fad fa-asterisk"; }
+        if (mode == Modes.System) { return "fad fa-server"; }
+        if (mode == Modes.Entities) { return "fad fa-database"; }
+        return mode.ToString().AddSpaces();
+    }
+
+    public string ModeSelectionClass(Modes mode)
+    {
+        if (mode == Mode)
+        {
+            return "selected active";
+        }
+        return "";
+    }
+
+    public string SystemSelectionClass(string group)
+    {
+        if (SelectedSystemGroup != null && SelectedSystemGroup.Key == group)
+        {
+            return "selected active";
+        }
+        return "";
+    }
+    public UserGroup _Group;
+    public UserGroup Group
+    {
+        get
+        {
+            if (GroupId == null) { return null; }
+            if (_Group != null) { return _Group; }
+            _Group = Session.Data.Set<UserGroup>().Single(s => s.Id == new Guid(GroupId));
+            return _Group;
+        }
+    }
+
+    public string ClassForGroupType(string group)
+    {
+        if (group == "Administration") { return "bg-danger"; }
+        if (group == "Data Access") { return "bg-info"; }
+        if (group == "Editing Properties") { return "bg-warning"; }
+        if (group == "Viewing Properties") { return "bg-success"; }
+        return "bg-warning";
+    }
+
+    public Type SelectedType { get; set; }
+
+    public string Search = "";
+    List<DBPermission> SystemPermissions;
+
+    List<Type> SystemTypes { get; set; }
+
+    List<string> Roles { get; set; }
+    protected async override Task OnInitializedAsync()
+    {
+        
+        SystemPermissions = Session.DataPermissions.AvailablePermissions();
+        SystemTypes = BaseDB.DataTypes.Where(w => w.BaseType == typeof(BaseEntity)).ToList();
+        SelectedType = SystemTypes.OrderBy(o => o.Name).ToList()[0];
+        Roles = Session.GroupRoles(Group);
+    }
+    public async Task ToggleRole(string value, bool status)
+    {
+        if (status)
+        {
+            await Session.AddGroupToRole(value, Group);
+        }
+        else
+        {
+            await Session.RemoveGroupFromRole(value, Group);
+        }
+        await Update();
+    }
+    public string SelectionClass(Type value)
+    {
+        if (value == SelectedType)
+        {
+            return "selected active";
+        }
+        return "";
+    }
+
+    public bool HasRole(string value)
+    {
+        if (Roles?.Contains(value) ?? false)
+        {
+            return true;
+        }
+        return false;
+    }
+
+    public async Task Update()
+    {
+        Roles = Session.GroupRoles(Group);
+        await UpdateUI();
+    }
+
+}

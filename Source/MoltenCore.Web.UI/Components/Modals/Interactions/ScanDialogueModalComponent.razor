@@ -1,0 +1,52 @@
+﻿@inherits BaseModalComponent
+<div>
+    <p>@Model.Scan.Text</p>
+    <input type="hidden" id="@(ElementId)_value" @bind-value="@LastCode" />
+    <div id="@ElementId" class="scancont" width="100%;max-height: 50vh;"></div>
+</div>
+
+@code {
+    [Parameter]
+    public MoltenCore.Web.UI.ViewModels.ModalStack.ScanDialogueModalStackItem Model { get; set; }
+
+    public string _last;
+    public string LastCode
+    {
+        get { return _last; }
+        set { _last = value; Scanned(value); }
+
+    }
+    public string ElementId { get; set; }
+    public string Error { get; set; }
+
+    protected override void OnInitialized()
+    {
+        ElementId = "scan_" + Guid.NewGuid().ToString().Replace("-", "");
+        base.OnInitialized();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            await SetupScanner();
+        }
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
+    bool setup = false;
+    public async Task SetupScanner()
+    {
+        if(!setup)
+        {
+            setup = true;
+            Model.View = this;
+            await JS.InvokeVoidAsync("setupQrScan", ElementId.ToString());
+        }            
+    }
+
+    public async Task Scanned(string code)
+    {
+        Model.Scanned(code);
+    }
+}

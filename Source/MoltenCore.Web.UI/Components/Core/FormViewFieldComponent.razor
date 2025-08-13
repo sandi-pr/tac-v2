@@ -1,0 +1,612 @@
+﻿@inherits BaseComponent
+
+
+@if (hasViewPermissions)
+{
+    UpdateEditableAndHiddenFields();
+    if (!isHidden)
+    {
+        if (ForcedModel != null && ForcedModel is InputDialogueModel.Input && (ForcedModel as InputDialogueModel.Input).Type == InputDialogueInputType.Picker)
+        {
+            var items = (ForcedModel as InputDialogueModel.Input).PickerOptions;
+            <Dropdown Modal="Modal" TitleButton="@ForcedInputButton" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Items="@items" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (ForcedModel != null && ForcedModel is InputDialogueModel.Input && (ForcedModel as InputDialogueModel.Input).Type == InputDialogueInputType.MultiSelect)
+        {
+            var items = (ForcedModel as InputDialogueModel.Input).PickerOptions;
+            <MultiSelect Modal="Modal" TitleButton="@ForcedInputButton" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Items="@items" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+
+        }
+        else if (ForcedModel != null && ForcedModel is InputDialogueModel.Input && (ForcedModel as InputDialogueModel.Input).Type == InputDialogueInputType.Icon)
+        {
+            <IconField Modal="Modal" TitleButton="@ForcedInputButton" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsTags())
+        {
+            var items = new List<ListItem>();
+            var sourceMeta = Property.GetCustomAttribute(typeof(ListSource)) as ListSource;
+            if (sourceMeta != null && sourceMeta.Type != null)
+            {
+                var source = Activator.CreateInstance(sourceMeta.Type) as IListSource;
+                items = source.Items(Session, Session);  
+            }
+            else
+            {
+                if(Context?.Model is BaseEntity)
+                {
+                    var logic = (Context?.Model as BaseEntity).GetBaseEntityLogic();
+                    items = logic.GetDropdownDataSource(Session, Context?.Model as BaseEntity, Property.Name) ?? new List<ListItem>();
+
+                }
+            }
+            <TagsField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" Items="@items" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsDictionary())
+        {
+            var dicMeta = Property.GetCustomAttribute(typeof(CoreDictionary)) as CoreDictionary;
+            if(dicMeta != null)
+            {
+                var dic = Session.Data.Set<Dictionary>().Include(s => s.Members).FirstOrDefault(s => s.Key == dicMeta.Key);                
+                if (dic != null)
+                {
+                    <DictionaryDropdown Modal="Modal" ReadOnly="@(!allowEditing)" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Dictionary="@dic" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+                }
+            }
+            else{
+                <div>This dictionary is not configured.</div>
+            }
+        }
+        else if (Property.IsCurrency())
+        {
+            <CurrencyField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" NumberType="@Property.PropertyType" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsEmail())
+        {
+            <EmailField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsPhoneNumber())
+        {
+            <PhoneField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsWebAddress())
+        {
+            <WebAddressField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsIcon())
+        {
+            <IconField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.PropertyType == typeof(GeoLocation))
+        {
+            if (false)
+            {
+                <LocationField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+            }
+            else
+            {
+                <GeoLocationField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+            }
+        }
+        else if (Property.PropertyType == typeof(Dimensions))
+        {
+            <DimensionsFields Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.PropertyType == typeof(Length))
+        {
+            <LengthField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.PropertyType == typeof(Weight))
+        {
+            <WeightField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.PropertyType == typeof(TimeSpan) || Property.PropertyType == typeof(TimeSpan?))
+        {
+            <TimeSpanField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" SpanType="@Property.PropertyType" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsPercent())
+        {
+            <PercentField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" NumberType="@Property.PropertyType" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsCreditCard())
+        {
+            <CreditCardField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.PropertyType == typeof(DBUser))
+        {
+            var items = new List<ListItem>();
+            var sourceMeta = Property.GetCustomAttribute(typeof(ListSource)) as ListSource;
+            if (sourceMeta != null && sourceMeta.Type != null)
+            {
+                var source = Activator.CreateInstance(sourceMeta.Type) as IListSource;
+                items = source.Items(Session, Context.Model);
+            }
+            else
+            {
+                if(Context?.Model is BaseEntity)
+                {
+                    var logic = (Context?.Model as BaseEntity).GetBaseEntityLogic();
+                    items = logic.GetDropdownDataSource(Session, Context?.Model as BaseEntity, Property.Name);
+                }
+                else
+                {
+                    items = Session.Data.SafeUsers.ToList().Select(s => new ListItem(s.DisplayName, s)).ToList();
+                }
+            }
+            <Dropdown Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Items="@items" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.PropertyType == typeof(UploadedImage) || Property.PropertyType == typeof(UploadedFile))
+        {
+            var ext = Property.Meta().AllowedExtensions;
+            var max = Property.Meta().MaximumFileSizeKB;
+            if (max == 0)
+            {
+                max = Settings.Current().Platform.MaximumUploadSizeKb;
+            }
+            if (max > Settings.Current().Platform.MaximumUploadSizeKb) { max = Settings.Current().Platform.MaximumUploadSizeKb; }
+            if (ext == null || ext.Length == 0)
+            {
+                if (Property.PropertyType == typeof(UploadedImage)) { ext = ".jpg,.jpeg,.png,.gif"; }
+                if (Property.PropertyType == typeof(UploadedFile)) { ext = "*"; }
+            }
+            <FileInput Modal="Modal" ReadOnly="@(!allowEditing)" AllowedExtensions="@ext" MaximumSizeKB="@max" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" OnTransferCompleted="(x) => { Context?.FileInputChanged(Property, x.Filename, x.Extension, x.TmpPath); }" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsColor())
+        {
+            <ColorPicker Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsHtml())
+        {
+            <HtmlEditor Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsMultiSelect())
+        {
+            var items = new List<ListItem>();
+            var sourceMeta = Property.GetCustomAttribute(typeof(MultiSelectSource)) as MultiSelectSource;
+            if (sourceMeta != null && sourceMeta.Type != null)
+            {
+                var source = Activator.CreateInstance(sourceMeta.Type) as IListSource;
+                items = source.Items(Session, Context?.Model ?? ForcedModel);
+            }
+            else
+            {
+                if(Context?.Model is BaseEntity)
+                {
+                    var logic = (Context?.Model as BaseEntity).GetBaseEntityLogic();
+                    items = logic.GetDropdownDataSource(Session, Context?.Model as BaseEntity, Property.Name) ?? new List<ListItem>();
+                }
+            }
+            <MultiSelect Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Items="@items" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsDropDown())
+        {
+            InputButton button = null;
+            if (typeof(BaseEntity).IsAssignableFrom(Property.PropertyType))
+            {
+                var e = Property.GetValue(Context.Model);
+                if (Property.PropertyType.Meta().Name == "Location")
+                {
+                    button = new InputButton() { Icon = "fad fa-plus-square", Tooltip = "Create a new " + Property.PropertyType.Meta().Name, Url = "#", Action = async delegate { NewEntry(); } };
+                }
+                else if (Property.PropertyType.Meta().Name == "Customer")
+                {
+                    button = new InputButton() { Icon = "fad fa-plus-square", Tooltip = "Create a new " + Property.PropertyType.Meta().Name, Url = "#", Action = async delegate { NewEntry(); } };
+                }
+                else if (e != null)
+                {
+                    button = new InputButton() { Icon = "fad fa-external-link-alt", Tooltip = "View " + Property.PropertyType.Meta().Name + " Details", Url = (e as BaseEntity).Logic(Session).Url };
+                }
+            }
+
+            var items = new List<ListItem>();
+            var sourceMeta = Property.GetCustomAttribute(typeof(ListSource)) as ListSource;
+            if (sourceMeta != null && sourceMeta.Type != null)
+            {
+                var source = Activator.CreateInstance(sourceMeta.Type) as IListSource;
+                items = source.Items(Session, Context?.Model ?? ForcedModel);
+       
+            }
+            else
+            {
+                if(Context?.Model is BaseEntity)
+                {
+                    var logic = (Context?.Model as BaseEntity).GetBaseEntityLogic();
+                    items = logic.GetDropdownDataSource(Session, Context?.Model as BaseEntity, Property.Name) ?? new List<ListItem>();
+                        
+                }
+            }
+            if (ForcedInputButton != null) { button = ForcedInputButton; }
+            <Dropdown Modal="Modal" TitleButton="button" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Items="@items" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (typeof(BaseEntity).IsAssignableFrom(Property.PropertyType))
+        {
+            InputButton button = null;
+            var e = Property.GetValue(Context.Model);
+            if (Property.PropertyType.Meta().Name == "Customer")
+            {
+                button = new InputButton() { Icon = "fad fa-plus-square", Tooltip = "Create a new " + Property.PropertyType.Meta().Name, Url = "#", Action = async delegate { NewEntry(); } };
+            }
+            else if (e != null)
+            {
+                button = new InputButton()
+                {
+                    Icon = "fad fa-browser",
+                    Tooltip = "View " + Property.PropertyType.Meta().Name + " Details",
+                    Url = "#",
+                    Action = async () =>
+                    {
+                        if (GetValue() != null)
+                        {
+                            await EntityDetails(GetValue() as BaseEntity);
+                        }
+
+                    }
+                };
+            }
+            var items = new List<ListItem>(); //Session.GetModels(Property.PropertyType.Name).Select(s => new ListItem(s.ToString(), s, null)).ToList();
+            if(Context?.Model is BaseEntity)
+            {
+                var logic = (Context?.Model as BaseEntity).GetBaseEntityLogic();
+                items = logic.GetDropdownDataSource(Session, Context?.Model as BaseEntity, Property.Name) ?? new List<ListItem>();
+            }
+            else
+            {
+                items = Session.GetModels(Property.PropertyType.Name).Select(s => new ListItem(s.ToString(), s, null)).ToList();
+            }
+            if(!items.Any(w => w.Title == "None.." && w.Value == null))
+            {
+                    items.Insert(0,new ListItem("None..", null));
+            }
+            if (ForcedInputButton != null) { button = ForcedInputButton; }
+            <Dropdown Modal="Modal" TitleButton="button" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Items="@items" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsTextArea())
+        {
+            <TextArea Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsTime())
+        {
+            <TimePicker Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsDate())
+        {
+            <DatePicker Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.IsPassword())
+        {
+            <PasswordField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.PropertyType == typeof(string))
+        {
+            <TextField Modal="Modal"  TitleButton="@ForcedInputButton" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.PropertyType.IsEnum || (Nullable.GetUnderlyingType(Property.PropertyType)?.IsEnum ?? false))
+        {            
+            if(Context?.Model is BaseEntity)
+            {
+                var logic = (Context?.Model as BaseEntity).GetBaseEntityLogic();
+                var items = logic.GetDropdownDataSource(Session, Context?.Model as BaseEntity, Property.Name) ?? new List<ListItem>();
+                <Dropdown Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Items="items" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+
+            }
+            else
+            {
+                if ((Nullable.GetUnderlyingType(Property.PropertyType)?.IsEnum ?? false))
+                {
+                    var enumType = Enum.GetNames(Nullable.GetUnderlyingType(Property.PropertyType));
+                    var eTypes = enumType.Select(s => new ListItem(s.AddSpaces(), Enum.Parse(Nullable.GetUnderlyingType(Property.PropertyType), s), Enum.Parse(Nullable.GetUnderlyingType(Property.PropertyType), s).EnumIcon())).ToList();
+                    eTypes.Insert(0, new ListItem("Please Select..", null, null));               
+                
+                    <Dropdown Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Items="eTypes" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+
+                }
+                else
+                {
+                    var enumType = Enum.GetNames(Property.PropertyType);
+                    <Dropdown Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Items="@enumType.Select(s => new ListItem(s.AddSpaces(), Enum.Parse(Property.PropertyType, s), Enum.Parse(Property.PropertyType, s).EnumIcon())).ToList()" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+                }  
+            }
+        }
+        else if (Property.PropertyType == typeof(bool) || Property.PropertyType == typeof(bool?))
+        {
+            var boolStyle = Property.BoolStyle();
+            if (boolStyle.Style != BoolStyle.Styles.Toggle)
+            {
+                var items = new List<ListItem>() { new ListItem(boolStyle.False, false, "fa fa-times"), new ListItem(boolStyle.True, true, "fa fa-check") };
+                if (Property.PropertyType == typeof(bool?))
+                {
+                    items.Insert(0, new ListItem("Please Select..", null, null));
+                }
+                <Dropdown Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Items="@items" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+
+            }
+            else
+            {
+                <MoltenCore.Web.UI.Components.FormControls.Switch Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+            }
+        }
+        else if (Property.PropertyType == typeof(DateTime) || Property.PropertyType == typeof(DateTime?))
+        {
+            <DatePicker Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@(GetTitle() + " Date")" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+            <TimePicker Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@(GetTitle() + " Time")" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.PropertyType == typeof(int) || Property.PropertyType == typeof(double) || Property.PropertyType == typeof(float) || Property.PropertyType == typeof(decimal) || Property.PropertyType == typeof(long) || Property.PropertyType == typeof(int?) || Property.PropertyType == typeof(double?) || Property.PropertyType == typeof(float?) || Property.PropertyType == typeof(decimal?) || Property.PropertyType == typeof(long?))
+        {
+            <NumberField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" NumberType="@Property.PropertyType" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+        else if (Property.PropertyType == typeof(TimeDuration))
+        {
+            <TimeDurationField Modal="Modal" ReadOnly="@(!allowEditing)" Icon="@Icon" Help="@Help" ColumnSpan="ColumnSpan" AutoResizeColumn="AutoResizeColumn" Title="@GetTitle()" IsValid="IsValid" GetValue="GetValue" OnChange="OnChange" />
+        }
+    }
+}
+
+@code {
+
+    [Parameter]
+    public FormViewComponent Parent { get; set; }
+
+    [Parameter]
+    public InputButton ForcedInputButton { get; set; }
+
+    [Parameter]
+    public object ForcedModel { get; set; }
+
+    [Parameter]
+    public bool HideTitle { get; set; }
+
+    [Parameter]
+    public bool SingleColumn { get; set; }
+
+    [Parameter]
+    public bool Modal { get; set; }
+
+    [Parameter]
+    public object BoundModel { get; set; }
+
+    [Parameter]
+    public PropertyInfo Property { get; set; }
+
+    [Parameter]
+    public FormLogic.FormEditorProperty FormProperty { get; set; }
+
+    [Parameter]
+    public Action<object> OnChange { get; set; }
+
+    [Parameter]
+    public Action<object> PostChange { get; set; }
+
+
+    public Func<object> GetValue { get; set; }
+
+    public Func<ValidationResponse> IsValid { get; set; }
+
+    [Parameter]
+    public string ForcedTitle { get; set; }
+
+    [Parameter]
+    public int ForcedColumnSpan { get; set; }
+
+    [Parameter]
+    public string ForcedHelp { get; set; }
+
+    [Parameter]
+    public string ForcedIcon { get; set; }
+
+    public string GetTitle()
+    {
+        if (HideTitle) { return null; }
+        if (ForcedTitle != null) { return ForcedTitle; }
+        if (Context != null)
+        {
+            return Context.FieldDisplayName(FormProperty);
+        }
+        else
+        {
+            return Property.Meta().DisplayName;
+        }
+    }
+
+    public string Help
+    {
+        get
+        {
+            if (ForcedHelp != null) { return ForcedHelp; }
+            if (FormProperty != null)
+            {
+                return Context.FieldHelp(FormProperty);
+
+            }
+            return null;
+        }
+    }
+
+    public string Icon
+    {
+        get
+        {
+            if (ForcedIcon != null) { return ForcedIcon; }
+            if (FormProperty != null)
+            {
+                return Context.FieldIcon(FormProperty);
+
+            }
+            return null;
+        }
+    }
+
+    public FormViewContext Context
+    {
+        get
+        {
+            return Parent?.Context;
+        }
+    }
+    public bool hasViewPermissions { get; set; } = true;
+    public bool hasEditPermissions { get; set; } = true;
+    public bool isEditable { get; set; } = true;
+    public bool allowEditing { get; set; }
+    public bool isHidden { get; set; }
+    [Parameter]
+    public bool AutoResizeColumn { get; set; } = true;
+    public int ColumnSpan
+    {
+        get
+        {
+            if (SingleColumn) { return 12; }
+            if(Parent?.ModalComponent != null)
+            {
+                var shouldSmall = false;
+                var smallSize = 12;
+                if(Parent.ModalComponent as HostedEntityCreateModalComponent != null)
+                {
+                    var modal = (Parent.ModalComponent as HostedEntityCreateModalComponent);
+                    shouldSmall = modal.Model.Size != SizeType.Large;
+                    smallSize =FormProperty.Property.Meta().ModalColSpan;
+                }
+                if(Parent.ModalComponent as EntityEditModalComponent != null)
+                {
+                    var modal = (Parent.ModalComponent as EntityEditModalComponent);
+                    shouldSmall = modal.Model.Size != SizeType.Large;
+                    smallSize = FormProperty.Property.Meta().ModalColSpan;
+                }
+
+                if(shouldSmall)
+                {
+                    AutoResizeColumn = false;
+                    return smallSize;
+                }
+            }
+            if (ForcedColumnSpan > 0)
+            {
+                return ForcedColumnSpan;
+            }
+            if (Property != null)
+            {
+                return Property.Meta().ColSpan;
+            }
+            if (FormProperty != null)
+            {
+                return FormProperty.Property.Meta().ColSpan;
+            }
+            return 4;
+        }
+    }
+
+    public void UpdateEditableAndHiddenFields()
+    {
+        isEditable = Property.IsEditable(Session);
+        allowEditing = isEditable && hasEditPermissions;
+
+        if (Property.HasReadOnlyConditions())
+        {
+            allowEditing = !Property.MeetsConditionalReadOnlyConditions(Session, Context.Model);
+        }
+        if (Context != null)
+        {
+            isHidden = Property.IsHidden(Session, Context.Model);
+        }
+
+        if (Context != null && Context.Model is BaseEntity)
+        {
+            var logic = (Context.Model as BaseEntity).GetBaseEntityLogic();
+            if (!isHidden)
+            {
+                isHidden = logic.PropertyIsHiden(Session, Context.Model as BaseEntity, Property.Name);
+            }
+            if (allowEditing)
+            {
+                allowEditing = !logic.PropertyIsReadOnly(Session, Context.Model as BaseEntity, Property.Name);
+            }
+            if (logic.IsReadOnly(Session, Context.Model as BaseEntity)) { allowEditing = false; }
+        }
+
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (FormProperty != null) { Property = FormProperty.Property; }
+        if (Property.DeclaringType.IsSubclassOf(typeof(BaseEntity)))
+        {
+            hasViewPermissions = Property.HasViewPermissions(Session);
+            hasEditPermissions = Property.HasWritePermission(Session);
+        }
+        UpdateEditableAndHiddenFields();
+
+        IsValid = () =>
+        {
+            if (!allowEditing) { return new ValidationResponse(true); }
+            if (Context != null)
+            {
+                return Context.Validate(FormProperty);
+            }
+            return new ValidationResponse() { Success = true };
+        };
+        GetValue = () =>
+        {
+            if (Context != null)
+            {
+                return Context.GetValue(FormProperty);
+            }
+            if (BoundModel != null)
+            {
+                return Property.GetValue(BoundModel);
+            }
+            if (ForcedModel != null)
+            {
+                return Property.GetValue(ForcedModel);
+            }
+            return null;
+        };
+        OnChange = (value) =>
+        {
+            var val = value;
+
+            if (!allowEditing) { return; }
+            if (Context != null)
+            {
+                if(value is Guid)
+                {
+                    if(FormProperty.Property != null)
+                    {
+                        var propType = FormProperty.Property.PropertyType;
+                        if(typeof(BaseEntity).IsAssignableFrom(propType))
+                        {
+                            var entity = Session.GetModel(propType.Name, (Guid)value);
+                            val = entity;
+                        }
+                    }
+                }              
+                Context.SetValue(FormProperty, val);
+            }
+            if (BoundModel != null)
+            {
+                if(value is Guid)
+                {
+                    var propType = Property.PropertyType;
+                    if(typeof(BaseEntity).IsAssignableFrom(propType))
+                    {
+                        var entity = Session.GetModel(propType.Name, (Guid)value);
+                        val = entity;
+                    }
+                } 
+                Property.SetValue(BoundModel, val);
+            }
+
+            if (PostChange != null)
+            {
+                PostChange(val);
+            }
+            UpdateUI();
+        };
+    }
+
+    public async Task NewEntry()
+    {
+        var added = await Utility.CreateEntity(Property.PropertyType, false, false);
+        if (added != null)
+        {
+            await UpdateUI();
+        }
+    }
+}

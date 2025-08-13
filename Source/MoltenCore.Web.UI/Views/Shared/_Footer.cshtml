@@ -1,0 +1,21 @@
+﻿@{ 
+    var session = ViewBag.Session as MoltenCore.Logic.ISessionService;
+}
+<footer class="site-footer">
+    <div class="row">
+        <div class="col-md-6">
+            <p class="text-center text-md-left">Copyright © @DateTime.Now.Date.Year @Settings.Current().Platform.Owner. All rights reserved.</p>
+        </div>
+
+        <div class="col-md-6">
+            <ul class="nav nav-primary nav-dotted nav-dot-separated justify-content-center justify-content-md-end">
+                <li class="">
+                    <span class="" onclick="lightbox('/core/view/user/mobileqr')" href="#" style=" font-size: 10px;">Version @System.Reflection.Assembly.GetEntryAssembly().GetName().Version</span>
+                </li>
+                <li class="nav-item" style="    display:none">
+                    <a class="nav-link" onclick="lightbox('/core/view/user/mobileqr')" href="#">App Link</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</footer>

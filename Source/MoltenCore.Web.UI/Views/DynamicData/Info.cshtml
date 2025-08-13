@@ -1,0 +1,30 @@
+﻿<header class="header bg-ui-general">
+    <div class="header-info">
+        <h1 class="header-title">
+            <strong>@ViewBag.Title</strong>
+        </h1>
+        <div class="right gap-items-2">
+            <a class="btn btn-square btn-round btn-dark" href="#" data-provide="tooltip" title="" data-original-title="Settings"><i class="fad fa-chevron-left"></i></a>
+        </div>
+        <div style="
+    width: 100%;
+">
+            @{ var ui = ViewBag.UIContext as UIContext; }
+            <ol class="breadcrumb breadcrumb-arrow">
+                @foreach (var crumb in ui.Breadcrumb)
+                {
+    <li class="breadcrumb-item"><a href="#">@crumb.Name</a></li>}
+            </ol>
+        </div>
+    </div>
+</header>
+<div class="main-content">
+    @if (ViewBag.Type != null)
+    {
+        @(await Html.RenderComponentAsync<InfoViewComponent>(RenderMode.Server, new { Type = ViewBag.Type }))
+    }
+    else if (ViewBag.ControllerViewName != null && ViewBag.ControllerViewGroup != null)
+    {
+        @(await Html.RenderComponentAsync<InfoViewComponent>(RenderMode.Server, new { ControllerViewId = ViewBag.ControllerViewId, ControllerViewName = ViewBag.ControllerViewName, ControllerViewGroup = ViewBag.ControllerViewGroup }))
+    }
+</div>

@@ -1,0 +1,94 @@
+﻿@inherits CoreFormControl
+
+<FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" IsValid="@IsValid" Title="@Title" Help="@Help">
+    @if (ReadOnly)
+    {
+        <div class="input-group">
+            <input style="height: 36px;" disabled type="text" class="form-control" value="@Weight.Value">
+            <select disabled class="form-control" style=" max-width: 70px;height:36px;">
+                @foreach (var unit in UnitList)
+                {
+                    if (unit.Value == (int)Weight.Unit)
+                    {
+                        <option selected value="@((int)unit.Value)">@unit.Key.ToString().AddSpaces()</option>
+                    }
+                    else
+                    {
+                        <option value="@((int)unit.Value)">@unit.Key.ToString().AddSpaces()</option>
+                    }
+                }
+            </select>
+        </div>
+    }
+    else
+    {
+        <div class="input-group">
+          <input style="height: 36px;" type="text" class="form-control @ValidationCssClass()" value="@Weight.Value" @onchange="@((e) => OnValueChanged(e.Value.ToString()))">
+            <select class="form-control " style=" max-width: 70px;height:36px;" @onchange="@((e) => OnUnitChanged(e.Value.ToString()))">
+                @foreach (var unit in UnitList)
+                {
+                    if (unit.Value == (int)Weight.Unit)
+                    {
+                        <option selected value="@((int)unit.Value)">@unit.Key.ToString().AddSpaces()</option>
+                    }
+                    else
+                    {
+                        <option value="@((int)unit.Value)">@unit.Key.ToString().AddSpaces()</option>
+                    }
+                }
+            </select>
+        </div>
+    }
+</FieldWrapper>
+
+
+@code
+{
+    Weight Weight;
+
+    public List<KeyValuePair<string, int>> UnitList { get; set; }
+
+    protected override void OnInitialized()
+    {
+        var val = GetValue();
+        if (val == null)
+        {
+            Weight = new Weight();
+        }
+        else
+        {
+            Weight = (Weight)val;
+        }
+
+        Weight.Value = Math.Round(Weight.Value, 2);
+
+        var members = Enum.GetValues(typeof(WeightMeasurementTypes)).Cast<object>().ToList();
+        UnitList = members.Select(s => new KeyValuePair<string, int>(s.ToString(), (int)s)).ToList();
+    }
+
+    public void Changed()
+    {
+        OnChange(Weight);
+    }
+
+    public void OnValueChanged(string value)
+    {
+        decimal i = 0;
+        if (decimal.TryParse(value, out i))
+        {
+        }
+        Weight.Value = Math.Round(i, 2);
+        Changed();
+    }
+
+    public void OnUnitChanged(string value)
+    {
+        int i = 0;
+        if (int.TryParse(value, out i))
+        {
+        }
+        Weight.ChangeUnit((WeightMeasurementTypes)i);
+        Weight.Value = Math.Round(Weight.Value, 2);
+        Changed();
+    }
+}

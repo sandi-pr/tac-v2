@@ -1,0 +1,11 @@
+﻿
+@if (false)
+{
+    @(await Html.RenderComponentAsync(ViewBag.ComponentType as Type, RenderMode.Server, ViewBag.ComponentArgs as object))
+}
+else
+{
+    var item = (ViewBag.ComponentArgs as System.Dynamic.ExpandoObject).ToList().Select(s => s.Key + "," + s.Value ?? "NULL").ToList();
+    var json = Newtonsoft.Json.JsonConvert.SerializeObject(item);
+    @(await Html.RenderComponentAsync(typeof(ContainerComponent), RenderMode.Server, new {TypeName = (ViewBag.ComponentType as Type).AssemblyQualifiedName, Args = json }))
+}

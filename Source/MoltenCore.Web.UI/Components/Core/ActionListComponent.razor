@@ -1,0 +1,348 @@
+﻿@using Microsoft.AspNetCore.Http
+@using MoltenCore.Web.UI.Components.Core.ListingView
+@using Newtonsoft.Json
+
+@inherits BaseComponent
+@if (Actions.Any() || Buttons.Any())
+{
+    @if (Listing != null || Task != null)
+    {
+        <div class="dropdown-divider"></div>
+        @foreach (var group in Actions.GroupBy(g => g.Group))
+        {
+             if(group.Key != null)
+            {
+                <h6 class="dropdown-header">@group.Key</h6>
+            }
+        @if (Model != null && Model is BaseEntity && Model.GetType().Meta().QRCode)
+        {
+            var qr = (Model as BaseEntity).Logic(Session).QRCodeUrl();
+            <a title="View the system assigned QR code attached to this item." data-placement="left" data-provide="tooltip" data-original-title="View the system assigned QR code attached to this item." class="dropdown-item" href="#" @onclick="@(()=> { Lightbox(qr); })"><i class="fad fa-qrcode"></i> QR Code</a>
+        }
+            @foreach(var action in group)
+            {
+                if (action.Type == CoreLogic.TypeActions.ActionTypes.Action)
+                {
+                    if(action.Description != null)
+                    {
+                        <a title="@action.Description" data-placement="left" data-provide="tooltip" data-original-title="@action.Description" class="dropdown-item" @onclick="@(()=> { InvokeAction(action); })" href="#"><i class="@action.Icon"></i> @action.Name(Session,Model)</a>
+                    }
+                    else
+                    {
+                        <a class="dropdown-item" @onclick="@(()=> { InvokeAction(action); })" href="#"><i class="@action.Icon"></i> @action.Name(Session,Model)</a>
+                    }                    
+                }
+                if (action.Type == CoreLogic.TypeActions.ActionTypes.Url)
+                {
+                    if (action.Url != null)
+                    {
+                        <a class="dropdown-item" href="@action.Url(this,Model)"><i class="@action.Icon"></i> @action.Name(Session,Model)</a>
+                    }
+                }
+                if (action.Type == CoreLogic.TypeActions.ActionTypes.ExternalUrl)
+                {
+                    <a target="_blank" class="dropdown-item" href="@action.Url(this,Model)"><i class="@action.Icon"></i> @action.Name(Session,Model)</a>
+                }
+            }
+        }
+
+    }
+    else
+    {
+        <div style="@Style">
+            <div class="btn-group">
+                @if(Actions.Any())
+                {
+                    <button @onclick="Update" class="btn btn-dark  btn-sm dropdown-toggle" type="button" data-toggle="dropdown" aria-expanded="false"><i class="fad fa-wrench"></i> Actions</button>
+                    <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 30px; left: -88px;">
+                        @if (Model != null && Model is BaseEntity && Model.GetType().Meta().QRCode)
+                        {
+                            var qr = (Model as BaseEntity).Logic(Session).QRCodeUrl();
+                            <a title="View the system assigned QR code attached to this item." data-placement="left" data-provide="tooltip" data-original-title="View the system assigned QR code attached to this item." class="dropdown-item" href="#" @onclick="@(()=> { Lightbox(qr); })"><i class="fad fa-qrcode"></i> QR Code</a>
+                        }
+                        @foreach (var group in Actions.GroupBy(g => g.Group))
+                        {
+                            if(group.Key != null)
+                            {
+                                <h6 class="dropdown-header">@group.Key</h6>
+                            }
+                            foreach(var action in group)
+                            {
+                                if (action.Type == CoreLogic.TypeActions.ActionTypes.Action)
+                                {
+                                    if(action.Description != null)
+                                    {
+                                        <a title="@action.Description" data-placement="left" data-provide="tooltip" data-original-title="@action.Description" class="dropdown-item" @onclick="@(()=> { InvokeAction(action); })" href="#"><i class="@action.Icon"></i> @action.Name(Session,Model)</a>
+                                    }
+                                    else
+                                    {
+                                        <a class="dropdown-item" @onclick="@(()=> { InvokeAction(action); })" href="#"><i class="@action.Icon"></i> @action.Name(Session,Model)</a>
+                                    }
+                                }
+                                if (action.Type == CoreLogic.TypeActions.ActionTypes.Url)
+                                {
+                                    if (action.Url != null)
+                                    {
+                                        <a class="dropdown-item" href="@action.Url(this,Model)"><i class="@action.Icon"></i> @action.Name(Session,Model)</a>
+                                    }
+                                }
+                                if (action.Type == CoreLogic.TypeActions.ActionTypes.ExternalUrl)
+                                {
+                                    <a target="_blank" class="dropdown-item" href="@action.Url(this,Model)"><i class="@action.Icon"></i> @action.Name(Session,Model)</a>
+                                }
+                            }
+                        }
+                        
+                    </div>
+                }
+            </div>  
+             <div class="btn-group" style="margin-top:-1px;margin-left: 10px;">
+            @{
+                var refferer = HttpContextAccessor?.HttpContext?.Request?.GetTypedHeaders()?.Referer;
+                }
+                @if(refferer != null)
+                {
+                }
+                     <a title="Go Back" data-placement="bottom" data-provide="tooltip" data-original-title="Go Back" href="#" onclick="history.back();" class="btn btn-sm btn-warning"><i class="fad fa-chevron-left"></i></a>
+                @foreach(var button in Buttons)
+                {
+                    if(button.Help != null)
+                    {
+                         <a title="@button.Help" data-placement="bottom" data-provide="tooltip" data-original-title="@button.Help" href="@(button.Url ?? "#")" class="btn btn-sm btn-@button.Color.ToString().ToLower()"><i class="@button.Icon.CssClass"></i> @button.Title</a>
+                    }
+                    else
+                    {
+                        <a href="@(button.Url ?? "#")" class="btn btn-sm btn-@button.Color.ToString().ToLower()"><i class="@button.Icon.CssClass"></i> @button.Title</a>
+                    }                
+
+                }
+                </div>
+        </div>
+    }
+}
+
+else
+{
+<div style="@Style">
+    <div class="btn-group" style="margin-top:-1px;">
+        <a title="Go Back" data-placement="bottom" data-provide="tooltip" data-original-title="Go Back" href="#" onclick="history.back();" class="btn btn-sm btn-warning"><i class="fad fa-chevron-left"></i></a>
+    </div>
+</div>
+}
+
+@code {
+    [Parameter]
+    public string Style { get; set; }
+    
+    [Parameter]
+    public DetailsViewComponent DetailsComponent { get; set; }
+
+    [Parameter]
+    public FormViewComponent FormComponent { get; set; }
+
+    [Parameter]
+    public ListingViewComponent2 ListingComponent { get; set; }
+
+    [Parameter]
+    public KanbanViewComponent KanbanView { get; set; }
+
+    [Parameter]
+    public TaskItemComponent Task { get; set; }
+
+    [Parameter]
+    public List<Button> Buttons { get; set; } = new List<Button>();
+
+    public async Task Update()
+    {
+        // await UpdateUI();
+    }
+
+    public List<CoreLogic.TypeActions.EntityInstanceAction> Actions
+    {
+        get
+        {
+            var ret = new List<CoreLogic.TypeActions.EntityInstanceAction>();
+            try
+            {
+ 
+            if (Model != null)
+            {
+                if (Model is Tenant)
+                {
+                    if (NavigationManager.Uri.ToString().Contains("/core/view/tenant/manager"))
+                    {
+                        ret.AddRange((Model as Tenant).TenantLogic().Actions(Session, Model as Tenant, TenantLogic.ActionLocations.Manager));
+                    }
+                    else
+                    {
+                        ret.AddRange((Model as BaseEntity).GetBaseEntityLogic().Actions(Session, Model as BaseEntity));
+                    }
+                }
+                else if (Model is BaseEntity)
+                {
+                    var toAdd = (Model as BaseEntity).GetBaseEntityLogic().Actions(Session, Model as BaseEntity);
+                    foreach(var action in toAdd.ToList())
+                    {
+                        var has = Model.GetType().HasInstanceActionPermission(Session, action);
+                        if(!has)
+                        {
+                            toAdd.Remove(action);
+                        }
+                    }
+                    ret.AddRange(toAdd);
+                }
+                else if (Model is DBUser)
+                {
+                    var location = UserLogic.ActionLocations.Profile;
+                    if (Details != null && NavigationManager.Uri.ToString().Contains("/core/view/user/settings")) { location = UserLogic.ActionLocations.Settings; }
+                    if (Details != null && NavigationManager.Uri.ToString().Contains("/core/view/admin/user/")) { location = UserLogic.ActionLocations.Admin; }
+                    ret.AddRange((Model as DBUser).Logic().Actions(Session, Model as DBUser, location));
+                }
+                else
+                {
+                    ret.AddRange(CoreLogic.TypeActions.GetEntry(Model.GetType()).InstanceActions.Select(s => s.Action));
+                }
+            }
+
+            if (Model == null && Details != null)
+            {
+                if (Details.DataType != null)
+                {
+                    var toAdd = CoreLogic.TypeActions.TypeLevelActions(Details.DataType).Where(w => w.ShouldShow(Session, null)).Select(s => s.Action).ToList();
+                    foreach(var action in toAdd.ToList())
+                    {
+                        var has = Details.DataType.HasTypeActionPermission(Session, action);
+                        if(!has)
+                        {
+                            toAdd.Remove(action);
+                        }
+                    }
+                    ret.AddRange(toAdd);
+                }
+            }
+
+            if (Form != null || Listing != null)
+            {
+                ret = ret.Where(w => w.Name(Session,Model) != "Delete").ToList();
+            }
+
+            if (Details != null && Details.ActionProvider != null)
+            {
+                ret.AddRange(Details.ActionProvider(DetailsComponent));
+            }
+            }
+            catch
+            {
+
+            }
+
+            return ret;
+        }
+    }
+
+    private object _model;
+    [Parameter]
+    public object Model
+    {
+        get
+        {
+            if (Details != null)
+            {
+                return Details.Model;
+            }
+            if (Form != null)
+            {
+                return Form.Model;
+            }
+            if (Listing != null)
+            {
+                return _model;
+            }
+            return _model;
+        }
+        set { _model = value; }
+    }
+
+
+    public async Task InvokeAction(CoreLogic.TypeActions.EntityInstanceAction action)
+    {
+        EntityActionResult result = null;
+        try
+        {
+            result = await action.Action(this, Model);
+
+        }
+        catch(Exception e)
+        {
+            await HideLoading();
+            if(Session.IsAdmin)
+            {
+                  await Alert("Error",e.Message + " -- " + (e.StackTrace ?? ""));
+            }
+            else
+            {
+            await Alert("Error","something has gone wrong with this action.");
+                
+            }
+        }
+        if (result != null && result.ForceRefresh)
+        {
+
+            if (DetailsComponent == null && Utility.Parent is DetailsViewComponent) { DetailsComponent = Utility.Parent as DetailsViewComponent; }
+            if (DetailsComponent != null)
+            {
+                DetailsComponent.offset++;
+                await DetailsComponent.ChangeTab(DetailsComponent.CurrentTabs);
+                await DetailsComponent.UpdateUI();
+                return;
+            }
+            if (FormComponent != null)
+            {
+                await FormComponent.UpdateUI();
+                return;
+            }
+            if (KanbanView != null)
+            {
+                KanbanView.InitData();
+                await KanbanView.UpdateUI();
+                return;
+            }
+            else if (ListingComponent != null)
+            {
+                await ListingComponent.UpdateUI();
+                return;
+            }
+
+            if (Task != null)
+            {
+                await Task.Parent.UpdateUI();
+            }
+
+        }
+        await UpdateUI();
+    }
+
+
+
+    public DetailsViewContext Details
+    {
+        get
+        {
+            return DetailsComponent?.Details;
+        }
+    }
+    public ListingViewContext2 Listing
+    {
+        get
+        {
+            return ListingComponent?.Context;
+        }
+    }
+    public FormViewContext Form
+    {
+        get
+        {
+            return FormComponent?.Context;
+        }
+    }
+}

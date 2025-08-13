@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:CoreUIAppShell xmlns="http://xamarin.com/schemas/2014/forms" 
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:d="http://xamarin.com/schemas/2014/forms/design"
+       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+       mc:Ignorable="d"
+       Visual="Material"
+       xmlns:local="clr-namespace:MoltenCore.Mobile.UI.Views;assembly=MoltenCore.Mobile"
+       Title="MoltenCore.Mobile.App"
+       ForegroundColor="White"
+       FlyoutBackgroundColor="{x:Static ui:ShellTheme.MenuBackground}"
+       TabBarBackgroundColor="{x:Static ui:ShellTheme.Primary}"
+       BackgroundColor="{x:Static ui:ShellTheme.Primary}"
+       TabBarForegroundColor="White"
+       TabBarUnselectedColor="White"
+       TabBarTitleColor="White"
+       xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+       x:Class="MoltenCore.Mobile.App.AppShell">
+
+    <!-- 
+        Styles and Resources 
+    -->
+    <Shell.Resources>
+        <ResourceDictionary>
+            <Color x:Key="NavigationPrimary">#ffffff</Color>
+            <Style x:Key="BaseStyle" TargetType="Element">
+                <Setter Property="Shell.BackgroundColor" Value="{x:Static ui:ShellTheme.Primary}" />
+                <Setter Property="Shell.ForegroundColor" Value="White" />
+                <Setter Property="Shell.TitleColor" Value="White" />
+                <Setter Property="Shell.DisabledColor" Value="White" />
+                <Setter Property="Shell.UnselectedColor" Value="White" />
+                <Setter Property="Shell.TabBarBackgroundColor" Value="{x:Static ui:ShellTheme.Primary}" />
+                <Setter Property="Shell.TabBarForegroundColor" Value="White"/>
+                <Setter Property="Shell.TabBarUnselectedColor" Value="White"/>
+                <Setter Property="Shell.TabBarTitleColor" Value="White"/>
+            </Style>
+            <Style TargetType="TabBar" BasedOn="{StaticResource BaseStyle}" />
+        </ResourceDictionary>
+    </Shell.Resources>
+
+    <MenuItem Text="My Core" />
+
+
+    <FlyoutItem Route="realhome" Title="Home">
+        
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="{StaticResource FontAwesome}" Glyph="{x:Static ui:FontAwesomeIcons.Home}" Color="White"  />
+        </FlyoutItem.Icon>
+        <Tab Title="Home">
+            <Tab.Icon>
+                <FontImageSource FontFamily="{StaticResource FontAwesome}" Glyph="{x:Static ui:FontAwesomeIcons.Home}" />
+            </Tab.Icon>
+            <ShellContent ContentTemplate="{DataTemplate local:HomePage}"/>
+        </Tab>
+    </FlyoutItem>
+
+
+    <Shell.FlyoutHeaderTemplate>
+        <DataTemplate>
+            <Grid HeightRequest="180">
+                <Grid.HeightRequest>
+                    <OnPlatform x:TypeArguments="x:Double">
+                        <On Platform="iOS">190</On>
+                        <On Platform="Android,Windows">180</On>
+                    </OnPlatform>
+                </Grid.HeightRequest>
+                <Grid.Margin>
+                    <OnPlatform x:TypeArguments="Thickness">
+                        <On Platform="iOS" Value="0,-1,0,0" />
+                    </OnPlatform>
+                </Grid.Margin>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+           
+                <StackLayout BackgroundColor="{x:Static ui:ShellTheme.Primary}" Orientation="Vertical" HorizontalOptions="FillAndExpand" VerticalOptions="FillAndExpand" >
+                    <ui:CssBackgroundView VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand" Bg="{Binding CurrentUser.Cover}"  />
+
+                </StackLayout>
+                <StackLayout Spacing="0" Padding="20,20,20,20" Orientation="Vertical" VerticalOptions="Center" HorizontalOptions="FillAndExpand">
+                    <ui:AvatarView HorizontalOptions="Center"  VerticalOptions="Center" User="{Binding CurrentUser}" Size="100">
+                        <ui:AvatarView.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding Profile}" />
+                        </ui:AvatarView.GestureRecognizers>
+                    </ui:AvatarView>
+
+                    <Label Padding="8,3,8,3" BackgroundColor="#1c000000" TextColor="White" Margin="0,10,0,0" FontSize="18" HorizontalOptions="CenterAndExpand" Text="{Binding CurrentUser.DisplayName}">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding Profile}" />
+                        </Label.GestureRecognizers>
+                    </Label>
+
+                </StackLayout>
+                <StackLayout VerticalOptions="StartAndExpand" Orientation="Horizontal" HorizontalOptions="FillAndExpand" Padding="10,10,10,10">
+
+                    <ImageButton Command="{Binding Logout}" BackgroundColor="Transparent" x:Name="logout" HeightRequest="20">
+                        <ImageButton.Source>
+                            <FontImageSource FontFamily="{StaticResource FontAwesome}" Glyph="{x:Static ui:FontAwesomeIcons.SignOut}" Color="White"  />
+                        </ImageButton.Source>
+                    </ImageButton>
+
+                    <ImageButton Command="{Binding Settings}"  BackgroundColor="Transparent" x:Name="settings" HorizontalOptions="EndAndExpand" HeightRequest="20">
+                        <ImageButton.Source>
+                            <FontImageSource FontFamily="{StaticResource FontAwesome}" Glyph="{x:Static ui:FontAwesomeIcons.UserCog}" Color="White"  />
+                        </ImageButton.Source>                            
+                    </ImageButton>
+
+                </StackLayout>
+            </Grid>
+        </DataTemplate>
+    </Shell.FlyoutHeaderTemplate>
+
+    <Shell.ItemTemplate>
+        <DataTemplate>
+            <Grid x:Name="grid"  Padding="0,4,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="35" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Image Source="{Binding Icon}"
+                       x:Name="img"
+                       HeightRequest="22"
+                       Margin="10,5,10,5"/>
+                <Label Grid.Column="1" HeightRequest="20"
+                       TextColor="White"
+                       Text="{Binding Title}"
+                       VerticalTextAlignment="Center" >
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding Source={x:Reference grid},Path=BackgroundColor}" Value="Accent">
+                            <Setter Property="TextColor" Value="Black"/>
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+            </Grid>
+        </DataTemplate>
+    </Shell.ItemTemplate>
+    
+    <Shell.MenuItemTemplate>
+        <DataTemplate>
+            <ContentView>
+                <Grid BackgroundColor="{x:Static ui:ShellTheme.Dark}" x:Name="grid" Margin="0,0,0,0" Padding="12,8,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="0.8*" />
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Column="0"
+                       TextColor="White"
+                       Text="{Binding Title}"
+                       VerticalTextAlignment="Center" >
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding Source={x:Reference grid},Path=BackgroundColor}" Value="Accent">
+                                <Setter Property="TextColor" Value="Black"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+                </Grid>
+            </ContentView>
+        </DataTemplate>
+    </Shell.MenuItemTemplate>
+
+  
+
+</ui:CoreUIAppShell>

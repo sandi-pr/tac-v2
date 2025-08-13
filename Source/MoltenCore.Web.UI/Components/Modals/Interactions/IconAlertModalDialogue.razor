@@ -1,0 +1,14 @@
+﻿
+@inherits BaseModalComponent
+@if(Model != null)
+{
+    <div style="text-align:center">
+        <i style="padding:20px;font-size: 126px;" class="@Model.Icon.CssClass text-@Model.Alert.Color.ToString().ToLower()"></i>
+        <p style=" font-size: 16px;font-weight:bold;">@Model.Alert.Text</p>
+    </div>
+}
+@code {
+    [Parameter]
+    public IconAlertModalStackItem Model { get; set; }
+
+}

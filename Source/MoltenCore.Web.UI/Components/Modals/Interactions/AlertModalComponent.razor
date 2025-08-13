@@ -1,0 +1,7 @@
+﻿@inherits BaseModalComponent
+<p style="white-space:pre">@Model.Alert.Text</p>
+
+@code {
+    [Parameter]
+    public AlertModalStackItem Model { get; set; }
+}

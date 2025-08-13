@@ -1,0 +1,234 @@
+﻿@inherits BaseComponent
+<div class="row">
+    @if (Type != null)
+    {
+    <div class="col-md-12" style="margin-bottom:20px;">
+        <div class="btn-group btn-group-xs">
+            <button @onclick="@(()=> { AddSection(); })" class="btn btn-success" title="" data-provide="tooltip" data-original-title="Add Section"><i class="fad fa-plus"></i></button>
+        </div>
+    </div>
+        foreach (var sec in Type.Sections)
+        {
+    <div class="col-md-12">
+        <div class="card">
+            <header class="card-header bg-dark">
+                <h5 style="color:white;width:100%;" class="card-title card-title-bold">
+                    <i class="@sec.Icon"></i> @sec.Name
+  
+                </h5>
+                <a @onclick="@(()=>{ EditSection(sec); })" class="text-white" href="#"><i class="fad fa-pencil"></i></a>
+                <a @onclick="@(()=>{  AddField(sec);  })" class="text-white" href="#"><i class="fad fa-plus"></i></a>
+                <div class="dropdown">
+                    <a class="text-lighter" href="#" data-toggle="dropdown" aria-expanded="false"><i class="ti-more-alt rotate-90"></i></a>
+                    <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: 13px;">
+                        <a @onclick="@(()=>{ MoveSectionUp(sec); })" class="dropdown-item" href="#"><i class="fad fa-arrow-up"></i> Move Up</a>
+                        <a @onclick="@(()=>{ MoveSectionDown(sec); })" class="dropdown-item" href="#"><i class="fad fa-arrow-down"></i> Move Down</a>
+                        <div class="dropdown-divider"></div>
+                        <a @onclick="@(()=>{ EditSection(sec); })" class="dropdown-item" href="#"><i class="fad fa-pencil"></i> Edit Section</a>
+                        <a @onclick="@(()=>{  AddField(sec);  })" class="dropdown-item" href="#"><i class="fad fa-plus"></i> Add Field</a>
+                        <div class="dropdown-divider"></div>
+                        <a @onclick="@(()=>{ DeleteSection(sec); })" class="dropdown-item" href="#"><i class="fad fa-trash"></i> Delete Section</a>
+                    </div>
+                </div>
+            </header>
+
+            <table class="table table-hover">
+                <thead class="thead-dark">
+                    <tr>
+                        <th style="width:99%">
+                            Name
+                        </th>
+                        <th>
+                            Type
+                        </th>
+                        <th>
+                            <i title="Icon" data-placement="top" data-provide="tooltip" data-original-title="Icon" class="fad fa-circle"></i>
+                        </th>
+                        <th>
+                            <i title="Required" data-placement="top" data-provide="tooltip" data-original-title="Required" class="fad fa-exclamation-triangle"></i>
+                        </th>
+                        <th>
+                            <i title="Read Only" data-placement="top" data-provide="tooltip" data-original-title="Read Only" class="fad fa-eye"></i>
+                        </th>
+                        <th>
+                            <i title="Shows On Tables" data-placement="top" data-provide="tooltip" data-original-title="Shows On Tables" class="fad fa-table"></i>
+                        </th>
+                        <th>
+                            <i title="Shows On Create Form" data-placement="top" data-provide="tooltip" data-original-title="Shows On Create Form" class="fad fa-asterisk"></i>
+                        </th>
+                        <th>
+                            <i title="Shows On Edit Form" data-placement="top" data-provide="tooltip" data-original-title="Shows On Edit Form" class="fad fa-pencil"></i>
+                        </th>
+                        <th>
+                            <i title="Shows On Info Panel" data-placement="top" data-provide="tooltip" data-original-title="Shows On Info Panel" class="fad fa-info-square"></i>
+                        </th>
+                        <th>
+
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        var props = sec.Fields.OrderBy(o => o.DisplayOrder).ToList();
+                    }
+                    @foreach (var prop in props)
+                            {
+                    <tr>
+                        <td><a href="#" @onclick="@(()=>{ EditField(prop); })">@prop.DisplayName</a></td>
+                        <td style=" overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100px;">@prop.Type.ToString().AddSpaces()</td>
+                        <td>
+                            <i class="@prop.Icon"></i>
+                        </td>
+                        <td>
+                            @if (prop.IsRequired) { <i class="fad fa-check text-success"></i> } else { <i class="fad fa-times text-danger"></i> }
+                        </td>
+                        <td>
+                            @if (prop.IsReadOnly) { <i class="fad fa-check text-success"></i> } else { <i class="fad fa-times text-danger"></i> }
+                        </td>
+                         <td>
+                            @if (prop.ShowOnTable) { <i class="fad fa-check text-success"></i> } else { <i class="fad fa-times text-danger"></i> }
+                        </td>
+                        <td>
+                            @if (prop.ShowOnCreate) { <i class="fad fa-check text-success"></i> } else { <i class="fad fa-times text-danger"></i> }
+                        </td>
+                        <td>
+                            @if (prop.ShowOnEdit) { <i class="fad fa-check text-success"></i> } else { <i class="fad fa-times text-danger"></i> }
+                        </td>
+                        <td>
+                            @if (prop.ShowOnInfo) { <i class="fad fa-check text-success"></i> } else { <i class="fad fa-times text-danger"></i> }
+                        </td>
+                        <td class="table-actions">
+                            <div class="dropdown">
+
+                                <a class="text-lighter" href="#" data-toggle="dropdown" aria-expanded="false"><i class="ti-more-alt rotate-90"></i></a>
+                                <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: 13px;">
+                                    <a @onclick="@(()=>{ MoveFieldUp(prop); })" class="dropdown-item" href="#"><i class="fad fa-arrow-up"></i> Move Up</a>
+                                    <a @onclick="@(()=>{ MoveFieldDown(prop); })" class="dropdown-item" href="#"><i class="fad fa-arrow-down"></i> Move Down</a>
+                                    <div class="dropdown-divider"></div>
+                                    <a @onclick="@(()=>{ MoveField(prop); })" class="dropdown-item" href="#"><i class="fad fa-sort-circle-up"></i> Switch Section</a>
+                                    <div class="dropdown-divider"></div>
+                                    <a @onclick="@(()=>{ EditField(prop); })" class="dropdown-item" href="#"><i class="fad fa-pencil"></i> Edit</a>
+                                    <a @onclick="@(()=>{ DeleteField(prop); })" class="dropdown-item" href="#"><i class="fad fa-trash"></i> Delete</a>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                            }
+                </tbody>
+            </table>
+        </div>
+    </div>
+        }
+        }
+</div>
+
+@code {
+    [Parameter]
+    public string TypeId { get; set; }
+    DynamicDefinition Type { get; set; }
+
+    protected async override Task OnInitializedAsync()
+    {
+        UpdateData();
+    }
+
+    public async Task UpdateData()
+    {
+        var id = new Guid(TypeId);
+        Type = Session.Data.Set<DynamicDefinition>().Include(s => s.Sections).ThenInclude(s => s.Fields).Single(s => s.Id == id);
+        await UpdateUI(1);
+    }
+
+    public async Task AddSection()
+    {
+        var add = await Utility.CreateEntity(typeof(DynamicSectionDefinition), false, false, Type);
+        if (add != null)
+        {
+            UpdateData();
+        }
+    }
+
+    public async Task MoveFieldUp(DynamicPropertyDefinition prop)
+    {
+        var props = prop.Parent.Fields.OrderBy(o => o.DisplayOrder).ToList();
+        var index = props.IndexOf(prop);
+        props.Move(index, MoveDirection.Up);
+        props.ForEach(f => f.DisplayOrder = props.IndexOf(f));
+        Session.SaveChanges();
+        UpdateData();
+    }
+
+    public async Task MoveFieldDown(DynamicPropertyDefinition prop)
+    {
+        var props = prop.Parent.Fields.OrderBy(o => o.DisplayOrder).ToList();
+        var index = props.IndexOf(prop);
+        props.Move(index, MoveDirection.Down);
+        props.ForEach(f => f.DisplayOrder = props.IndexOf(f));
+        Session.SaveChanges();
+        UpdateData();
+    }
+
+    public async Task MoveField(DynamicPropertyDefinition prop)
+    {
+        var secs = Type.Sections.Where(w => w != prop.Parent).ToList();
+        var selected = await Utility.SelectionSheet("Change Section", secs.Select(s => new ListItem(s.Name, s, s.Icon)).ToList());
+        if (selected.Confirmed)
+        {
+            prop.Parent.Fields.Remove(prop);
+            prop.Parent = selected.Item.Value as DynamicSectionDefinition;
+            prop.Parent.Fields.Add(prop);
+            Session.SaveChanges();
+            UpdateData();
+        }
+    }
+
+    public async Task EditField(DynamicPropertyDefinition prop)
+    {
+        var edit = await Utility.EditEntity(prop, null, false);
+        UpdateData();
+    }
+
+    public async Task DeleteField(DynamicPropertyDefinition prop)
+    {
+        var confirm = await Utility.DeleteEntity(prop);
+        if (confirm)
+        {
+            await UpdateUI();
+        }
+    }
+
+    public async Task MoveSectionUp(DynamicSectionDefinition sec)
+    {
+
+    }
+
+    public async Task MoveSectionDown(DynamicSectionDefinition sec)
+    {
+
+    }
+
+    public async Task EditSection(DynamicSectionDefinition sec)
+    {
+        var edit = await Utility.EditEntity(sec, null, false);
+        UpdateData();
+    }
+
+    public async Task AddField(DynamicSectionDefinition sec)
+    {
+        var add = await Utility.CreateEntity(typeof(DynamicPropertyDefinition), false, false, sec);
+        if(add != null)
+        {
+            UpdateData();
+        }
+    }
+
+    public async Task DeleteSection(DynamicSectionDefinition sec)
+    {
+        var confirm = await Utility.DeleteEntity(sec);
+        if (confirm)
+        {
+            await UpdateUI();
+        }
+    }
+
+}

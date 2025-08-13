@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ui:BasePage  xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               BackgroundColor="{Static ui:ShellTheme.Background}"
+                xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+             x:Class="MoltenCore.Mobile.UI.Views.PhotoPickerPage">
+    <ContentPage.Content >
+        <StackLayout Spacing="0" BackgroundColor="{Static ui:ShellTheme.Background}">
+            <Grid>
+                <Grid HorizontalOptions="FillAndExpand" Padding="{Binding Padding}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackLayout  IsVisible="{Binding ShowGrid}" Orientation="Horizontal" Spacing="0" Margin="0,0,0,5">
+                   </StackLayout>
+                    <CollectionView Grid.ColumnSpan="2" Grid.Row="1" SelectionMode="Single" SelectionChanged="CollectionView_SelectionChanged"  ItemsSource="{Binding Options}" ItemsLayout="VerticalGrid, 2">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Frame Padding="2,2,2,2" Margin="0,0,0,3" BackgroundColor="{Binding Color}">
+                                    <Grid BackgroundColor="Transparent" Padding="3,3,3,3">
+                                        <Image BackgroundColor="Transparent"  Source="{Binding ImageUrl}" Aspect="AspectFill" HeightRequest="100"  WidthRequest="60" />
+                                    </Grid>
+                                </Frame>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Grid>
+                <Frame IsVisible="{Binding IsBusy}" BackgroundColor="White" VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand" Padding="0,0,0,0">
+                    <Frame Padding="10,10,10,10" BackgroundColor="#0b9dd1" WidthRequest="100" CornerRadius="5" IsClippedToBounds="true" HeightRequest="100" HorizontalOptions="Center" VerticalOptions="Center">
+                        <StackLayout>
+                            <ActivityIndicator Color="#ffffff" Visual="Material" IsRunning="true" VerticalOptions="CenterAndExpand" HorizontalOptions="CenterAndExpand" />
+                        </StackLayout>
+                    </Frame>
+                </Frame>
+            </Grid>
+            <StackLayout Orientation="Horizontal" IsVisible="{Binding NotBusy}" VerticalOptions="End" Padding="10,10,10,10" Spacing="0" Grid.Row="1" BackgroundColor="{Static ui:ShellTheme.Dark}">
+                <Button HorizontalOptions="FillAndExpand" Margin="0, 0, 3, 0" BackgroundColor="{Static ui:ShellTheme.Danger}" Command="{Binding CancelCommand}" Text="{Binding CancelText}" />
+                <Button HorizontalOptions="FillAndExpand" Margin="3, 0, 0, 0"  BackgroundColor="{Static ui:ShellTheme.Success}" Command="{Binding ConfirmCommand}" Text="{Binding ConfirmText}" />
+            </StackLayout>
+        </StackLayout>
+    </ContentPage.Content>
+</ui:BasePage>

@@ -1,0 +1,38 @@
+﻿@inherits BaseModalComponent
+@if(Model.Dialogue.Text != null && Model.Dialogue.Text != "")
+{
+    <p>@Model.Dialogue.Text</p>
+}
+<div class="row">
+    @{
+        var groups = Model.Dialogue.Inputs.GroupBy(g => g.Group);
+        var groupcount = groups.Count();
+
+    }
+    @foreach (var formGroup in groups.OrderBy(o => o.Key))
+    {
+        if (groupcount > 1)
+        {
+            <h4 class="bg-secondary" style="margin-left:0px;margin-top:0px; padding: 10px; padding-left: 15px; width: 100%; font-size: 18px; "><i class=""></i> <strong>@formGroup.Key</strong></h4>
+        }
+        @foreach (var input in formGroup)
+        {
+
+            <FormViewFieldComponent ForcedInputButton="@(TitleButtonForField(input))" ForcedModel="@input" ForcedIcon="@input.Icon" ForcedHelp="@input.Help" ForcedColumnSpan="@input.ColumnSpan" ForcedTitle="@input.DisplayName" OnChange="@((x)=> { input.SetValue(x); })" Property="@input.GetProperty()" />
+        }
+    }
+
+</div>
+@code {
+    [Parameter]
+    public InputDialogueModalStackItem Model { get; set; }
+    
+    public InputButton TitleButtonForField(MoltenCore.Data.DTO.Interactions.InputDialogueModel.Input field)
+    {
+        if(field.HelpUrl != null)
+        {
+            return new InputButton() { Url = field.HelpUrl, Icon = "fad fa-external-link-alt" };
+        }
+        return null;
+    }
+}

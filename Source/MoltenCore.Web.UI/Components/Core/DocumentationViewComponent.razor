@@ -1,0 +1,531 @@
+﻿@using Newtonsoft.Json
+@inherits BaseComponent
+
+<UIUtilityComponent Parent="this" @ref="@Utility" />
+<CascadingValue Value="@Utility">
+
+    <aside class="aside aside-expand-md">
+
+        <div class="aside-body ps-container ps-theme-default documentation" style="overflow-y: auto!important;">
+
+
+            <div class="aside-block" style="margin-top:-20px;">
+                <header class="media-list-header b-0">
+              <form class="lookup lookup-lg w-100 bb-1 border-light">
+                <input class="w-100 no-radius no-border py-30" @oninput="@((args)=>{Search = (string)args.Value;})" placeholder="Search..." data-provide="media-search">
+              </form>
+            </header>
+                @foreach(var app in AppsFilter)
+                {
+                    <div class="flexbox align-items-center mb-1 section-heading-tasks">
+                        <h6 class="aside-title fs-13"><i class="@app.Icon"></i> @app.Name</h6>
+                    </div>
+                    <ul class="nav flex-column">
+                        @foreach (var topic in app.Topics)
+                        {
+                            <li class="nav-item @SelectedClass(topic)">
+                                <a @onclick="@(() => { Selecttopic(topic); })" class="nav-link" href="#">
+                                    <span class="@topic.Icon"></span>
+                                    <span>@topic.Name</span>
+                                </a>
+                            </li>
+
+                            @foreach (var subtopic in topic.Topics)
+                            {
+                                <li class="nav-item @SelectedClass(subtopic)">
+                                    <a @onclick="@(() => { Selecttopic(subtopic); })" class="nav-link ml-4" href="#">
+                                        <span class="@subtopic.Icon"></span>
+                                        <span>@subtopic.Name</span>
+                                    </a>
+                                </li>
+                            }
+                        }
+
+                    </ul>
+                }
+            </div>
+
+        </div>
+    </aside>
+
+    <header class="header bg-ui-general">
+        <div class="header-info">
+            <h1 class="header-title">
+                <i class="@CurrentTopic.Icon"></i> <strong>@CurrentTopic.Name</strong>
+            </h1>
+        </div>
+    </header>
+    <style>
+        .section-heading-tasks {
+            margin-right: -20px;
+            margin-left: -20px;
+            padding-left: 14px;
+            padding-top: 10px;
+            padding-right: 20px;
+            background: #465161 !important;
+            margin-bottom: 15px !important;
+        }
+
+            .section-heading-tasks h6 {
+                color: white;
+            }
+
+                .section-heading-tasks h6 i {
+                    margin-right: 5px;
+                }
+
+            .section-heading-tasks a {
+                padding-bottom: 5px;
+            }
+    </style>
+
+    <div class="main-content" style="padding-top: 10px;">
+        <div class="mt-3"></div>
+        @if (CurrentTopic.Type == SupportApp.SupportTopic.TopicTypes.Entity)
+        {
+            var type = CurrentTopic.EntityType;
+
+            <div class="card">
+                <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; "><i class="fad fa-info-circle"></i> <strong>Description</strong></h4>
+                <div class="card-body">
+                    <p>
+                        @type.Meta().Description
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; "><i class="fad fa-info-circle"></i> <strong>Data Properties</strong></h4>
+                <div class="card-body">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Property</th>
+                                <th>Type</th>
+                                <th>Required</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var prop in type.GetProperties().Where(w => w.DeclaringType == type))
+                            {
+                                <tr>
+                                    <th><i class="@prop.Meta().Icon"></i> @prop.Meta().DisplayName</th>
+                                    <td>@prop.PropertyType.Name</td>
+                                    <td>-</td>
+                                    <td>@prop.Meta().Help</td>
+                               </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+        @if (CurrentTopic.Type == SupportApp.SupportTopic.TopicTypes.Api)
+        {
+            var type = CurrentTopic.EntityType;
+            var typename = type.Meta().Name;
+            var typenames = type.Meta().Plural;
+            <div class="card">
+                <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; "><i class="fad fa-info-circle"></i> <strong>Get Single @typename</strong></h4>
+                <div class="card-body">
+                    <p>
+                        The get api can be used to retrieve a single @typename by specifying the Guid Id of the @typename to retrieve.
+                        The api provides easy override for granular control over which particular data properties are returned as part of a given request.
+                        You can for example retrive a single @typename with only basic metadata and a single data property or retrieve an @typename with all current metadata and data properties.
+                    </p>
+                    <b>The URL pattern</b>
+
+                    <pre><code>GET: @(Settings.Current().Platform.RootUrl + "/api/data/get?type=X&id=X")</code></pre>
+
+                    <b>Available Parameters</b>
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Parameter Name</th>
+                                <th>Optional</th>
+                                <th>Type</th>
+                                <th>Default</th>
+                                <th>Effect</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th>Type</th>
+                                <td>No</td>
+                                <td>String</td>
+                                <td>-</td>
+                                <td>Used to specify the type you want to retrieve.</td>
+                            </tr>
+                            <tr>
+                                <th>Id</th>
+                                <td>No</td>
+                                <td>Guid</td>
+                                <td>-</td>
+                                <td>Used to find the record you want to retrieve.</td>
+                            </tr>
+                            <tr>
+                                <th>Properties</th>
+                                <td>Yes</td>
+                                <td>Csv</td>
+                                <td>*</td>
+                                <td>A list of comma seperated values used to select which data properties you would like to return. By default all properties are returned unless you specify otherwise.</td>
+                            </tr>
+                            <tr>
+                                <th>HideNulls</th>
+                                <td>Yes</td>
+                                <td>Bool</td>
+                                <td>False</td>
+                                <td>Used to control whether the api will return null value data properties, useful for reducing the return payload size of @typenames with lagre collections of data properties which may not have values.</td>
+                            </tr>
+                            <tr>
+                                <th>HideMetaData</th>
+                                <td>Yes</td>
+                                <td>Bool</td>
+                                <td>False</td>
+                                <td>Used to control whether the api will return null value data properties, useful for reducing the return payload size of @typenames with lagre collections of data properties which may not have values.</td>
+                            </tr>
+
+                        </tbody>
+                    </table>
+                    @if (true)
+                    {
+                        var fakeEntity = type.GetBaseEntityLogic().GetExampleSavePayload(Session).Logic(Session).JsonModel();
+                        var rJson = JsonConvert.SerializeObject(fakeEntity, Formatting.Indented);
+                        var eJson = JsonConvert.SerializeObject(new { Error = "Error message" }, Formatting.Indented);
+                        var uJson = JsonConvert.SerializeObject(new { Error = "You do not have permission to use this endpoint." }, Formatting.Indented);
+
+                        <b>Example Response [200]</b>
+                        <pre style=" border-left-color: var(--success);">@rJson</pre>
+                        <b>Example Error Response [500]</b>
+                        <pre style=" border-left-color: var(--danger);">@eJson</pre>
+                        <b>Example Unauthorised Response [401]</b>
+                        <pre style=" border-left-color: var(--warning);">@uJson</pre>
+                    }
+                </div>
+            </div>
+
+            <div class="card">
+                <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; "><i class="fad fa-info-circle"></i> <strong>Get Multiple @typenames</strong></h4>
+                <div class="card-body">
+                    <p>
+                        The get api can be used to retrieve a collection of @typenames by specifying the type parameter of the @typenames to retrieve.
+                        The api provides easy override for granular control over which particular data properties are returned as part of a given request.
+                        You can for example retrive a collection of @typenames with only basic metadata and a single data property or retrieve a @typename with all current metadata and data properties.
+                        Additionally you can use the Get api to search all known @typenames by a given field or even all fields using different combinations of parameters.
+                    </p>
+                    <b>The URL pattern</b>
+
+                    <pre><code>GET: @(Settings.Current().Platform.RootUrl + "/api/data/get?type=X")</code></pre>
+
+                    <b>Available Parameters</b>
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Parameter Name</th>
+                                <th>Optional</th>
+                                <th>Type</th>
+                                <th>Default</th>
+                                <th>Effect</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th>Type</th>
+                                <td>No</td>
+                                <td>String</td>
+                                <td>-</td>
+                                <td>Used to specify the type you want to retrieve.</td>
+                            </tr>
+                            <tr>
+                                <th>Properties</th>
+                                <td>Yes</td>
+                                <td>Csv</td>
+                                <td>*</td>
+                                <td>A list of comma seperated values used to select which data properties you would like to return. By default all properties are returned unless you specify otherwise.</td>
+                            </tr>
+                            <tr>
+                                <th>HideNulls</th>
+                                <td>Yes</td>
+                                <td>Bool</td>
+                                <td>False</td>
+                                <td>Used to control whether the api will return null value data properties, useful for reducing the return payload size of @typenames with lagre collections of data properties which may not have values.</td>
+                            </tr>
+                            <tr>
+                                <th>HideMetaData</th>
+                                <td>Yes</td>
+                                <td>Bool</td>
+                                <td>False</td>
+                                <td>Used to control whether the api will return null value data properties, useful for reducing the return payload size of @typenames with lagre collections of data properties which may not have values.</td>
+                            </tr>
+                            <tr>
+                                <th>Search</th>
+                                <td>Yes</td>
+                                <td>String</td>
+                                <td>NULL</td>
+                                <td>Used to filter the returned @typename collection by the given search term, can be used in conjunction with <b>SearchPRoperty</b> for more targeted searching.</td>
+                            </tr>
+                            <tr>
+                                <th>SearchProperty</th>
+                                <td>Yes</td>
+                                <td>String</td>
+                                <td>NULL</td>
+                                <td>When the <b>Search</b> parameter is sent as part of a request, the SearchProperty parameter will be used to select the property to search on. By default all properties are search if the SearchProperty paramter is absent.</td>
+                            </tr>
+                            <tr>
+                                <th>Page</th>
+                                <td>Yes</td>
+                                <td>Integer</td>
+                                <td>0</td>
+                                <td>Used to speciy the required page as part of this request.</td>
+                            </tr>
+                            <tr>
+                                <th>PageSize</th>
+                                <td>Yes</td>
+                                <td>Integer</td>
+                                <td>100</td>
+                                <td>Used to limit the amount of @typenames returned as part of the requested page.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    @if (true)
+                    {
+                        var fakeEntity = type.GetBaseEntityLogic().GetExampleSavePayload(Session).Logic(Session).JsonModel(false, true);
+                        var rJson = JsonConvert.SerializeObject(new object[] { fakeEntity, fakeEntity }, Formatting.Indented);
+                        var eJson = JsonConvert.SerializeObject(new { Error = "Error message" }, Formatting.Indented);
+                        var uJson = JsonConvert.SerializeObject(new { Error = "You do not have permission to use this endpoint." }, Formatting.Indented);
+
+                        <b>Example Response [200]</b>
+                        <pre style=" border-left-color: var(--success);">@rJson</pre>
+                        <b>Example Error Response [500]</b>
+                        <pre style=" border-left-color: var(--danger);">@eJson</pre>
+                        <b>Example Unauthorised Response [401]</b>
+                        <pre style=" border-left-color: var(--warning);">@uJson</pre>
+                    }
+                </div>
+            </div>
+
+
+            <div class="card">
+                <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; "><i class="fad fa-info-circle"></i> <strong>Create @typename</strong></h4>
+                <div class="card-body">
+                    <p>
+                        The save API can be used to create new @typenames using data property values passed as the body of a POST request. You can specify as many or as few data properties as required as long as basic validation is passed for data fields which may be required or read only etc.
+                    </p>
+                    <b>The URL pattern</b>
+
+                    <pre><code>POST: @(Settings.Current().Platform.RootUrl + "/api/data/save?type=X")</code></pre>
+
+                    <b>Available Parameters</b>
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Parameter Name</th>
+                                <th>Optional</th>
+                                <th>Type</th>
+                                <th>Default</th>
+                                <th>Effect</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th>Type</th>
+                                <td>No</td>
+                                <td>String</td>
+                                <td>-</td>
+                                <td>Used to specify the type you want to create.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    @if (true)
+                    {
+                        var fakeEntity = type.GetBaseEntityLogic().GetExampleSavePayload(Session).Logic(Session).JsonModel(false, true, "*", true, true);
+                        var json = JsonConvert.SerializeObject(fakeEntity, Formatting.Indented);
+                        var rJson = JsonConvert.SerializeObject(new { Id = Guid.NewGuid(), Success = true }, Formatting.Indented);
+                        var eJson = JsonConvert.SerializeObject(new { Error = "Error message" }, Formatting.Indented);
+                        var uJson = JsonConvert.SerializeObject(new { Error = "You do not have permission to use this endpoint." }, Formatting.Indented);
+
+                        <b>Example Payload</b>
+                        <pre>@json</pre>
+                        <b>Example Response [200]</b>
+                        <pre style=" border-left-color: var(--success);">@rJson</pre>
+                        <b>Example Error Response [500]</b>
+                        <pre style=" border-left-color: var(--danger);">@eJson</pre>
+                        <b>Example Unauthorised Response [401]</b>
+                        <pre style=" border-left-color: var(--warning);">@uJson</pre>
+                    }
+                </div>
+            </div>
+
+
+            <div class="card">
+                <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; "><i class="fad fa-info-circle"></i> <strong>Update @typename</strong></h4>
+                <div class="card-body">
+                    <p>
+                        The save API can be used to update existing @typenames using data property values passed as the body of a POST request. You can specify as many or as few data properties as required as long as basic validation is passed for data fields which may be required or read only etc.
+                    </p>
+                    <b>The URL pattern</b>
+
+                    <pre><code>POST: @(Settings.Current().Platform.RootUrl + "/api/data/save?type=X")</code></pre>
+
+                    <b>Available Parameters</b>
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Parameter Name</th>
+                                <th>Optional</th>
+                                <th>Type</th>
+                                <th>Default</th>
+                                <th>Effect</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th>Type</th>
+                                <td>No</td>
+                                <td>String</td>
+                                <td>-</td>
+                                <td>Used to specify the type you want to update.</td>
+                            </tr>
+                            <tr>
+                                <th>Id</th>
+                                <td>No</td>
+                                <td>Guid</td>
+                                <td>-</td>
+                                <td>Used to specify the id of the @typename you want to update.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    @if (true)
+                    {
+                        var fakeEntity = type.GetBaseEntityLogic().GetExampleSavePayload(Session).Logic(Session).JsonModel(false, true, type.GetProperties().FirstOrDefault(f => f.DeclaringType == typeof(String) || f.DeclaringType == typeof(DateTime) || f.DeclaringType == typeof(int) || f.DeclaringType == typeof(decimal) || f.DeclaringType == typeof(float))?.Name ?? "*", true, true);
+                        var json = JsonConvert.SerializeObject(fakeEntity, Formatting.Indented);
+                        var rJson = JsonConvert.SerializeObject(new { Id = Guid.NewGuid(), Success = true }, Formatting.Indented);
+                        var eJson = JsonConvert.SerializeObject(new { Error = "Error message" }, Formatting.Indented);
+                        var uJson = JsonConvert.SerializeObject(new { Error = "You do not have permission to use this endpoint." }, Formatting.Indented);
+
+                        <b>Example Payload</b>
+                        <pre>@json</pre>
+                        <b>Example Response [200]</b>
+                        <pre style=" border-left-color: var(--success);">@rJson</pre>
+                        <b>Example Error Response [500]</b>
+                        <pre style=" border-left-color: var(--danger);">@eJson</pre>
+                        <b>Example Unauthorised Response [401]</b>
+                        <pre style=" border-left-color: var(--warning);">@uJson</pre>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</CascadingValue>
+
+@code {
+    string _Search;
+    public string Search
+    {
+        get { return _Search; }
+        set { _Search = value; Searched(); }
+    }
+
+    public async Task Searched()
+    {
+        await UpdateUI();
+    }
+
+    public string SelectedClass(SupportApp.SupportTopic topic)
+    {
+        if (topic == CurrentTopic) { return "active"; }
+        return "";
+    }
+    public async Task Selecttopic(SupportApp.SupportTopic topic)
+    {
+        CurrentTopic = topic;
+        UpdateUI();
+    }
+    public SupportApp.SupportTopic CurrentTopic { get; set; }
+    public class SupportApp
+    {
+        public string Name { get; set; }
+        public string Icon { get; set; }
+        public string Description { get; set; }
+        public List<SupportTopic> Topics { get; set; } = new List<SupportTopic>();
+
+        public class SupportTopic
+        {
+            public string Name { get; set; }
+            public string Icon { get; set; }
+            public TopicTypes Type { get; set; }
+            public Type EntityType { get; set; }
+
+            public enum TopicTypes
+            {
+                Entity,
+                Custom,
+                Forms,
+                InfoPanels,
+                Listing,
+                Api,
+                Comments,
+                Notes,
+                Attachments,
+                Photos,
+                QRCodes,
+
+            }
+
+            public List<SupportTopic> Topics { get; set; } = new List<SupportTopic>();
+        }
+    }
+
+    public List<SupportApp> AppsFilter
+    {
+        get
+        {
+            if (Search == null || Search.Trim() == "") { return Apps; }
+            return Apps.Where(w => w.Name.ToLower().Contains(Search.ToLower()) || (w.Description != null && w.Description.ToLower().Contains(Search.ToLower())) || w.Topics.Where(x => x.Name.ToLower().Contains(Search.ToLower())).Any()|| w.Topics.SelectMany(s => s.Topics).Where(x => x.Name.ToLower().Contains(Search.ToLower())).Any()).ToList();
+        }
+    }
+
+    public List<SupportApp> Apps { get; set; } = new List<SupportApp>();
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        var generalApp = new SupportApp() { Name = "General", Icon = "fad fa-info-circle" };
+        Apps.Add(generalApp);
+        generalApp.Topics.Add(new SupportApp.SupportTopic() { Name = "General Navigation", Icon = "fad fa-browser", Type = SupportApp.SupportTopic.TopicTypes.Listing });
+        generalApp.Topics.Add(new SupportApp.SupportTopic() { Name = "User Menu", Icon = "fad fa-user", Type = SupportApp.SupportTopic.TopicTypes.Listing });
+        generalApp.Topics.Add(new SupportApp.SupportTopic() { Name = "Listings Views", Icon = "fad fa-list", Type = SupportApp.SupportTopic.TopicTypes.Listing });
+        generalApp.Topics.Add(new SupportApp.SupportTopic() { Name = "Info Views", Icon = "fad fa-newspaper", Type = SupportApp.SupportTopic.TopicTypes.Listing });
+        generalApp.Topics.Add(new SupportApp.SupportTopic() { Name = "Form Views", Icon = "fad fa-clipboard-list-check", Type = SupportApp.SupportTopic.TopicTypes.Listing });
+        generalApp.Topics.Add(new SupportApp.SupportTopic() { Name = "Action Menus", Icon = "fad fa-list", Type = SupportApp.SupportTopic.TopicTypes.Listing });
+        generalApp.Topics.Add(new SupportApp.SupportTopic() { Name = "Map Views", Icon = "fad fa-map", Type = SupportApp.SupportTopic.TopicTypes.Listing });
+        generalApp.Topics.Add(new SupportApp.SupportTopic() { Name = "Attachments", Icon = "fad fa-file", Type = SupportApp.SupportTopic.TopicTypes.Listing });
+        generalApp.Topics.Add(new SupportApp.SupportTopic() { Name = "Photos", Icon = "fad fa-image", Type = SupportApp.SupportTopic.TopicTypes.Listing });
+        generalApp.Topics.Add(new SupportApp.SupportTopic() { Name = "Notes", Icon = "fad fa-sticky-note", Type = SupportApp.SupportTopic.TopicTypes.Listing });
+        generalApp.Topics.Add(new SupportApp.SupportTopic() { Name = "QR Codes", Icon = "fad fa-barcode", Type = SupportApp.SupportTopic.TopicTypes.Listing });
+
+        foreach (var app in BaseDB.DataTypes.GroupBy(g => g.Meta().App))
+        {
+            var supportApp = new SupportApp() { Name = app.First().Meta().App, Icon = app.First().Meta().AppIcon };
+            if (app.Where(w => w.Meta().AutoNav != AutoNav.None).Any())
+            {
+                Apps.Add(supportApp);
+
+                foreach (var type in app)
+                {
+                    var entityTopic = new SupportApp.SupportTopic() { Name = type.Meta().Name, Icon = type.Meta().Icon, EntityType = type };
+                    supportApp.Topics.Add(entityTopic);
+
+                    entityTopic.Topics.Add(new SupportApp.SupportTopic() { Name = "Data Forms", Icon = "fad fa-clipboard-list-check", Type = SupportApp.SupportTopic.TopicTypes.Forms, EntityType = type });
+                    entityTopic.Topics.Add(new SupportApp.SupportTopic() { Name = "Process", Icon = "fad fa-sitemap", Type = SupportApp.SupportTopic.TopicTypes.InfoPanels, EntityType = type });
+                    entityTopic.Topics.Add(new SupportApp.SupportTopic() { Name = "Actions", Icon = "fad fa-play", Type = SupportApp.SupportTopic.TopicTypes.InfoPanels, EntityType = type });
+                    entityTopic.Topics.Add(new SupportApp.SupportTopic() { Name = "Web Service API", Icon = "fad fa-browser", Type = SupportApp.SupportTopic.TopicTypes.Api, EntityType = type });
+                }
+            }
+        }
+
+        CurrentTopic = Apps.First().Topics.First();
+    }
+
+}

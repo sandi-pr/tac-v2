@@ -1,0 +1,51 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<controls:DetailsViewControl xmlns="http://xamarin.com/schemas/2014/forms" 
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:controls="clr-namespace:MoltenCore.Mobile.UI.Controls"
+                 xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+             x:Class="MoltenCore.Mobile.UI.Controls.FilesControl">
+    <ContentView.Content>
+        <ScrollView>
+            <StackLayout Padding="10,10,10,10">
+                <StackLayout Orientation="Horizontal" Spacing="0" Margin="0,0,0,5">
+                    <Button Margin="0,0,3,0" TextColor="White" Command="{Binding AddCommand}" IsVisible="{Binding Model.CanAdd}" BackgroundColor="{x:Static ui:ShellTheme.Success}" FontFamily="{StaticResource FontAwesome}"  FontSize="11"  WidthRequest="43" Text="{x:Static ui:FontAwesomeIcons.Plus}"  />
+                     <Button Margin="0,0,0,0" CornerRadius="0" TextColor="Black" Command="{Binding SearchCommand}" IsVisible="{Binding Model.CanSearch}" HorizontalOptions="EndAndExpand" BackgroundColor="{x:Static ui:ShellTheme.Secondary}" FontSize="11" FontFamily="{StaticResource FontAwesome}" WidthRequest="43" Text="{x:Static ui:FontAwesomeIcons.Search}"  />
+                   
+                </StackLayout>
+                <Frame Padding="10,10,10,10" BackgroundColor="{Static ui:ShellTheme.Dark}" CornerRadius="2" >
+                    <StackLayout  Orientation="Horizontal">
+                        <StackLayout Margin="0,0,5,0">
+                            <Frame>
+                                <ui:AvatarView />
+                            </Frame>
+                        </StackLayout>
+                        <StackLayout Spacing="0">
+                            <Label VerticalOptions="Center" Text="Portable spreadsheet file.xlsx" TextColor="White" FontSize="14" FontAttributes="Bold" />
+                            <Label Margin="0,0,0,5" VerticalOptions="Center" Text="23 weeks ago" TextColor="White" FontSize="12" />
+                            <StackLayout Orientation="Horizontal">
+                                <Frame CornerRadius="2"  BackgroundColor="{Static ui:ShellTheme.Primary}" Padding="5,3,5,3" Margin="0,0,0,0">
+                                    <Label  VerticalOptions="Center" Text="Excel file"  TextColor="White" FontSize="11" />
+                                </Frame>
+
+                                <Frame CornerRadius="2"  BackgroundColor="{Static ui:ShellTheme.Primary}" Padding="5,3,5,3" Margin="0,0,0,0">
+                                    <Label  VerticalOptions="Center" Text="132 KB"  TextColor="White" FontSize="11" />
+                                </Frame>
+
+                                <Frame CornerRadius="2" BackgroundColor="{Static ui:ShellTheme.Primary}" Padding="5,3,5,3" Margin="0,0,0,0">
+                                    <Label  VerticalOptions="Center" Text="XLSX"  TextColor="White" FontSize="11" />
+                                </Frame>
+                            </StackLayout>
+
+                        </StackLayout>
+                        <StackLayout VerticalOptions="FillAndExpand" HorizontalOptions="EndAndExpand">
+                            <Label FontSize="25" VerticalTextAlignment="Start" HorizontalTextAlignment="End" TextColor="White" VerticalOptions="FillAndExpand" Padding="15,0,5,0"  Text="{Static ui:FontAwesomeIcons.EllipsisV}" FontFamily="{Static ui:FontAwesomeIcons.FontAwesomeFont}" />
+                        </StackLayout>
+                    </StackLayout>
+                </Frame>
+
+
+
+            </StackLayout>
+        </ScrollView>
+    </ContentView.Content>
+</controls:DetailsViewControl>

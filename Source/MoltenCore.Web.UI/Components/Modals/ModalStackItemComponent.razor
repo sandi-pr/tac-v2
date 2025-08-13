@@ -1,0 +1,165 @@
+﻿@inherits BaseModalComponent
+<ModalView CloseOnConfirm="false" @ref="@Item.Modal" Icon="@(Item.Icon)" ConfirmColor="@(Item?.ConfirmColor ?? ColorType.Dark)" CancelColor="@(Item?.CancelColor ?? ColorType.Dark)" Size="@(Item?.Size ?? SizeType.Default)" Color="@(Item?.Color ?? ColorType.Dark)" Location="@(Item?.Location ?? LocationType.Center)" Title="@(Item?.Title ?? "")" CancelText="@Item.CancelText" ConfirmText="@Item.ConfirmText" OnConfirm="@Host.Confirm" ShowCancel="@Item.ShowCancelButton" ShowConfirm="@Item.ShowConfirmButton" HideFooter="@Item.HideFooter" HideHeader="@Item.HideHeader">
+
+
+    @if (Item is CreateEntityModalStackItem)
+    {
+        <HostedEntityCreateModalComponent Model="@(Item as CreateEntityModalStackItem)" />
+    }
+    else if (Item is EditEntityModalStackItem)
+    {
+        <EntityEditModalComponent Model="@(Item as EditEntityModalStackItem)" />
+    }
+
+      else if (Item is CommentsModalStackItem)
+    {
+        <CommentsModalComponent Model="@(Item as CommentsModalStackItem)" />
+    }
+      else if (Item is PhotosModalStackItem)
+    {
+        <PhotosModalComponent Model="@(Item as PhotosModalStackItem)" />
+    }
+      else if (Item is PeopleModalStackItem)
+    {
+        <PeopleModalComponent Model="@(Item as PeopleModalStackItem)" />
+    }
+      else if (Item is NotesModalStackItem)
+    {
+        <NotesModalComponent Model="@(Item as NotesModalStackItem)" />
+    }
+      else if (Item is AttachmentsModalStackItem)
+    {
+        <AttachmentsModalComponent Model="@(Item as AttachmentsModalStackItem)" />
+    }
+
+          else if (Item is ListEntityModalStackItem)
+    {
+        <EntityListingModalComponent Model="@(Item as ListEntityModalStackItem)" />
+    }
+
+   
+
+
+
+    else if (Item is EntityDetailsModalStackItem)
+    {
+        <EntityDetailsModalComponent Model="@(Item as EntityDetailsModalStackItem)" />
+    }
+    else if (Item is FileUploadModalStackItem)
+    {
+        <MoltenCore.Web.UI.Components.Modals.Interactions.FileUploadModalComponent Model="@(Item as FileUploadModalStackItem)" />
+    }
+    else if (Item is IconAlertModalStackItem)
+    {
+        <IconAlertModalDialogue Model="@(Item as IconAlertModalStackItem)" />
+    }
+      else if (Item is ImageEditorModalStackItem)
+    {
+        <ImageEditorModalComponent Model="@(Item as ImageEditorModalStackItem)" />
+    }
+     else if (Item is TwoFactorSetupModalStackItem)
+    {
+        <_2FASetupModal Model="@(Item as TwoFactorSetupModalStackItem)" />
+    }
+    else if (Item is ImagePickerModalStackItem)
+    {
+        <ImagePickerModalComponent Model="@(Item as ImagePickerModalStackItem)" />
+    }
+    else if (Item is RequestSignatureModalStackItem)
+    {
+        <RequestSignatureModalComponent Model="@(Item as RequestSignatureModalStackItem)" />
+    }
+      else if (Item is ReportModalStackItem)
+    {
+        <MoltenCore.Web.UI.Components.Modals.Core.ReportModalComponent Model="@(Item as ReportModalStackItem)" />
+    }
+    else if (Item is ScanDialogueModalStackItem)
+    {
+        <ScanDialogueModalComponent Model="@(Item as ScanDialogueModalStackItem)" />
+    }
+    else if (Item is RequestImageModalStackItem)
+    {
+        <RequestImageModalComponent Model="@(Item as RequestImageModalStackItem)" />
+    }
+    else if (Item is EditObjectModalStackItem)
+    {
+        <MoltenCore.Web.UI.Components.Modals.FormFields.EditObjectModalComponent Model="@(Item as EditObjectModalStackItem)" />
+    }
+    else if (Item is AlertModalStackItem)
+    {
+        <AlertModalComponent Model="@(Item as AlertModalStackItem)" />
+    }
+    else if (Item is MapLocationPickerStackItem)
+    {
+        <MoltenCore.Web.UI.Components.Modals.Interactions.MapLocationPickerModalComponent Model="@(Item as MapLocationPickerStackItem)" />
+    }
+    else if (Item is IconDialogueModalStackItem)
+    {
+        <IconDialogueModalComponent Model="@(Item as IconDialogueModalStackItem)" />
+    }
+    else if (Item is DeleteEntityModalStackItem)
+    {
+        <EntityDeleteModalComponent Model="@(Item as DeleteEntityModalStackItem)" />
+    }
+    else if (Item is SelectionSheetModalStackItem)
+    {
+        <SelectionSheetModalComponent Model="@(Item as SelectionSheetModalStackItem)" />
+    }
+    else if (Item is DialogueModalStackItem)
+    {
+        <DialogueModalComponent Model="@(Item as DialogueModalStackItem)" />
+    }
+    else if (Item is InputDialogueModalStackItem)
+    {
+        <InputDialogueModalComponent Model="@(Item as InputDialogueModalStackItem)" />
+    }
+    else if (Item is CreateUserModalStackItem)
+    {
+        <CreateUserModal Model="@(Item as CreateUserModalStackItem)" />
+    }
+    else if (Item is UserInfoModalStackItem)
+    {
+        <UserInfoModalComponent Model="@(Item as UserInfoModalStackItem)" />
+    }
+    else if (Item is UserPickerModalStackItem)
+    {
+        <UserPickerModalComponent Model="@(Item as UserPickerModalStackItem)" />
+    }
+    else if (Item is FormFieldUploadModalStackItem)
+    {
+        <MoltenCore.Web.UI.Components.Modals.FormFields.FileInputModalComponent Model="@(Item as FormFieldUploadModalStackItem)" />
+    }
+    else if (Item is TableModalStackItem)
+    {
+		<TableModalComponent Model="@(Item as TableModalStackItem)" />
+    }
+    else if (Item is ListingViewModalStackItem)
+    {
+        switch ((Item as ListingViewModalStackItem).CurrentMode)
+        {
+            case (ListingViewModalStackItem.Mode.Import):
+                <MoltenCore.Web.UI.Components.Modals.Core.ListingViewImportModalComponent Model="@(Item as ListingViewModalStackItem)" />
+                break;
+            case (ListingViewModalStackItem.Mode.Export):
+                <MoltenCore.Web.UI.Components.Modals.Core.ListingViewExportModalComponent Model="@(Item as ListingViewModalStackItem)" />
+                break;
+            case (ListingViewModalStackItem.Mode.Fields):
+                <MoltenCore.Web.UI.Components.Modals.Core.ListingViewFieldsModalComponent Model="@(Item as ListingViewModalStackItem)" />
+                break;
+            case (ListingViewModalStackItem.Mode.Filters):
+                <MoltenCore.Web.UI.Components.Modals.Core.ListingViewFiltersModalComponent Model="@(Item as ListingViewModalStackItem)" />
+                break;
+            case (ListingViewModalStackItem.Mode.QucikFilters):
+                <MoltenCore.Web.UI.Components.Modals.Core.ListingViewReportsModalComponent Model="@(Item as ListingViewModalStackItem)" />
+                break;
+        }
+
+    }
+
+</ModalView>
+@code {
+    [Parameter]
+    public ModalStackItem Item { get; set; }
+    [CascadingParameter]
+    public ModalStackHost Host { get; set; }
+}

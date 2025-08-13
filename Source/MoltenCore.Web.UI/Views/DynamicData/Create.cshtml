@@ -1,0 +1,40 @@
+﻿@{
+    var modal = false;
+    if (Context.Request.Query["modal"] == "true") { modal = true; }
+
+    if(modal)
+    {
+        Layout = "";
+    }
+}
+@if (!modal)
+{
+    <header class="header bg-ui-general">
+        <div class="header-info">
+            <h1 class="header-title">
+                <strong>@ViewBag.Title</strong>
+            </h1>
+         
+            <div style="
+    width: 100%;
+">
+                @{
+                    var ui = ViewBag.UIContext as UIContext;
+                }
+                <ol class="breadcrumb breadcrumb-arrow">
+                    @foreach (var crumb in ui.Breadcrumb)
+                    {
+                        <li class="breadcrumb-item"><a href="#">@crumb.Name</a></li>
+                    }
+                </ol>
+            </div>
+        </div>
+    </header>
+    <div class="main-content">
+        @(await Html.RenderComponentAsync<FormViewComponent>(RenderMode.Server, new { Type = ViewBag.Type }))
+    </div>
+}
+else
+{
+    @(await Html.RenderComponentAsync<FormViewComponent>(RenderMode.Server, new { Type = ViewBag.Type }))
+}

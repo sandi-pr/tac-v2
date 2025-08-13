@@ -1,0 +1,135 @@
+﻿@inherits CoreFormControl
+
+<FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" IsValid="@IsValid" Title="@Title" Help="@Help">
+    @if (ReadOnly)
+    {
+    <div class="input-group">
+        <div class="input-group-prepend">
+            <span class="input-group-text">W</span>
+        </div>
+        <input style="height: 36px;" disabled type="text" class="form-control" value="@Dimensions.Width">
+        <div class="input-group-prepend">
+            <span class="input-group-text">H</span>
+        </div><input style="height: 36px;" disabled type="text" class="form-control" value="@Dimensions.Height">
+        <div class="input-group-prepend">
+            <span class="input-group-text">D</span>
+        </div><input style="height: 36px;" disabled type="text" class="form-control" value="@Dimensions.Depth">
+        <select disabled class="form-control" style="        max-width: 70px;
+        height: 36px;">
+            @foreach (var unit in UnitList)
+                {
+                    if (unit.Value == (int)Dimensions.Unit)
+                    {
+            <option selected value="@((int)unit.Value)">@unit.Key.ToString().AddSpaces()</option>
+                    }
+                    else
+                    {
+            <option value="@((int)unit.Value)">@unit.Key.ToString().AddSpaces()</option>
+                    }
+                }
+        </select>
+    </div>
+    }
+    else
+    {
+        <div class="input-group">
+            <div class="input-group-prepend">
+                <span class="input-group-text">W</span>
+            </div>
+            <input style="height: 36px;" type="text" class="form-control @ValidationCssClass()" value="@Dimensions.Width" @onchange="@((e) => OnWidthChanged(e.Value?.ToString()))">
+            <div class="input-group-prepend">
+                <span class="input-group-text">H</span>
+            </div><input style="height: 36px;" type="text" class="form-control @ValidationCssClass()" value="@Dimensions.Height" @onchange="@((e) => OnHeightChanged(e.Value.ToString()))">
+            <div class="input-group-prepend">
+                <span class="input-group-text">D</span>
+            </div><input style="height: 36px;" type="text" class="form-control @ValidationCssClass()" value="@Dimensions.Depth" @onchange="@((e) => OnDepthChanged(e.Value.ToString()))">
+            <select class="form-control " style="        max-width: 70px;
+        height: 36px;" @onchange="@((e) => OnUnitChanged(e.Value.ToString()))">
+                @foreach (var unit in UnitList)
+                {
+                    if (unit.Value == (int)Dimensions.Unit)
+                    {
+                        <option selected value="@((int)unit.Value)">@unit.Key.ToString().AddSpaces()</option>
+                    }
+                    else
+                    {
+                        <option value="@((int)unit.Value)">@unit.Key.ToString().AddSpaces()</option>
+                    }
+                }
+            </select>
+        </div>
+    }
+</FieldWrapper>
+
+
+@code
+{
+    Dimensions Dimensions;
+
+    public List<KeyValuePair<string, int>> UnitList { get; set; }
+
+    protected override void OnInitialized()
+    {
+        var val = GetValue();
+        if (val == null)
+        {
+            Dimensions = new Dimensions();
+        }
+        else
+        {
+            Dimensions = (Dimensions)val;
+        }
+
+        Dimensions.Width = Math.Round(Dimensions.Width, 2);
+        Dimensions.Height = Math.Round(Dimensions.Height, 2);
+        Dimensions.Depth = Math.Round(Dimensions.Depth, 2);
+
+        var members = Enum.GetValues(typeof(SizeMeasurementTypes)).Cast<object>().ToList();
+        UnitList = members.Select(s => new KeyValuePair<string, int>(s.ToString(), (int)s)).ToList();
+    }
+
+    public void Changed()
+    {
+        OnChange(Dimensions);
+    }
+
+    public void OnWidthChanged(string value)
+    {
+        decimal i = 0;
+        if (decimal.TryParse(value, out i))
+        {
+        }
+        Dimensions.Width = Math.Round(i, 2);
+        Changed();
+    }
+    public void OnHeightChanged(string value)
+    {
+        decimal i = 0;
+        if (decimal.TryParse(value, out i))
+        {
+        }
+        Dimensions.Height = Math.Round(i, 2);
+        Changed();
+    }
+    public void OnDepthChanged(string value)
+    {
+        decimal i = 0;
+        if (decimal.TryParse(value, out i))
+        {
+        }
+        Dimensions.Depth = Math.Round(i, 2);
+        Changed();
+    }
+    public void OnUnitChanged(string value)
+    {
+        int i = 0;
+        if (int.TryParse(value, out i))
+        {
+        }
+        Dimensions.ChangeUnit((SizeMeasurementTypes)i);
+Dimensions.Width = Math.Round(Dimensions.Width, 2);
+        Dimensions.Height = Math.Round(Dimensions.Height, 2);
+        Dimensions.Depth = Math.Round(Dimensions.Depth, 2);
+        Changed();
+    }
+}

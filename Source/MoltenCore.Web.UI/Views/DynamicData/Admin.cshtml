@@ -1,0 +1,16 @@
+﻿@{
+    var ui = ViewBag.UIContext as UIContext;
+    var json = Newtonsoft.Json.JsonConvert.SerializeObject(ui.Breadcrumb);
+}
+@if (ViewBag.Type != null && ViewBag.Id != null)
+{
+    @(await Html.RenderComponentAsync<DetailsViewComponent>(RenderMode.Server, new { Type = ViewBag.Type, Id = ViewBag.Id, BreadcrumbJson = json }))
+}
+@if (ViewBag.Type != null)
+{
+    @(await Html.RenderComponentAsync<DetailsViewComponent>(RenderMode.Server, new { Type = ViewBag.Type,  BreadcrumbJson = json }))
+}
+else if (ViewBag.ControllerViewName != null && ViewBag.ControllerViewGroup != null)
+{
+    @(await Html.RenderComponentAsync<DetailsViewComponent>(RenderMode.Server, new { ControllerViewId = ViewBag.ControllerViewId, ControllerViewName = ViewBag.ControllerViewName, ControllerViewGroup = ViewBag.ControllerViewGroup, BreadcrumbJson = json }))
+}

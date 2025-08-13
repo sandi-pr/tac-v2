@@ -1,0 +1,57 @@
+﻿@inherits BaseComponent
+<div class="console-cont">
+    <div id="console-output" class="fill-height">
+        
+    </div>
+</div>
+<style>
+    .console-line {
+        width: 100%;
+        color: white;
+        padding: 2px;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+    #console-output {
+        height: 500px;
+        overflow-y: scroll;
+    }
+    .console-cont {
+        background: #242a33;
+        border-radius: 3px;
+        padding: 7px;
+    }
+</style>
+@code { public string CurrentLine { get; set; }
+    public Listener ListenerInstance;
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        ListenerInstance = new Listener();
+        ListenerInstance.InputRecieved = (x) =>
+        {
+            JSRuntime.InvokeVoidAsync("consoleOutput", DateTime.Now.ToString("HH:mm:ss") + " > : " + x);
+        };
+        System.Diagnostics.Trace.Listeners.Add(ListenerInstance);
+    }
+
+    public class Listener : ConsoleTraceListener
+    {
+        public Action<string> InputRecieved { get; set; }
+        public override void WriteLine(string message)
+        {
+            if (InputRecieved != null) { InputRecieved(message); }
+            base.WriteLine(message);
+        }
+    }
+
+    public override void Dispose()
+    {
+        System.Diagnostics.Trace.Listeners.Remove(ListenerInstance);
+        base.Dispose();
+    }
+
+    public void OnKeyUp(string key)
+    {
+
+    } }

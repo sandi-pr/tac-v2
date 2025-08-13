@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<controls:DetailsViewControl xmlns="http://xamarin.com/schemas/2014/forms" 
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                 xmlns:controls="clr-namespace:MoltenCore.Mobile.UI.Controls"
+                 xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+             x:Class="MoltenCore.Mobile.UI.Controls.CommentsControl">
+    <ContentView.Content>
+        <StackLayout Padding="10,10,10,10">
+            <ScrollView>
+                <StackLayout>
+                    <StackLayout Orientation="Horizontal" BackgroundColor="White" Padding="5,5,5,5">
+                        <Editor  HorizontalOptions="FillAndExpand" AutoSize="TextChanges" Placeholder="Write something.." FontSize="13" />
+                        <Label FontSize="18" HorizontalOptions="EndAndExpand" VerticalOptions="Center" Margin="15,0,10,0" Text="{Static ui:FontAwesomeIcons.PaperPlane}" FontFamily="{Static ui:FontAwesomeIcons.FontAwesomeFont}" />
+
+                    </StackLayout>
+                    <ListView BackgroundColor="{Static ui:ShellTheme.Background}" x:Name="Listing" Grid.ColumnSpan="2" Grid.Row="3"  Margin="0,5,0,0" HasUnevenRows="true" ItemsSource="{Binding Data}">
+
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <ViewCell>
+                                    <StackLayout Spacing="1" BackgroundColor="#f2f3f3">
+                                        <StackLayout Spacing="8" Padding="10,10,10,10" Orientation="Horizontal" BackgroundColor="{Static ui:ShellTheme.Primary}">
+                                            <StackLayout>
+                                                <Frame>
+                                                    <ui:AvatarView />
+                                                </Frame>
+                                            </StackLayout>
+                                            <StackLayout Spacing="1" VerticalOptions="Center">
+                                                <Label VerticalOptions="Center" Text="James Roche" TextColor="White" FontSize="12" FontAttributes="Bold" />
+                                                <Label  VerticalOptions="Center" Text="Chief Technical Oficer"  TextColor="White" FontSize="11" />
+                                            </StackLayout>
+                                            <StackLayout Orientation="Horizontal" HorizontalOptions="EndAndExpand">
+                                                <Label Text="6 minutes ago" VerticalOptions="Center" TextColor="White" FontSize="10" />
+                                                <Label FontSize="25"  VerticalOptions="Center" Margin="15,0,10,0" TextColor="White" Text="{Static ui:FontAwesomeIcons.EllipsisV}" FontFamily="{Static ui:FontAwesomeIcons.FontAwesomeFont}" />
+                                            </StackLayout>
+                                        </StackLayout>
+                                        <StackLayout BackgroundColor="White" Padding="10,10,10,10">
+                                            <Label FontSize="13" Text="Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum." />
+                                            <StackLayout Margin="0,5,0,0" Orientation="Horizontal">
+                                                <Label Text="{Static ui:FontAwesomeIcons.ThumbsUp}" FontFamily="{Static ui:FontAwesomeIcons.FontAwesomeFont}" />
+                                                <Label Text="0" />
+
+                                                <Label Margin="15,0,0,0" Text="{Static ui:FontAwesomeIcons.Comment}" FontFamily="{Static ui:FontAwesomeIcons.FontAwesomeFont}" />
+                                                <Label Text="0" />
+                                            </StackLayout>
+                                        </StackLayout>
+                                        <StackLayout>
+                                            <StackLayout Spacing="10" Orientation="Horizontal" BackgroundColor="#f9fafb" Padding="10,10,10,10">
+                                                <StackLayout>
+                                                    <Frame>
+                                                        <ui:AvatarView />
+                                                    </Frame>
+                                                </StackLayout>
+                                                <StackLayout>
+                                                    <Label VerticalOptions="Center" Text="James Roche" FontSize="12" FontAttributes="Bold" />
+                                                    <Label FontSize="12" Text="Lorem Ipsum is simply dummy text of the printing and typesetting industry." />
+                                                    <Label Text="6 minutes ago" VerticalOptions="Center"  FontSize="9" />
+                                                    <StackLayout Margin="0,5,0,0" Orientation="Horizontal">
+                                                        <Label Text="{Static ui:FontAwesomeIcons.ThumbsUp}" FontFamily="{Static ui:FontAwesomeIcons.FontAwesomeFont}" />
+                                                        <Label Text="0" />
+                                                    </StackLayout>
+                                                </StackLayout>
+                                                <StackLayout Orientation="Vertical" HorizontalOptions="EndAndExpand">
+                                                    <Label FontSize="25"  VerticalOptions="Center" Margin="15,0,10,0"  Text="{Static ui:FontAwesomeIcons.EllipsisV}" FontFamily="{Static ui:FontAwesomeIcons.FontAwesomeFont}" />
+                                                </StackLayout>
+                                            </StackLayout>
+                                        </StackLayout>
+                                        <StackLayout Padding="5,5,5,5" Orientation="Horizontal" BackgroundColor="White">
+                                            <Editor HorizontalOptions="FillAndExpand" AutoSize="TextChanges" FontSize="13" Placeholder="Add your comment.." />
+                                            <Label FontSize="18" HorizontalOptions="EndAndExpand" VerticalOptions="Center" Margin="15,0,10,0" Text="{Static ui:FontAwesomeIcons.PaperPlane}" FontFamily="{Static ui:FontAwesomeIcons.FontAwesomeFont}" />
+
+                                        </StackLayout>
+                                    </StackLayout>
+                                </ViewCell>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                  
+                </StackLayout>                
+
+            </ScrollView>
+        </StackLayout>
+    </ContentView.Content>
+</controls:DetailsViewControl>

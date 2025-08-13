@@ -1,0 +1,105 @@
+﻿@{
+    var session = ViewBag.Session as MoltenCore.Logic.ISessionService;
+    var tenant = "";
+    if (session.CurrentTenant != null) { tenant = session.CurrentTenant.Name; }
+
+    var ui = ViewBag.UIContext as UIContext;
+    var nav = ui.Navigation;
+}
+@{
+    var logo = CoreUI.AssetPaths.LogoTextUrl;
+    if(session.CurrentTenant != null && session.CurrentTenant.Logo != null && session.CurrentTenant.Logo.HasFile)
+    {
+        logo = session.ConvertToWebPath(session.CurrentTenant.Logo.FilePath);
+    }
+
+            var topbagbgscss = "";
+    var tenantModel = session.CurrentTenant;
+    if(tenant != null)
+    {
+        if (tenantModel.AccentColor != null)
+        {
+            topbagbgscss = "background-color" + tenantModel.AccentColor;
+        }
+    }
+}
+<aside class="sidebar sidebar-icons-right sidebar-icons-boxed sidebar-expand-lg sidebar-@(Settings.Current().UI.Type.ToString().ToLower())">
+    <header class="sidebar-header" style="@topbagbgscss">
+        <a class="logo-icon" href="/" style="display:none"><img src="@CoreUI.AssetPaths.LogoIconUrl" alt="logo icon"></a>
+        <span class="logo" style="text-align: center;">
+            <a href="/"><img style="max-height: 42px;" src="@logo" alt="logo"></a>
+        </span>
+
+    </header>
+    @if (session.CurrentUser != null)
+    {
+        <div style=" text-align: right;color: white; font-size: 17px; ">
+            <div style="padding: 10px; border-radius: 3px;margin: auto; padding-bottom: 0px;">
+                <span style="background-color:@session.CurrentUser.UserColor!important;border-radius:3px ;float: right;margin-top: 3px;" class="avatar  bg-dark">
+                    @session.CurrentUser.Initials
+                </span>
+                <div style="text-align: left;">
+                    <strong>@session.CurrentUser.DisplayName</strong>
+                </div>
+                <div style="font-size: 12px; text-align: left;">@tenant</div>
+            </div>
+        </div>
+    }
+    <nav class="sidebar-navigation ps-container ps-theme-default" data-ps-id="e775aa1a-3442-d044-3586-109e28c823aa">
+        <ul class="menu">
+
+            @foreach (var cat in nav.LeftSidebar.Where(w => w.Items.Where(w => w.Roles?.Split(',').Where(v => session.IsInRole(v)).Any() ?? true).Any()))
+            {
+                <li onclick="return true" class="menu-category"><i class="@cat.Icon"></i> @cat.Name</li>
+
+                @foreach (var item in cat.Items)
+                {
+                    if (session.IsInAnyRoles(item.Roles))
+                    {
+                        if (item.Items.Where(w => w.Roles?.Split(',').Where(v => session.IsInRole(v)).Any() ?? true).Any())
+                        {
+                            <li onclick="return true" class="menu-item @if (item.IsActive(ui.RequestPath,ui))
+                        {<text> active  open</text>}">
+                                <a onclick="return true" class="menu-link  @if (item.IsActive(ui.RequestPath,ui))
+                            {<text> open </text>}" href="#">
+                                    <span class="icon @item.Icon.CssClass"></span>
+                                    <span class="title">@item.Text</span>
+                                    <span class="arrow"></span>
+                                </a>
+
+                                <ul class="menu-submenu">
+                                    @foreach (var item2 in item.Items)
+                                    {
+                                        if (session.IsInAnyRoles(item2.Roles))
+                                        {
+                                            <li onclick="return true" class="menu-item @if (item2.IsActive(ui.RequestPath,ui))
+                                        {<text> active </text>}">
+                                                <a onclick="return true" class="menu-link" href="@item2.Href">
+                                                    <span class="dot"></span>
+                                                    <i class="@item2.Icon.CssClass"></i>
+                                                    <span class="title">@item2.Text</span>
+                                                </a>
+                                            </li>
+                                        }
+                                    }
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            <li onclick="return true" class="menu-item @if (item.IsActive(ui.RequestPath,ui))
+                        {<text> active </text>}">
+                                <a onclick="return true" class="menu-link" href="@item.Href">
+                                    <span class="icon @item.Icon"></span>
+                                    <span class="title">@item.Text</span>
+                                </a>
+                            </li>
+                        }
+                    }
+                }
+            }
+        </ul>
+        <div class="ps-scrollbar-x-rail" style="left: 0px; bottom: 0px;"><div class="ps-scrollbar-x" tabindex="0" style="left: 0px; width: 0px;"></div></div><div class="ps-scrollbar-y-rail" style="top: 0px; right: 2px;"><div class="ps-scrollbar-y" tabindex="0" style="top: 0px; height: 0px;"></div></div>
+    </nav>
+
+</aside>

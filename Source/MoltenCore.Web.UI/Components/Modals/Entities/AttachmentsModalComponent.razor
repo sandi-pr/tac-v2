@@ -1,0 +1,6 @@
+﻿@inherits BaseModalComponent
+<AttachmentsViewComponent Id="@Model.Id" Type="@Model.Type"/>
+@code {
+       [Parameter]
+    public AttachmentsModalStackItem Model { get; set; }
+}

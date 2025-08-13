@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<controls:DetailsViewControl xmlns="http://xamarin.com/schemas/2014/forms" 
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+              xmlns:controls="clr-namespace:MoltenCore.Mobile.UI.Controls"
+              xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+             x:Class="MoltenCore.Mobile.UI.Controls.InfoControl">
+  <ContentView.Content>
+        <Grid ColumnDefinitions="*"  BackgroundColor="{Static ui:ShellTheme.Background}" RowDefinitions="*">
+            <StackLayout>
+                <ListView BackgroundColor="{Static ui:ShellTheme.Background}" Margin="10,10,10,10" SelectionMode="None" Grid.ColumnSpan="2" Grid.Row="3" HasUnevenRows="true" ItemsSource="{Binding Model.Groups}">
+
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <ViewCell>
+                                <ui:InfoPanelSectionView />
+                            </ViewCell>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </StackLayout>
+            <Frame IsVisible="{Binding IsBusy}" CornerRadius="0" BackgroundColor="{Static ui:ShellTheme.LoadingBackground}" >
+                <ActivityIndicator Color="{Static ui:ShellTheme.Primary}" Scale="0.25" IsRunning="True" />
+            </Frame>
+        </Grid>
+    </ContentView.Content>
+</controls:DetailsViewControl>

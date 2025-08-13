@@ -1,0 +1,112 @@
+﻿@inherits BaseComponent
+<div class="row">
+    <div class="col-12">
+            <div class="card">
+             <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 20px; "><i class="fad fa-bullhorn"></i> <strong>Communication Logs</strong></h4>
+             @if(Logs != null && Logs.Any())
+            {
+                
+                <ol class="timeline timeline-activity timeline-sm timeline-content-right w-100 py-20 pr-20">
+                        @foreach(var item in Logs)
+                        {
+                            <li class="timeline-block">
+                                <div class="timeline-point">
+                                    <span class="avatar @ColorForMethod(item)"><i class="@IconForMethod(item)"></i></span>
+                                </div>
+                                <div class="timeline-content">
+                                    <time>@item.Created.ToString("dd/MM/yyyy HH:mm")</time>
+                                    <p>
+                                        <span class="h6">@item.Subject [@MethodTitle(item)]</span>
+                                    </p>
+
+                                    <blockquote class="blockquote ml-0 my-2">
+                                    <p>
+                                        <span class="badge badge-dark mr-1"><i class="fad fa-inbox-in"></i>  To: @item.To</span>
+                                        @if (item.Creator != null) {<span class="badge badge-dark mr-1"><i class="fad fa-inbox-out"></i> Sender: @item.Creator.DisplayName</span>}
+                                        <span class="badge badge-dark mr-1"><i class="fad fa-info-circle"></i> Status: @item.Success.ToString().Replace("False", "Failed").Replace("True", "Sent")</span>
+                                        <span class="badge badge-dark mr-1"><i class="fad fa-list-alt"></i> Type: @item.Type.ToString()</span>
+                                    </p>
+                                    @if(item.Method != CommunicationMethods.Email)
+                                    {
+                                        <p>@item.Message</p>
+                                    }
+                                    else
+                                    {
+                                        <div></div>
+                                        <button @onclick="@(()=>{ ShowMessage(item); })" class="btn btn-label btn-success"><label><i class="fad fa-inbox-out"></i></label> View Email</button>
+                                        <div></div>
+                                    }
+                                    </blockquote>
+                                    <hr>
+                                </div>
+                            </li>
+                        }
+                  </ol>
+              
+            }
+            else{
+               <div class="card-body"><p><i class="text-danger fad fa-exclamation-triangle" style=" margin-right: 10px; "></i> There are currently no communication logs connected to this Record.</p></div>
+            }
+
+            </div>
+    </div>
+</div>
+@code {
+    [Parameter]
+    public string Id { get; set; }
+
+    public List<MoltenCore.Data.SQL.Entities.System.CommunicationLog> Logs { get; set; } = new List<MoltenCore.Data.SQL.Entities.System.CommunicationLog>();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Logs = Session.Data.Set<CommunicationLog>().Include(o => o.Creator).Where(w => w.ConnectedModelIds.Contains(Id)).OrderByDescending(o => o.Ref).ToList();
+    }
+
+    public async Task ShowMessage(MoltenCore.Data.SQL.Entities.System.CommunicationLog log)
+    {
+        await LightboxHtml(log.Message);
+    }
+
+    public string MethodTitle(MoltenCore.Data.SQL.Entities.System.CommunicationLog item)
+    {
+        switch (item.Method)
+        {
+            case CommunicationMethods.Email:
+                return "Email Message";
+            case CommunicationMethods.SMS:
+                return "SMS Message";
+            case CommunicationMethods.Push:
+                return "Push Notification";
+        }
+        return "Unknown Type";
+    }
+
+    public string ColorForMethod(MoltenCore.Data.SQL.Entities.System.CommunicationLog item)
+    {
+        switch (item.Method)
+        {
+            case CommunicationMethods.Email:
+                return "bg-info";
+            case CommunicationMethods.SMS:
+                return "bg-success";
+            case CommunicationMethods.Push:
+                return "bg-purple";
+        }
+        return "bg-dark";
+    }
+
+    public string IconForMethod(MoltenCore.Data.SQL.Entities.System.CommunicationLog item)
+    {
+        switch (item.Method)
+        {
+            case CommunicationMethods.Email:
+                return "fad fa-envelope-open-text";
+            case CommunicationMethods.SMS:
+                return "fad fa-sms";
+            case CommunicationMethods.Push:
+                return "fad fa-bell-on";
+        }
+        return "fad fa-circle";
+    }        
+}

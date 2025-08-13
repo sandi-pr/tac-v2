@@ -1,0 +1,182 @@
+﻿@inherits BaseComponent
+<div class="@ExtraCss()">
+    @if (Button != null)
+    {
+        <span style="float: right;"><a title="@Button.Tooltip" data-placement="top" data-provide="tooltip" data-original-title="@Button.Tooltip" @onclick="@(()=> { Button?.Action(); })" href="@(Button.Url ?? "#")"><i class="@Button.Icon"></i></a></span>
+    }
+    @if (!String.IsNullOrEmpty(Title))
+    {
+        <label title="@Help" data-placement="top" data-provide="tooltip" data-original-title="@Help"> <i class="@Icon" style=" width: 18px; "></i>  @Title </label>
+    }
+    @ChildContent
+    @if (Help != null)
+    {
+        <small style="display:none" class="form-text">@Help</small>
+    }
+
+    @{
+        var valid = true;
+        var error = "";
+        if (IsValid != null)
+        {
+            var result = IsValid();
+            valid = result.Success;
+            error = result.Errors.FirstOrDefault();
+        }
+    }
+    @if (!valid)
+    {
+        <div style="display:none;" class="invalid-feedback">@error</div>
+    }
+</div>
+
+@code 
+{
+    [Parameter]
+    public InputButton Button { get; set; }
+
+    [Parameter]
+    public bool AutoResizeColumn { get; set; } = true;
+
+    [Parameter]
+    public string Title { get; set; }
+
+    [Parameter]
+    public int ColumnSpan { get; set; }
+
+    [Parameter]
+    public Func<ValidationResponse> IsValid { get; set; }
+
+    [Parameter]
+    public string Help { get; set; }
+
+    [Parameter]
+    public string Icon { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    protected override void OnInitialized()
+    {
+
+    }
+
+    public string ExtraCss()
+    {
+
+        var suffix = "";
+        if(Help != null)
+        {
+            suffix = "  has-form-text";
+        }
+
+        //Forms arer as follows xs:1 column, sm:1-2 columns md: 2 columns lg:2 columns (width sidebar) xl: 3 columns (default) xxl: 4 columns xxxl: 5 columns
+
+        var defaultSpan = ColumnSpan; // XL
+        if (ColumnSpan == 0) { defaultSpan = 4; }
+
+        if (!AutoResizeColumn)
+        {
+            return "col-md-" + ColumnSpan + " form-field" + suffix;
+        }
+
+        var xsspan = 12; //xs
+        var smspan = 12; //sm
+        var mdspan = 12; //md
+        var lgspan = 12; //lg
+        defaultSpan = defaultSpan; //xl
+        var xxlspan = 12; //xxl
+        var xxxlspan = 12; //xxxl
+
+        if (defaultSpan == 1) // quarter column size
+        {
+            xsspan = 12;
+            smspan = 6;
+            mdspan = 6;
+            lgspan = 6;
+
+            xxlspan = 1;
+            xxxlspan = 1;
+        }
+
+        if (defaultSpan == 2) // halg column size
+        {
+            xsspan = 12;
+            smspan = 12;
+            mdspan = 6;
+            lgspan = 6;
+
+            xxlspan = 1;
+            xxxlspan = 1;
+        }
+
+        if (defaultSpan == 3) // three quarter columns size
+        {
+            xsspan = 12;
+            smspan = 12;
+            mdspan = 6;
+            lgspan = 6;
+
+            xxlspan = 2;
+            xxxlspan = 2;
+        }
+
+        if (defaultSpan == 4) // standard column size (normal)
+        {
+            xsspan = 12;
+            smspan = 12;
+            mdspan = 6;
+            lgspan = 6;
+
+            xxlspan = 3;
+            xxxlspan = 2;
+        }
+
+        if (defaultSpan == 5) // larger column size (1.25x)
+        {
+            xsspan = 12;
+            smspan = 12;
+            mdspan = 6;
+            lgspan = 6;
+
+            xxlspan = 3;
+            xxxlspan = 2;
+        }
+
+        if (defaultSpan == 6) // half (1.5 x normal)
+        {
+            xsspan = 12;
+            smspan = 12;
+            mdspan = 12;
+            lgspan = 12;
+
+            xxlspan = 4;
+            xxxlspan = 3;
+        }
+
+        if (defaultSpan == 8) // 2 thirds (2x normal)
+        {
+            xsspan = 12;
+            smspan = 12;
+            mdspan = 12;
+            lgspan = 12;
+
+            xxlspan = 6;
+            xxxlspan = 4;
+        }
+
+        if (defaultSpan == 9) // 3 quarters (2.25x)
+        {
+            xsspan = 12;
+            smspan = 12;
+            mdspan = 12;
+            lgspan = 12;
+
+            xxlspan = 6;
+            xxxlspan = 4;
+        }
+
+
+        return "col-xs-" + xsspan + " col-sm-" + smspan + " col-md-" + mdspan + " col-lg-" + lgspan + " col-xl-" + defaultSpan + " col-xxl-" + xxlspan + " col-xxxl-" + xxxlspan + " form-field" + suffix;
+    }
+}

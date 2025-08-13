@@ -1,0 +1,213 @@
+﻿@inherits BaseModalComponent
+
+@{
+    var type = Model.Listing.Context.DataType;
+    var filters = Model.Listing.Context.Filters;
+    if (type != null)
+    {
+        filters = filters.Where(w => !type.GetProperty(w.PropertyName).Meta().Private && type.GetProperty(w.PropertyName).HasViewPermissions(Model.Listing.Session)).ToList();
+    }
+    if (Model.Filter != null) { filters = filters.Where(w => w == Model.Filter).ToList(); }
+}
+@foreach (var filter in filters)
+{
+
+    @if (filter.RequiresInputFields && filter.Enabled)
+    {
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="row">
+                    <div class="col-md-12" style="margin-top: 6px;  margin-bottom: 3px;">
+                        <h7><i style="font-size: 13px;" class="@filter.Icon"></i> @filter.DisplayNane</h7>
+                    </div>
+                    <div class="col-md-6">
+                        <a class="filter-item  @Model.Listing.AllEnabledCss(filter)" @onclick="@(()=> { ClearFilter(filter); Model.Listing.Context.QueryChanged();})" href="#"><i class="filter-icon fad fa-times"></i> Clear  <i class="fad fa-check"></i></a>
+                    </div>
+                    @foreach (var option in filter.CurrentSelections)
+                    {
+                        <div class="col-md-6">
+                            <a class="filter-item  @Model.Listing.FilterEnabledCss(filter, option)" @onclick="@(()=> { ChangeFilterOption(filter, option);Model.Listing.Context.QueryChanged(); })" href="#">
+                                @if (option.Value is DBUser)
+                                {
+                                    /*
+                                    <Avatar ExtraCssClass="avatar-xs" User="@((option.Value as DBUser).ToModel())" />  @option.Key  <i class="fad fa-check"></i>
+                                    */
+                                }
+                                else
+                                {
+                                    @if (option.Icon != null)
+                                    {
+                                        <i class="filter-icon @option.Icon"></i>
+                                    }
+
+                                    @option.Key  <i class="fad fa-check"></i>
+                                }
+
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="row" style="padding:3px;">
+                    @if (filter.Type == FilterType.Date)
+                    {
+                        @if (filter.IsBeforeDate)
+                        {
+                            <DatePicker AutoResizeColumn="false" IsValid="@(()=>{return new ValidationResponse(true);})" ColumnSpan="6" GetValue="@(()=> { return filter.Before; })" OnChange="@((x)=>{ filter.Before = (DateTime)x;  Model.Listing.Context.QueryChanged(); })" Title="Before Date" />
+                        }
+                        else if (filter.IsAfterDate)
+                        {
+                            <DatePicker AutoResizeColumn="false" IsValid="@(()=>{return new ValidationResponse(true);})" ColumnSpan="6" GetValue="@(()=> { return filter.After; })" OnChange="@((x)=>{ filter.After = (DateTime)x;Model.Listing.Context.QueryChanged(); })" Title="After Date" />
+                        }
+                        else if (filter.IsDuringDate)
+                        {
+                            <DatePicker AutoResizeColumn="false" IsValid="@(()=>{return new ValidationResponse(true);})" ColumnSpan="6" GetValue="@(()=> { return filter.After; })" OnChange="@((x)=>{ filter.After = (DateTime)x;Model.Listing.Context.QueryChanged(); })" Title="From Date" />
+                            <DatePicker AutoResizeColumn="false" IsValid="@(()=>{return new ValidationResponse(true);})" ColumnSpan="6" GetValue="@(()=> { return filter.Before; })" OnChange="@((x)=>{ filter.Before = (DateTime)x;Model.Listing.Context.QueryChanged(); })" Title="To Date" />
+                        }
+                        else if (filter.IsSpecificDate)
+                        {
+                            <DatePicker AutoResizeColumn="false" IsValid="@(()=>{return new ValidationResponse(true);})" ColumnSpan="6" GetValue="@(()=> { return filter.Date; })" OnChange="@((x)=>{ filter.Date = (DateTime)x; Model.Listing.Context.QueryChanged();})" Title="Specific Date" />
+                        }
+                    }
+                    else if (filter.Type == FilterType.Assignee)
+                    {
+                         <Dropdown Title="User" AutoResizeColumn="false" ColumnSpan="6" Items="@filter.UserOptionsList" IsValid="@(()=>{return new ValidationResponse(true);})" GetValue="@(()=>{return filter.UserFilter;})" OnChange="@((val)=>{filter.UserFilter = val;Model.Listing.Context.QueryChanged();})" />
+                    }
+                    else if (filter.IsNumberFilter)
+                    {
+                        if (filter.IsMoreThan)
+                        {
+                            <NumberField Title="More Than" AutoResizeColumn="false" ColumnSpan="6" GetValue="@(()=> { return filter.GetFilterNumberValue(NumberValueType.Morethan); })" OnChange="@((value)=> { filter.SetFilterNumberValue( value, NumberValueType.Morethan);Model.Listing.Context.QueryChanged(); })" NumberType="@filter.GetFilterNumberType()" IsValid="@(()=>{return new ValidationResponse(true);})" />
+                        }
+                        else if (filter.IsLessThan)
+                        {
+                            <NumberField Title="Less Then" AutoResizeColumn="false" ColumnSpan="6" GetValue="@(()=> { return filter.GetFilterNumberValue( NumberValueType.LessThen); })" OnChange="@((value)=> { filter.SetFilterNumberValue(value, NumberValueType.LessThen);Model.Listing.Context.QueryChanged(); })" NumberType="@filter.GetFilterNumberType()" IsValid="@(()=>{return new ValidationResponse(true);})" />
+                        }
+                        else if (filter.IsEqualTo)
+                        {
+                            <NumberField Title="Equal To" AutoResizeColumn="false" ColumnSpan="6" GetValue="@(()=> { return filter.GetFilterNumberValue(NumberValueType.EqualTo); })" OnChange="@((value)=> { filter.SetFilterNumberValue( value, NumberValueType.EqualTo); Model.Listing.Context.QueryChanged();})" NumberType="@filter.GetFilterNumberType()" IsValid="@(()=>{return new ValidationResponse(true);})" />
+                        }
+                        else if (filter.IsBetween)
+                        {
+                            <NumberField Title="More Then" AutoResizeColumn="false" ColumnSpan="6" GetValue="@(()=> { return filter.GetFilterNumberValue( NumberValueType.Morethan); })" OnChange="@((value)=> { filter.SetFilterNumberValue( value, NumberValueType.Morethan);Model.Listing.Context.QueryChanged(); })" NumberType="@filter.GetFilterNumberType()" IsValid="@(()=>{return new ValidationResponse(true);})" />
+                            <NumberField Title="Less Then" AutoResizeColumn="false" ColumnSpan="6" GetValue="@(()=> { return filter.GetFilterNumberValue(NumberValueType.LessThen); })" OnChange="@((value)=> { filter.SetFilterNumberValue( value, NumberValueType.LessThen);Model.Listing.Context.QueryChanged(); })" NumberType="@filter.GetFilterNumberType()" IsValid="@(()=>{return new ValidationResponse(true);})" />
+                        }
+                    }
+                    else if (filter.Type == FilterType.Entity)
+                    {
+
+                    }
+                    else if (filter.Type == FilterType.User)
+                    {
+                        var title = "User";
+                        filter.UserOptionsList = DynamicQueries.UserOptionsList(filter, Model.Listing.Session);
+                        if (filter.IsSpecificUser) { title = "User"; }
+                        if (filter.IsSpecificUserGroup) { title = "Group"; }
+                        if (filter.IsSpecificUserOrganisation) { title = "Organisation"; }
+                        if (filter.IsSpecificUserManager) { title = "Manager"; }
+                        if (filter.IsSpecificUserDepartment) { title = "Department"; }
+                        <Dropdown Title="@title" AutoResizeColumn="false" ColumnSpan="6" Items="@filter.UserOptionsList" IsValid="@(()=>{return new ValidationResponse(true);})" GetValue="@(()=>{return filter.UserFilter;})" OnChange="@((val)=>{filter.UserFilter = val;Model.Listing.Context.QueryChanged();})" />
+                    }
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <h5><i style="font-size: 13px;" class="@filter.Icon"></i> @filter.DisplayNane</h5>
+        <div class="row">
+            <div class="col-xs-1 col-sm-6 col-md-6 col-lg-4 col-xl-3 col-xxl-3">
+                <a class="filter-item  @Model.Listing.AllEnabledCss(filter)" @onclick="@(()=> { ClearFilter(filter); })" href="#"><i class="filter-icon fad fa-asterisk"></i> Any  <i class="fad fa-check"></i></a>
+            </div>
+            @foreach (var option in filter.Options)
+            {
+                <div class="col-xs-1 col-sm-6 col-md-6 col-lg-4 col-xl-3 col-xxl-3">
+                    <a class="filter-item  @Model.Listing.FilterEnabledCss(filter, option)" @onclick="@(()=> { ChangeFilterOption(filter, option); })" href="#">
+                        @if (false)//(option.Value is DBUser)
+                        {
+                            /*
+                            <Avatar ExtraCssClass="avatar-xs" User="@((option.Value as DBUser).ToModel())" />  @option.Key  <i class="fad fa-check"></i>*/
+                        }
+                        else
+                        {
+                            @if (option.Icon != null)
+                            {
+                                <i class="filter-icon @option.Icon"></i>
+                            }
+
+                            @option.Key  <i class="fad fa-check"></i>
+                        }
+
+                    </a>
+                </div>
+            }
+        </div>
+    }
+    <hr style="margin: 1rem auto;" />
+}
+<style>
+    .filter-item {
+        font-weight: 300;
+        padding: 4px 12px;
+        width: auto;
+        margin: 4px;
+        background-color: #e8e8e8;
+        width: 100%;
+        display: block;
+        color: #60666f;
+    }
+
+        .filter-item:hover {
+            background-color: #e8e8e882;
+        }
+
+        .filter-item i {
+            display: none;
+        }
+
+    .filter-item-active {
+        background-color: @(CoreData.Themes.CurrentTheme().PrimaryColor);
+        color: white;
+    }
+
+        .filter-item-active:focus {
+            color: white;
+        }
+
+        .filter-item-active:hover {
+            background-color: @(CoreData.Themes.CurrentTheme().PrimaryColor);
+            color: white;
+        }
+
+        .filter-item-active i {
+            float: right;
+            margin-top: 6px;
+            margin-right: 0px;
+            display: block;
+        }
+
+    .filter-icon {
+        display: block !important;
+        float: left !important;
+        margin-top: 6px !important;
+        margin-right: 6px !important;
+    }
+</style>
+@code {
+    [Parameter]
+    public ListingViewModalStackItem Model { get; set; }
+
+    public async Task ChangeFilterOption(FilterItem filter, FilterItem.Option option)
+    {
+        await Model.Listing.ChangeFilterOption(filter, option);
+        await UpdateUI();
+    }
+    public async Task ClearFilter(FilterItem filter)
+    {
+        await Model.Listing.ClearFilter(filter);
+        await UpdateUI();
+    }
+
+}

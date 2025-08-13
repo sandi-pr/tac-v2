@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<coreui:CoreUIApp xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:d="http://xamarin.com/schemas/2014/forms/design"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" 
+               xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+              xmlns:coreui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+                xmlns:android="clr-namespace:Xamarin.Forms.PlatformConfiguration.AndroidSpecific;assembly=Xamarin.Forms.Core"
+             android:Application.WindowSoftInputModeAdjust="Resize"
+             x:Class="MoltenCore.Mobile.App.App">
+    <Application.Resources>
+        <ResourceDictionary>
+
+            <OnPlatform x:TypeArguments="x:String"  x:Key="FontAwesome">
+                <On Platform="Android" Value="falight.ttf#Regular" />
+                <On Platform="iOS" Value="Font Awesome 5 Pro" />
+            </OnPlatform>
+
+            <Style ApplyToDerivedTypes="true" TargetType="NavigationPage">
+                <Setter Property="BarBackgroundColor" Value="{x:Static ui:ShellTheme.Primary}"/>
+                <Setter Property="BarTextColor" Value="White"/>
+            </Style>
+
+            <Style ApplyToDerivedTypes="true" TargetType="ui:BasePage">
+                <Setter Property="BackgroundColor" Value="{x:Static ui:ShellTheme.Background}"/>
+                <Setter Property="Visual" Value="Material"/>
+            </Style>
+
+            <Style ApplyToDerivedTypes="true" TargetType="Entry">
+                <Setter Property="PlaceholderColor" Value="{x:Static ui:ShellTheme.Primary}"/>
+                <Setter Property="FontSize" Value="Small"/>
+                <Setter Property="Margin" Value="0,0,0,0"/>
+                <Setter Property="BackgroundColor" Value="Transparent"/>
+                <Setter Property="Visual" Value="Default"/>
+            </Style>
+
+            <Style ApplyToDerivedTypes="true" TargetType="Editor">
+                <Setter Property="PlaceholderColor" Value="{x:Static ui:ShellTheme.Primary}"/>
+                <Setter Property="FontSize" Value="Small"/>
+                <Setter Property="Margin" Value="0,0,0,0"/>
+                <Setter Property="BackgroundColor" Value="Transparent"/>
+                <Setter Property="Visual" Value="Default"/>
+            </Style>
+
+            <Style ApplyToDerivedTypes="true" TargetType="Picker">
+                <Setter Property="TitleColor" Value="{x:Static ui:ShellTheme.Primary}"/>
+                <Setter Property="Margin" Value="0,0,0,0"/>
+                <Setter Property="FontSize" Value="Small"/>
+                <Setter Property="BackgroundColor" Value="Transparent"/>
+                <Setter Property="Visual" Value="Default"/>
+            </Style>
+
+            <Style ApplyToDerivedTypes="true" TargetType="ui:ParticlesView">
+                <Setter Property="BGColor" Value="{x:Static ui:ShellTheme.Primary}"/>
+            </Style>
+
+        </ResourceDictionary>
+    </Application.Resources>
+</coreui:CoreUIApp>

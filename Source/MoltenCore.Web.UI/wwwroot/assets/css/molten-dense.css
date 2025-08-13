@@ -1,0 +1,91 @@
+﻿
+/* Condensation!*/
+.topbar {
+    height: 50px;
+}
+
+.sidebar-header {
+    height: 50px;
+}
+
+body .topbar + .main-container, body .topbar + main, .aside {
+    padding-top: 50px;
+}
+
+.header-action .nav-link {
+    padding: 10px;
+    font-size: 12px;
+}
+
+.media {
+    padding: 10px 10px;
+}
+
+.card-title {
+    padding: 10px;
+}
+
+.title {
+    margin: 0px;
+}
+
+.card > .table-responsive .table tr td:first-child, .card > .table-responsive .table tr th:first-child, .card > .table tr td:first-child, .card > .table tr th:first-child {
+    padding: 10px;
+}
+
+.table td, .table th {
+    padding: 10px;
+}
+
+.sidebar-icons-boxed .menu-link .icon {
+    flex-basis: 30px;
+    line-height: 30px;
+}
+
+.menu-link {
+    height: 46px;
+    padding: 8px 12px;
+}
+
+.menu-submenu {
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+
+.card-body {
+    padding: 15px;
+}
+
+.card {
+    margin-bottom: 15px;
+}
+
+.breadcrumb {
+    margin-bottom: -7px;
+    margin-left: 2px;
+}
+
+.card-header {
+    padding: 10px;
+}
+
+.modal-form-header {
+    padding: 10px;
+    padding-left: 10px;
+    width: 100%;
+    font-size: 16px;
+}
+
+.site-footer{
+    padding:5px 10px;
+}
+/* Condensation!*/
+
+
+.sidebar-folded .sidebar-icons-right {
+    left: -200px;
+}
+
+.sidebar-folded .sidebar ~ .topbar, .sidebar-folded .sidebar ~ main {
+    margin-left: 53px;
+}

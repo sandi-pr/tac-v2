@@ -1,0 +1,137 @@
+﻿@inherits BaseComponent
+<header class="header bg-img" style="@User.ProfileBackgroundCss() ">
+    <div class="header-info h-250px mb-0">
+        <div class="media align-items-center">
+            <Avatar Border="3" ExtraCssClass="avatar-xxxl" User="User.ToModel()" />
+            <div class="media-body">
+                <p class="text-white opacity-90"><strong style="font-size: 37px;  font-weight: bolder;text-shadow: black 1px 2px;">@User.DisplayName</strong></p>
+            </div>
+        </div>
+
+        <div class="dropdown" style="  position: relative;  top: 20px; ">
+
+            <a class="text-white" href="#" data-toggle="dropdown" aria-expanded="false">
+                <i class="ti-more-alt rotate-90" style="        font-size: 21px;
+        text-shadow: black 1px 2px;
+"></i>
+            </a>
+            <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 23px; left: -139px;">
+                @if(User == Session.CurrentUser)
+                {
+                    <a class="dropdown-item" @onclick="@(()=> { ChangeCover(); })" href="#"><i class="fad fa-fw fa-paint-brush-alt"></i> Change Cover Style</a>
+                }
+                else
+                {
+                    <a class="dropdown-item" href="/user/profile/064938fa-6fbc-4d57-bc22-65c4f69f7afd"><i class="fad fa-fw fa-tasks"></i> Send Task</a>
+                    <a class="dropdown-item" href="/user/profile/064938fa-6fbc-4d57-bc22-65c4f69f7afd"><i class="fad fa-fw fa-comments"></i> Send Message</a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="header-action bg-white">
+        <nav class="nav">
+            <a class="nav-link active" href="#">Timeline</a>
+            <a class="nav-link" href="#">Activity</a>
+        </nav>
+    </div>
+</header>
+
+<div class="main-content">
+
+    <div class="row">
+        <div class="col-md-6 col-lg-4">
+            <div class="card">
+                <h5 class="card-title card-title-inverse bg-dark"><strong>About</strong></h5>
+
+                <div class="media-list media-list-hover media-list-divided">
+                    <a class="media media-single" href="#">
+                        <span class="title" style="font-weight:500;">Joined</span>
+                        <span class="">@User.Created.ToString("dd/MM/yyyy")</span>
+                    </a>
+
+                    <a class="media media-single" href="#">
+                        <span class="title" style="font-weight:500;">Last Seen</span>
+                        @if (User.LastRequest.HasValue)
+                        {
+                            var days = (int)((DateTime.Now - User.LastRequest.Value).TotalDays);
+                            var seen = days + " days ago";
+                            if (days > 30) { seen = "Over a month ago"; }
+                            if (days < 30) { seen = "This Month"; }
+                            if (days < 7) { seen = "This Week"; }
+                            if (days == 1) { seen = "Yesterday"; }
+                            if (days == 0) { seen = "Today"; }
+                            <span>@(seen)</span>
+                        }
+                        else
+                        {
+                            <span>Never</span>
+                        }
+                    </a>
+                    @if (!String.IsNullOrEmpty(User.Department))
+                    {
+                        <a class="media media-single" href="#">
+                            <span class="title" style="font-weight:500;">Oragnisation</span>
+                            <span>Molten Mouse</span>
+                        </a>
+                    }
+                    @if (!String.IsNullOrEmpty(User.Department))
+                    {
+                        <a class="media media-single" href="#">
+                            <span class="title" style="font-weight:500;">Department</span>
+                            <span>@User.Department</span>
+                        </a>
+                    }
+                    @if (!String.IsNullOrEmpty(User.JobTitle))
+                    {
+                        <a class="media media-single" href="#">
+                            <span class="title" style="font-weight:500;">Position</span>
+                            <span>@User.JobTitle</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <CommentsViewComponent Type="@typeof(UserFeed).Name" Id="@(Feed.Id)" />
+        </div>
+
+
+
+    </div>
+
+</div>
+@code {
+    [Parameter]
+    public string UserId { get; set; }
+    public DBUser User { get; set; }
+    public UserFeed Feed { get; set; }
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        UserId = base.ControllerViewId;
+        if (UserId == null) { UserId = Session.CurrentUser.Id; }
+        User = Session.GetUserFromId(UserId);
+        Feed = Session.GetUserFeed(User);
+    }
+
+    public async Task ChangeCover()
+    {
+        var dic = new Dictionary<string, string>();
+        var options = Enum.GetValues(typeof(MoltenCore.Constants.Enums.ProfileCovers));
+        foreach (var option in options)
+        {
+            dic.Add(option.ToString(), option.ToString());
+        }
+
+
+        var result = await Utility.SelectionSheet("Change Cover", dic.ToList().Select(s => new ListItem(s.Key, s.Value)).ToList());
+        if (result.Confirmed)
+        {
+            var selected = result.Item;
+            User.CoverStyle = (MoltenCore.Constants.Enums.ProfileCovers)Enum.Parse(typeof(MoltenCore.Constants.Enums.ProfileCovers), selected.Value.ToString());
+            StateHasChanged();
+            Session.SaveChanges();
+        }
+    }
+}

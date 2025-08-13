@@ -1,0 +1,108 @@
+﻿@inherits BaseComponent
+
+        <div class="media-list media-list-divided media-list-hover" data-provide="selectall">
+
+            <header class="flexbox align-items-center media-list-header bg-transparent b-0">
+                <div class="flexbox align-items-center">
+                    <div class="btn-toolbar">
+                        @if (CurrentList != null)
+                        {
+                            <div class="btn-group btn-group-sm">
+                                <button @onclick="@(() => { AddTask(); })" class="btn btn-success" title="" data-provide="tooltip" data-original-title="Add new"><i class="ion-plus-round"></i></button>
+                            </div>
+                            <div class="btn-group btn-group-sm ml-2 d-none d-sm-flex">
+                                <button class="btn btn-dark dropdown-toggle" data-toggle="dropdown" aria-expanded="false">Actions</button>
+                                <div class="dropdown-menu dropdown-menu" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 36px; left: -80px;">
+                                    <a class="dropdown-item" href="#"><i class="fad fa-check-square"></i> Mark all complete</a>
+                                    <a class="dropdown-item" href="#"><i class="fad fa-square"></i> Mark all outstanding</a>
+                                    <a class="dropdown-item" href="#"><i class="fad fa-trash"></i> Delete all tasks</a>
+                                </div>
+                            </div>
+                        }
+                        <div class="btn-group btn-group-sm ml-2 d-none d-sm-flex">
+                            <button class="btn btn-purple dropdown-toggle" data-toggle="dropdown" aria-expanded="false"><i class="fad fa-filter"></i> All</button>
+                            <div class="dropdown-menu dropdown-menu" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 36px; left: -80px;">
+                                <a class="dropdown-item" href="#"><i class="fad fa-circle"></i> All</a>
+                                <a class="dropdown-item" href="#"><i class="fad fa-square-o"></i> Outstanding</a>
+                                <a class="dropdown-item" href="#"><i class="fad fa-check-square-o"></i> Completed</a>
+                                <a class="dropdown-item" href="#"><i class="fad fa-star"></i> Important</a>
+                                <a class="dropdown-item" href="#"><i class="fad fa-stopwatch"></i> Overdue</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            @if (TaskItems.Where(w => !w.Complete && !w.Deleted).Any())
+            {
+                <h3 class="pt-10"><i class="fad fa-clipboard-list"></i> Outstanding Tasks</h3>
+
+                <div class="media-list-body bg-white b-1">
+                    @foreach (var item in TaskItems.Where(w => !w.Complete && !w.Deleted && !w.Deleted).OrderBy(o => o.Index))
+                    {
+                        <TaskItemComponent Parent="this" TaskModel="item" />}
+                </div>}
+
+            @if (TaskItems.Where(w => w.Complete).Any())
+            {
+                <h3 class="pt-20"><i class="fad fa-clipboard-check"></i> Completed Tasks</h3>
+                <div class="media-list-body bg-white b-1">
+                    @foreach (var item in TaskItems.Where(w => w.Complete && !w.Deleted).OrderBy(o => o.Index))
+                    {
+                        <TaskItemComponent Parent="@(Parent ?? this)" TaskModel="item" />
+                    }
+                </div>
+            }
+
+             @if (TaskItems.Where(w => w.Deleted).Any())
+            {
+                <h3 class="pt-20"><i class="fad fa-trash"></i> Deleted Tasks</h3>
+                <div class="media-list-body bg-white b-1">
+                    @foreach (var item in TaskItems.Where(w => w.Deleted).OrderBy(o => o.Index))
+                    {
+                        <TaskItemComponent Parent="@(Parent ?? this)" TaskModel="item" />
+                    }
+                </div>
+            }
+
+
+        </div>
+@code {
+    [Parameter]
+    public BaseComponent Parent { get; set; }
+
+    [Parameter]
+    public List<TaskListItem> TaskItems { get; set; } = new List<TaskListItem>();
+
+    [Parameter]
+    public TaskList CurrentList { get; set; }
+
+    [Parameter]
+    public string ModelType { get; set; }
+
+    [Parameter]
+    public Guid ModelId { get; set; }
+
+    protected override void OnInitialized()
+    {
+        LoadData();
+        base.OnInitialized();
+    }
+
+    public void LoadData()
+    {        
+        if(ModelId != default(Guid))
+        {
+            TaskItems = Session.Data.Set<TaskListItem>().Where(w => w.ModelId == ModelId && !w.Deleted).ToList();
+        }
+        else if(ModelType != null)
+        {
+            TaskItems = Session.Data.Set<TaskListItem>().Where(w => w.ModelType == ModelType && !w.Deleted).ToList();
+        }
+    }
+
+    public async Task AddTask()
+    {
+        await Utility.CreateEntity<TaskListItem>(false, false, CurrentList);
+        Parent?.UpdateUI();
+    }
+}

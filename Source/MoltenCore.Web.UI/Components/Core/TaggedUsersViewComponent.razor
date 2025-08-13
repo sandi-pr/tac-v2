@@ -1,0 +1,71 @@
+﻿@inherits BaseComponent
+            <div>
+        <a class="btn btn-success btn-sm mb-4" href="#" @onclick="@(()=>{ Add(); })"><i class="fad fa-plus"></i></a>
+    </div>
+    <div class="row">
+@foreach(var item in Users)
+{
+
+        var user = Session.Data.SafeUsers.FirstOrDefault(f => f.Id == item.UserId);
+    @if(user != null)
+        {
+            
+        <div class="col-6 col-md-6 col-lg-4 col-xl-3 col-xxxl-2">
+       <div class="card card-body" style="padding:12px;">
+          <div class="flexbox align-items-center">
+             <i @onclick="@(()=>{ DeleteUser(item); })" style="color: #00000070; margin-top: 2px;cursor:pointer" class="fal fa-trash"></i>
+          </div>
+      
+          <div class="text-center pt-">
+             <Avatar User="@user.ToModel()" ExtraCssClass="avatar-xxl row-avatar" />
+             <h5 class="mt-3 mb-0"><a style=" text-overflow: ellipsis; display: block; white-space: nowrap; overflow: hidden;" class="hover-primary" href="#">@user.DisplayName </a></h5>         
+             <span style=" text-overflow: ellipsis; display: block; white-space: nowrap; overflow: hidden;">@user.Title</span>
+          </div>
+       </div>
+    </div>
+        }
+}
+                </div>
+@code {
+    [Parameter]
+    public Guid Id { get; set; }   
+
+    [Parameter]
+    public string Type { get; set; }
+
+    public List<TaggedUser> Users { get; set; } = new List<TaggedUser>();
+
+    public BaseEntity Entity { get; set; }
+    public EntityLogic Logic { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        RequiresSecondaryDrawAfterLoad = true;
+        base.OnInitializedAsync();
+        Entity = Session.GetModel(Type, Id);
+        Logic = Entity.Logic(Session);
+        await UpdateUsers();
+    }
+
+    public async Task UpdateUsers()
+    {
+        Users = Logic.TaggedUsers().ToList();
+
+        StateHasChanged();
+    }
+
+    public async Task DeleteUser(TaggedUser user)
+    {
+        await Logic.UnTagUser(user);
+        Entity.Logic(Session).TaggedUserRemoved();
+        Entity.GetBaseEntityLogic().OnPersonRemoved(Session, Entity, user);
+        await UpdateUsers();
+    }    
+
+    public async Task Add()
+    {
+        var task = Entity.GetBaseEntityLogic().GetType().GetMethod("AddPerson").Invoke(Entity.GetBaseEntityLogic(), new object[] {this, Entity }) as Task;
+        await task;
+        await UpdateUsers();
+    }
+}

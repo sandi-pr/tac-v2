@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ui:BasePage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:d="http://xamarin.com/schemas/2014/forms/design"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"  xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+             x:Class="MoltenCore.Mobile.UI.Views.MessageThreadPage">
+    <ui:BasePage.CoreContent>
+        <StackLayout VerticalOptions="StartAndExpand" Padding="10,10,10,10" BackgroundColor="{Static ui:ShellTheme.Background}">
+            <ListView SeparatorColor="Transparent" x:Name="Listing" HasUnevenRows="true" ItemsSource="{Binding Messages}">
+
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <ViewCell>
+                            <StackLayout Margin="0,3,0,3">
+                                    <StackLayout Orientation="Horizontal">
+                                        <ui:AvatarView Size="40" HorizontalOptions="Start" User="{Binding Creator}" Margin="0,0,10,0" />
+                                    <Frame CornerRadius="4" Margin="0,0,0,0" MinimumHeightRequest="2" Padding="10,0,10,0" BackgroundColor="{x:Static ui:ShellTheme.Info}" >
+                                            <Label VerticalOptions="Center" Padding="0,0,0,0" Margin="0,0,0,0" TextColor="White" MinimumHeightRequest="2" FontSize="12" Text="{Binding Message}" />                                       
+                                    </Frame>
+
+                                </StackLayout>
+                            </StackLayout>
+                        </ViewCell>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+            <Grid VerticalOptions="EndAndExpand" ColumnDefinitions="*,85" RowDefinitions="40">
+
+                <StackLayout BackgroundColor="White" Grid.Column="0">
+                    <Frame Padding="5,0,5,0" Margin="0,0,0,10">
+                        <Editor x:Name="MessageBox" TextChanged="Entry_TextChanged"  Placeholder="Your message.." Text="{Binding Message}" />
+                    </Frame>
+                        
+                </StackLayout>
+                <Button  Grid.Column="1" Command="{Binding SendCommand}" Text="Send" />
+            </Grid>
+        </StackLayout>
+    </ui:BasePage.CoreContent>
+</ui:BasePage>

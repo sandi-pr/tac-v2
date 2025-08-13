@@ -1,0 +1,113 @@
+﻿@using System.Threading
+@inherits BaseComponent
+
+<div class="row">
+    @foreach (var group in Preferences.GroupBy(g => g.Meta().Group ?? "Misc.").OrderBy(o => o.Key))
+    {
+        <div class="col-md-12">
+            <div class="card">
+            <div class="card-header bg-primary text-white">
+             @group.Key<i class="@group.First().Meta().GroupIcon"></i>
+            </div>
+        </div>
+        </div>
+        foreach(var pref in group)
+        {
+            <div class="col-md-3">
+            <div class="card">
+  <div class="card-header bg-dark text-white">
+  @pref.Name.AddSpaces()  <i class="@pref.Meta().Icon"></i> 
+  </div>
+  <div class="card-body">
+      <p class="card-text">@(pref.Meta().Help ?? "No help entry has been added for this item..")</p>
+     <div class="row">
+                        @if(pref.PropertyType == typeof(bool))
+                        {
+                            <Dropdown ColumnSpan="12" Items="@(BoolDropdown)" IsValid="@(()=>{return new ValidationResponse(true);})" GetValue="@(()=>{ return GetValue(pref); })" OnChange="@((value)=>{ SetValue(pref, value, Level); })" />
+                        }
+                        else if(pref.IsIcon())
+                        {
+                            <IconField  ColumnSpan="12" IsValid="@(()=>{return new ValidationResponse(true);})" GetValue="@(()=>{ return GetValue(pref); })" OnChange="@((value)=>{ SetValue(pref, value, Level); })" />
+                        }
+                        else if(pref.IsEnum())
+                        {
+                            <Dropdown Items="@(Enum.GetValues(pref.PropertyType).Cast<object>().Select(s => new ListItem(s.ToString().AddSpaces(), s, s.EnumIcon())).ToList())" ColumnSpan="12" IsValid="@(()=>{return new ValidationResponse(true);})" GetValue="@(()=>{ return GetValue(pref); })" OnChange="@((value)=>{ SetValue(pref, value, Level); })" />
+                        }
+                        else if(pref.PropertyType == typeof(int))
+                        {
+                            <NumberField NumberType="typeof(int)" ColumnSpan="12" IsValid="@(()=>{return new ValidationResponse(true);})" GetValue="@(()=>{ return GetValue(pref); })" OnChange="@((value)=>{ SetValue(pref, value, Level); })" />
+                        }
+                        else if(pref.PropertyType == typeof(long))
+                        {
+                            <NumberField NumberType="typeof(long)" ColumnSpan="12" IsValid="@(()=>{return new ValidationResponse(true);})" GetValue="@(()=>{ return GetValue(pref); })" OnChange="@((value)=>{ SetValue(pref, value, Level); })" />
+                        }
+                        else if(pref.PropertyType == typeof(double))
+                        {
+                            <NumberField NumberType="typeof(double)" ColumnSpan="12" IsValid="@(()=>{return new ValidationResponse(true);})" GetValue="@(()=>{ return GetValue(pref); })" OnChange="@((value)=>{ SetValue(pref, value, Level); })" />
+                        }
+                        else if(pref.PropertyType == typeof(string))
+                        {
+                            <TextField ColumnSpan="12" IsValid="@(()=>{return new ValidationResponse(true);})" GetValue="@(()=>{ return GetValue(pref); })" OnChange="@((value)=>{ SetValue(pref, value, Level); })" />
+                        }
+                        </div>
+                        <div>
+                            @{
+                                var any = false;
+                            }
+                            @foreach(var level in Enum.GetValues<PreferenceLevel>().Where(w => w != Level))
+                            {
+                                var val = GetValue(pref, level);
+                                if(val != null)
+                                {
+                                any = true;
+                                    <span class="badge badge-@(Colors[(int)level]) mr-1">@level.ToString(): @(GetValue(pref, level)?.ToString() ?? "NULL")</span>
+                                }                                    
+                            }
+                            @if(!any)
+                            {
+                                <div>No additional preference levels for this item..</div>
+                            }
+                        </div>
+  </div>
+</div>
+
+            </div>
+
+          
+        }            
+    }
+</div>
+
+@code {
+    [Parameter]
+    public PropertyInfo Property { get; set; }
+
+    [Parameter]
+    public PreferenceLevel Level { get; set; } = PreferenceLevel.User;
+    public List<string> Colors = new List<string>() {"dark","primary","warning","success","pink" ,"danger" };
+    public List<ListItem> BoolDropdown = new List<ListItem>() { new ListItem("Enabled", true), new ListItem("Disabled",false) };
+    public PropMeta Meta { get { return Property?.Meta(); } }
+    public List<PropertyInfo> Preferences { get; set; } = new List<PropertyInfo>();
+
+    protected override void OnInitialized()
+    {
+        Preferences = typeof(PropMeta).GetProperties().Where(w => w.Name != "TypeId").Where(w => w.Meta().Preferencable).OrderBy(o => o.Name).ToList();
+    }
+
+    public object GetValue(PropertyInfo prop, PreferenceLevel? level = null)
+    {
+        var specific = level != null && level != Level;
+        if (level == null) { level = Level; }
+        var x = PropertyPreferenceItem.GetPreference(Property, prop, prop.GetValue(Meta), level.Value);
+        if (specific && x == null) { return null; }
+        if (x == null) { return prop.GetValue(Meta); }
+        return x;
+    }
+
+    public void SetValue(PropertyInfo prop, object value, PreferenceLevel level)
+    {
+        PropertyPreferenceItem.SetPreference(Property, prop, value, level);
+        StateHasChanged();
+    }
+
+}

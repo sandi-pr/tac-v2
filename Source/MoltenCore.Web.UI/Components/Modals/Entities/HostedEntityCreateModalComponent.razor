@@ -1,0 +1,6 @@
+﻿@inherits BaseModalComponent
+<FormViewComponent ModalComponent="@this" ShowSuccessPopup="@Model.SuccessPopup" OfferRedirect="@Model.OfferRedirect" ParentModel="@Model.Parent" @ref="@Model.Form" Type="@(Model.Type.Name)" Modal="true" />
+@code {
+    [Parameter]
+    public CreateEntityModalStackItem Model { get; set; }
+}

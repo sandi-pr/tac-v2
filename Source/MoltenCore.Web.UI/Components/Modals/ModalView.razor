@@ -1,0 +1,68 @@
+﻿
+@inherits ModalViewBase
+@if(!Removed)
+{
+    var css = "display:block;";
+    var anim = "animate__zoomInUp";
+    if (Hidden) { css = "display:none;"; anim = "animate__zoomOutDown" ;}
+anim = "";
+//css ="";
+    <div data-backdrop="static" data-keyboard="false" class="modal @LocationCss()  show" id="@Id" tabindex="-1" style="display: block; max-height: 100%;background:#00000036;@css " aria-modal="true">
+        <div class="modal-dialog @SizeCss() animate__animated @anim" style="max-height: 100%; padding-top: 20px; padding-bottom: 20px;">
+            <div class="modal-content">
+                <CascadingValue Value="this">
+                @if (!HideHeader)
+                {
+                    <div class="modal-header @ColorCss()" style="margin-top: -1px;">
+                        <h5 class="modal-title  @ColorCss()">
+                        @if(Icon != null)
+                        {
+                            <i style="margin-right:8px;" class="@Icon.CssClass"></i> 
+                        }
+                         @Title</h5>
+                        <button type="button" @onclick="Cancel" class="close" data-dismiss="modal">
+                            <span aria-hidden="true" style="color:white;">×</span>
+                        </button>
+                    </div>
+                }
+            <div style="max-height:80vh;overflow-y:auto;" class="@ModalBodyClass() @ScrollableCss()">
+                @ChildContent
+            </div>
+                    @if (!HideFooter && !(!ShowCancel && !ShowConfirm))
+                    {
+                        <div class="modal-footer">
+                            @if (ShowCancel)
+                            {
+                                <button @onclick="Cancel" type="button" class="btn btn-bold btn-pure @CancelColorCss()" data-dismiss="modal">@CancelText</button>
+                            }
+
+                            @if (ShowConfirm)
+                            {
+                                <button @onclick="Confirm" type="button" class="btn btn-bold @ConfirmColorCss()">@ConfirmText</button>
+                            }
+                        </div>
+                    }
+                
+                    
+                </CascadingValue>
+                </div>
+        </div>
+    </div>
+
+}
+
+
+
+@code {
+    public string BodyClassOverride { get; set; }
+
+    private string ModalBodyClass()
+    {
+        if (BodyClassOverride != null)
+        {
+            return BodyClassOverride;
+        }
+        return "modal-body";
+    }
+
+}

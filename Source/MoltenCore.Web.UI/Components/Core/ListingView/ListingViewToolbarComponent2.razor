@@ -1,0 +1,197 @@
+﻿@inherits BaseComponent
+
+@{
+    var flexbox = "flexbox";
+    var widthCss = "";
+    var widthImportantCss = "";
+    var marginCss = "";
+    if (Utility.MobileDevice)
+    {
+        flexbox = "";
+        widthCss = "width:100%;";
+        marginCss = "margin-top:20px;";
+        widthImportantCss = "width:100%!important;";
+    }
+}
+@if (Toolbar != null)
+{
+
+    <div style="display:none">@Context?.Q</div>
+    <div class="@flexbox mb-20">
+        <div class="btn-toolbar" style="@widthCss">
+            <div class="btn-group btn-group-sm" style="@widthCss">
+                @if (Listing.Type != null && Toolbar.Add)
+                {
+                    <button @onclick="@(() => { Listing.CreateNew(); })" class="btn btn-success" title="Add New" data-placement="top" data-provide="tooltip" data-original-title="Add new"><i class="fad fa-plus-circle"></i></button>
+                }
+                <button @onclick="@(() => { Listing.RefreshTable(); })" class="btn btn-dark" title="" data-provide="tooltip" data-original-title="Refresh"><i class="fad fa-sync-alt"></i></button>
+                @if (true)
+                {
+                    @if (Toolbar.Filter)
+                    {
+                        <button @onclick="@(() => { Listing.ShowFilters(); })" class="btn btn-purple" title="" data-provide="tooltip" data-original-title="Filters"><i class="fad fa-filter"></i></button>
+
+                    }
+                    @if (Context.DisplayMode == ListingViewDisplayMode.Table)
+                    {
+                        <button @onclick="@(() => { Listing.ShowColumnSelect(); })" class="btn btn-info" title="" data-provide="tooltip" data-original-title="Columns"><i class="fad fa-columns"></i></button>
+                    }
+                    @if (Listing.Type != null && Toolbar.Export)
+                    {
+                        <button @onclick="Listing.Export" class="btn btn-yellow" title="" data-provide="tooltip" data-original-title="Export"><i class="fad fa-download"></i></button>
+                    }
+                    @if (Listing.Type != null && Toolbar.Import)
+                    {
+                        <button @onclick="Listing.Import" class="btn btn-danger" title="" data-provide="tooltip" data-original-title="Import"><i class="fad fa-upload"></i></button>
+                    }
+                    @if (Listing.Type != null && Toolbar.Scan)
+                    {
+                        <button @onclick="Listing.Scan" class="btn btn-brown" title="" data-provide="tooltip" data-original-title="Scan"><i class="fad fa-qrcode"></i></button>
+                    }
+                    @if (Listing.Type != null && Toolbar.QuickFilter)
+                    {
+                        if (Context.SystemDefinedQuickFilter == null)
+                        {
+                            <button @onclick="@(() => { Listing.ShowQuickFilters(); })" class="btn btn-primary" title="" data-provide="tooltip" data-original-title="Quick Filters"><i class="fad fa-books"></i></button>
+                        }
+                        else
+                        {
+                            <button @onclick="@(() => { Listing.ClearQuickFilters(); })" class="btn btn-primary" title="" data-provide="tooltip" data-original-title="Cancel Filter"><i class="fad fa-times"></i></button>
+                        }
+                    }
+                    var modeicon = "fad fa-columns";
+                    if (Context.DisplayMode == ListingViewDisplayMode.List)
+                    {
+                        modeicon = "fad fa-list";
+                    }
+                    if (Context.DisplayMode == ListingViewDisplayMode.Gantt)
+                    {
+                        modeicon = "fad fa-chart-scatter";
+                    }
+                    if (Context.DisplayMode == ListingViewDisplayMode.Grid)
+                    {
+                        modeicon = "fad fa-th";
+                    }
+                    if (Context.DisplayMode == ListingViewDisplayMode.Kanban)
+                    {
+                        modeicon = "fad fa-columns";
+                    }
+                    @if (!Listing.MobileDevice && Toolbar.ViewMode)
+                    {
+                        <div class="dropdown">
+                            <a class="btn btn-cyan dropdown-toggle" data-toggle="dropdown" href="#" aria-expanded="false" style="        padding: 7px;  padding-left: 12px; border-bottom-left-radius: 0px; border-top-left-radius: 0px; "><i class="@modeicon"></i></a>
+                            <div class="dropdown-menu" x-placement="bottom-start">
+                                <h6 class="dropdown-header">Viewing Modes</h6>
+                                @if (Context.DisplayMode != ListingViewDisplayMode.Table)
+                                {
+                                    <a @onclick="@(()=>{ Listing.Context.SwitchViewMode(ListingViewDisplayMode.Table);  })" class="dropdown-item" href="#">
+                                        <i class="fad fa-table  " style=" margin-right: 5px; "></i> Table
+                                    </a>
+                                }
+                                @if (Context.DisplayMode != ListingViewDisplayMode.Grid && (Context?.DataType?.Meta().Grid ?? false))
+                                {
+                                    <a @onclick="@(()=>{ Listing.Context.SwitchViewMode(ListingViewDisplayMode.Grid);  })" class="dropdown-item" href="#">
+                                        <i class="fad fa-th" style=" margin-right: 5px; "></i> Grid
+                                    </a>
+                                }
+                                @if (Context.DisplayMode != ListingViewDisplayMode.List)
+                                {
+                                    <a @onclick="@(()=>{ Listing.Context.SwitchViewMode(ListingViewDisplayMode.List); })" class="dropdown-item" href="#">
+                                        <i class="fad fa-list" style=" margin-right: 5px; "></i> List
+                                    </a>
+                                }
+
+                                @if (Context.DisplayMode != ListingViewDisplayMode.Kanban && (Context?.DataType?.Meta().Kanban ?? false))
+                                {
+                                    <a @onclick="@(()=>{ Listing.Context.SwitchViewMode(ListingViewDisplayMode.Kanban);  })" class="dropdown-item" href="#">
+                                        <i class="fad fa-columns" style=" margin-right: 5px; "></i> Kanban
+                                    </a>
+                                }
+
+                                @if (Context.DisplayMode != ListingViewDisplayMode.Gantt && (Context?.DataType?.Meta().Gantt ?? false))
+                                {
+                                    <a @onclick="@(()=>{ Listing.Context.SwitchViewMode(ListingViewDisplayMode.Gantt);  })" class="dropdown-item" href="#">
+                                        <i class="fad fa-chart-scatter" style=" margin-right: 5px; "></i> Gantt
+                                    </a>
+                                }
+                            </div>
+                        </div>
+
+                    }
+
+                }
+            </div>
+            @if (Context.DisplayMode == ListingViewDisplayMode.Kanban || Context.DisplayMode == ListingViewDisplayMode.Gantt)
+            {
+                var fsIcon = "fad fa-expand-wide";
+                var inIcon = "fad fa-outdent";
+                if (Listing.Context.ViewModel.Fullscreen) { fsIcon = "fad fa-compress-wide"; }
+                if (Listing.Kanban?.HideEmpty ?? false) { inIcon = "fad fa-indent"; }
+                <div class="btn-group btn-group-sm ml-3" style="@widthCss">
+                    <button @onclick="@(() => { Listing.Fullscreen(); })" class="btn btn-dark" title="" data-provide="tooltip" data-original-title="Toggle Fullscreen"><i class="@fsIcon"></i></button>
+                    @if (Context.DisplayMode == ListingViewDisplayMode.Kanban)
+                    {
+                        <button @onclick="@(() => { Listing.Kanban.ToggleHideEmpty(); })" class="btn btn-danger" title="" data-provide="tooltip" data-original-title="Hide / Show Empty"><i class="@inIcon"></i></button>
+                    }
+
+                </div>
+            }
+            @if (Context.Selected.Any() && Context.TypeMeta.CanBeDeleted)
+            {
+                <div style="margin-left:20px;" class="btn-group btn-group-sm">
+                    <button @onclick="Listing.ClearSelected" class="btn btn-yellow" title="" data-provide="tooltip" data-original-title="Unselect All [@Context.Selected.Count]"><i class="fad fa-times"></i></button>
+                    <button style="display:none" @onclick="Listing.EditSelected" class="btn btn-info" title="" data-provide="tooltip" data-original-title="Edit [@Context.Selected.Count]"><i class="fad fa-pencil"></i></button>
+                    @if (Context.DataType != null && Context.DataType.HasDeletePermissions(Session) && Context.DataType.Meta().CanBeDeleted)
+                    {
+                        <button @onclick="Listing.DeleteSelected" class="btn btn-danger" title="" data-provide="tooltip" data-original-title="Delete [@Context.Selected.Count]"><i class="fad fa-trash"></i></button>
+                    }
+                </div>
+            }
+        </div>
+        <form onsubmit="event.preventDefault(); $('#searchgo').focus(); $('#searchgo').click(); $('#searchtext').focus();">
+            <div style="@widthCss @marginCss" class="lookup">
+
+                <input id="searchtext" style="@widthImportantCss" class="w-200px" type="text" name="s" placeholder="Search" @oninput="@((x)=>{ newSearch = (string)x.Value; })">
+                <button style="display:none;" id="searchgo" @onclick="@(()=>{SearchTerm = newSearch; Listing.DoSearch();})" />
+            </div>
+        </form>
+    </div>
+    @if (Context.SystemDefinedQuickFilter != null)
+    {
+        <div class="alert alert-info" role="alert">
+            <i class="fad fa-books"></i> <b>@Context.SystemDefinedQuickFilter.Name</b> @Context.SystemDefinedQuickFilter.Description
+        </div>
+    }
+    @if (Context.ActiveFilters.Any() || (SearchTerm != null && SearchTerm != ""))
+    {
+        <div class="mb-3">
+            @if (SearchTerm != null && SearchTerm != "")
+            {
+                <span class="badge badge-success mr-2" style="font-size:100%;padding:6px;"><i class="fad fa-search"></i> Any field contains '@SearchTerm' <i @onclick="(()=>{newSearch = null; SearchTerm = null;Listing.Context.UpdateViewModel(); })" style="cursor:pointer;" class="fad fa-times ml-2"></i></span>
+
+            }
+            @foreach (var item in Context.ActiveFilters)
+            {
+                var prop = Context.DataType.GetProperty(item.PropertyName);
+                var meta = prop.Meta();
+                <span class="badge badge-purple mr-2" style="font-size:100%;padding:6px;"><i style="cursor:pointer" @onclick="@(()=>{ Listing.ShowFilter(item); })" class="@meta.Icon"></i> <span style="cursor:pointer" @onclick="@(()=>{ Listing.ShowFilter(item); })">@meta.DisplayName : </span><span @onclick="@(()=>{ Listing.ShowFilter(item); })" style="font-weight:normal;cursor:pointer">@item.Descriptor</span> <i @onclick="(()=>{ item.ClearSelections();Listing.FilterChanged(); })" style="cursor:pointer;pointer-events:all" class="fad fa-times ml-2"></i></span>
+            }
+            <span onclick="@(()=>{ Context._Filters = null;SearchTerm = null;Listing.FilterChanged(); })" class="badge badge-danger" style="font-size:100%;padding:6px;cursor:pointer;"><i class="fad fa-times"></i> Clear Filters</span>
+        </div>
+    }
+}
+@code {
+    [Parameter]
+    public ListingViewContext2 Context { get; set; }
+
+    public ListingViewContext2.ListingViewModel.ToolbarState Toolbar => Context.ViewModel.Toolbar;
+
+    [Parameter]
+    public ListingViewComponent2 Listing { get; set; }
+    public string newSearch { get; set; }
+    public string SearchTerm
+    {
+        get { return Context.SearchTerm; }
+        set { Context.SearchTerm = value; }
+    }
+}

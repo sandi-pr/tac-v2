@@ -1,0 +1,82 @@
+﻿@using System.Collections
+@inherits CoreFormControl
+
+    <FieldWrapper AutoResizeColumn="false" ColumnSpan="12" Icon="@Icon" Button="@TitleButton" Title="@Title" Help="@Help">
+    @if(Items.Count == 0)
+    {
+        <div type="text" class="form-control is-valid-" style=" padding: 3px 9px; height: auto; ">
+         <div class="badge badge-sm badge-danger" style=" font-size: 13px; height: 19px; margin-right: 5px;">No @Title Options Available..</div>
+       </div>
+    }
+    else
+    {
+        @if (ReadOnly)
+            {
+                <div type="text" class="form-control is-valid-" style=" padding: 3px 9px; height: auto; ">
+                @foreach(var item in Items.Where(w => SelectedItems.Contains((string)w.Value)))
+                {
+                    <div class="@SelectedClass(item)" style=" font-size: 13px; height: 19px; margin-right: 5px;"><i class="@item.Icon"></i> @item.Title</div>
+                }
+                </div>
+            }
+            else
+            {
+               <div id="@DropDownId" class="form-control is-valid-" style=" padding: 3px 9px; height: auto; ">
+                @foreach(var item in Items)
+                {
+                    <div @onclick="@(() => ToggleSelection(item))" class="@SelectedClass(item)" style=" font-size: 13px; height: 19px; margin-right: 5px;cursor: pointer;"><i class="@item.Icon"></i> @item.Title</div>
+                }                
+                </div>
+            }
+    }        
+        </FieldWrapper>
+@code 
+{
+    [Parameter]
+    public List<ListItem> Items { get; set; }
+    public string DropDownId = Guid.NewGuid().ToString();
+
+    public List<string> SelectedItems { get; set; } = new List<string>();
+
+    public string SelectedClass(ListItem value)
+    {
+        if (SelectedItems.Contains((string)value.Value))
+        {
+            return "badge badge-sm badge-primary";
+        }
+        return "badge badge-sm badge-dark";
+    }
+
+    public void ToggleSelection(ListItem value)
+    {
+        if(SelectedItems.Contains(value.Value))
+        {
+            SelectedItems.Remove((string)value.Value);
+        }
+        else
+        {
+            SelectedItems.Add((string)value.Value);
+        }
+        OnChange(String.Join(",",SelectedItems));
+        UpdateUI();
+    }
+
+
+    protected override void OnInitialized()
+    {
+        var val = GetValue();
+        if(val != null)
+        {
+            if (val is string)
+            {
+                var entries = val.ToString().Split(',');
+                SelectedItems = Items.Where(w => entries.Contains(w.Value)).Select(s => s.Value).Cast<string>().ToList();
+            }
+            else if(val is IEnumerable)
+            {
+                 ///var entries =(val as IEnumerable).Cast<object>();
+                 //SelectedItems = Items.Where(w => entries.Contains(w.Value)).ToList();
+            }
+        }
+    }
+}

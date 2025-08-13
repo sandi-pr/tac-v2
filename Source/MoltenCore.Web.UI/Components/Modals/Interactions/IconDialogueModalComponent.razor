@@ -1,0 +1,15 @@
+﻿@inherits BaseModalComponent
+@if(Model != null)
+{
+    <div style="text-align:center">
+        <i style="padding:20px;font-size: 126px;" class="@Model.Icon.CssClass text-@Model.Dialogue.Color.ToString().ToLower()"></i>
+        <p style=" font-size: 16px;font-weight:bold;">@Model.Dialogue.Text</p>
+    </div>
+
+}
+@code {
+
+    [Parameter]
+    public IconDialogueModalStackItem Model { get; set; }
+
+}

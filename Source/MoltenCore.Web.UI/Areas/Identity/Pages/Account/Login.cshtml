@@ -1,0 +1,137 @@
+﻿@page
+@model LoginModel
+
+@{
+    ViewData["Title"] = "Log in";
+    Layout = "~/Views/Shared/_GuestLayout.cshtml";
+    var buttonText = "Next";
+    var tenantCss = "";
+    if(Model.Tenants != null && Model.Tenants.Count == 1)
+    {
+        tenantCss = "display:none;";
+    }
+    if (!Model.MultiTenant || Model.Tenants != null)
+    {
+        buttonText = "Login";
+    }
+}
+<img style="margin-bottom:20px" src="@CoreUI.AssetPaths.LogoTextDarkUrl" alt="logo">
+<h4>@ViewData["Title"]</h4>
+<p><small>Sign into your account</small></p>
+<br>
+
+<form class="" id="account" onsubmit="showLoading();" method="post">
+    <div class="form-group">
+        <label for="username">Username</label>
+        <input asp-for="Input.Email" class="form-control" />
+    </div>
+    <span asp-validation-for="Input.Email" class="text-danger"></span>
+
+    @if (Model.MultiTenant && Model.Tenants != null)
+    {
+        <div class="form-group" style="@tenantCss">
+            <label for="username">Company</label>
+            <select asp-for="Input.TenantId" class="form-control">
+                @foreach (var item in Model.Tenants)
+                {
+                    <option value="@item.Id">@item.Name</option>
+                }
+            </select>
+        </div>
+    }
+
+    @if (!Model.MultiTenant || Model.Tenants != null)
+    {
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input asp-for="Input.Password" class="form-control" />
+        </div>
+        var shouldValidateemail = true;
+        if(Request.Method == "POST")
+        {
+            if(!Request.Form.Keys.Contains("Input.Password") && ModelState.Where(w => w.Value.Errors.FirstOrDefault()?.ErrorMessage != null).Any(a => a.Value.Errors.FirstOrDefault().ErrorMessage.Contains("Password")))
+            {
+                shouldValidateemail = false;
+            }
+        }
+
+        if(shouldValidateemail)
+        {
+            <span asp-validation-for="Input.Password" class="text-danger"></span>
+        }            
+    }
+
+
+    <div class="form-group flexbox">
+        @if (!Model.MultiTenant || Model.Tenants != null)
+        {
+            <div class="custom-control custom-checkbox">
+                <input class="custom-control-input" asp-for="Input.RememberMe" />
+                <label class="custom-control-label">Remember</label>
+            </div>
+        }
+        <a class="text-muted hover-primary fs-13" id="forgot-password" asp-page="./ForgotPassword">Forgot your password?</a>
+    </div>
+    @{
+        var showError = true;
+        if (Model.MultiTenant) { showError = false; }
+        if (Model.MultiTenant && Model.TenantId != null) { showError = true; }
+        if (Model.Tenants == null) { showError = true; }
+        if(Request.Method == "POST")
+        {
+            if(!Request.Form.Keys.Contains("Input.Password") && ModelState.Where(w => w.Value.Errors.FirstOrDefault()?.ErrorMessage != null).Any(a => a.Value.Errors.FirstOrDefault().ErrorMessage.Contains("Password")))
+            {
+                showError = false;
+            }
+        }            
+    }
+    @if (ModelState.ErrorCount > 0 && showError)
+    {
+        @foreach (var error in ModelState.Where(w => w.Value.Errors.FirstOrDefault()?.ErrorMessage != null))
+        {
+            <div class="callout callout-danger"><h6>@error.Value.Errors.FirstOrDefault()?.ErrorMessage</h6></div>
+        }
+    }
+    <div class="form-group">
+        <button class="btn btn-bold btn-block btn-primary" onclick="loginCheck(event);" type="submit">@buttonText</button>
+    </div>
+</form>
+
+@{
+    if ((Model.ExternalLogins?.Count ?? 0) != 0)
+    {
+        <div class="divider">Or Sign In With</div>
+        <div class="text-center">
+            <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="form-horizontal">
+                <div>
+                    <p>
+                        @foreach (var provider in Model.ExternalLogins)
+                        {
+                            <button type="submit" class="btn btn-square btn-facebook" name="provider" value="@provider.Name" title="Log in using your @provider.DisplayName account">@provider.DisplayName</button>
+                        }
+                    </p>
+                </div>
+            </form>
+        </div>
+    }
+}
+
+
+<hr class="w-30px">
+
+<p class="text-center text-muted fs-13 mt-20">
+    Don't have an account?
+    @if (Settings.Current().Security.Registration)
+    {<a class="text-primary fw-500" asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Sign Up</a> <br />}
+    <a id="resend-confirmation" asp-page="./ResendEmailConfirmation">Resend email confirmation</a>
+</p>
+
+<div style="
+    text-align: center;
+    font-size: 10px;
+    margin-bottom: -17px;
+">Version @System.Reflection.Assembly.GetEntryAssembly().GetName().Version</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

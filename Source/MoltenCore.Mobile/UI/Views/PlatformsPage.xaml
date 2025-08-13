@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ui:BasePage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:d="http://xamarin.com/schemas/2014/forms/design"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"  
+             Title="Platforms"
+             xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+             x:Class="MoltenCore.Mobile.UI.Views.PlatformsPage">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Command="{Binding AddCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource Glyph="{Static ui:FontAwesomeIcons.Plus}" Size="15" FontFamily="{StaticResource FontAwesome}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+    <ui:BasePage.CoreContent>
+        <StackLayout Padding="10,10,10,10">
+            <ListView Grid.ColumnSpan="2" ItemSelected="ListView_ItemSelected" Grid.Row="3" HasUnevenRows="true" ItemsSource="{Binding Data}">
+
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <ViewCell>
+                            <StackLayout Margin="0,0,0,10">
+                                <Frame CornerRadius="4" Padding="10,8,10,10" BackgroundColor="{x:Static ui:ShellTheme.Secondary}">
+                                    <StackLayout Orientation="Horizontal">
+                                  
+                                        <StackLayout>
+                                            <Label TextColor="{x:Static ui:ShellTheme.Primary}" FontAttributes="Bold" FontSize="15" Text="{Binding Name}" Margin="0,0,0,2" />
+                                            <Label FontAttributes="Bold" FontSize="10" Text="{Binding BaseUrl}" Margin="0,0,0,2" />
+                                        </StackLayout>
+                                        <Label FontAttributes="Bold" HorizontalOptions="EndAndExpand" FontSize="10" Text="{Binding LastMessageTime}" Margin="0,0,0,2" />
+
+                                    </StackLayout>
+                                </Frame>
+                            </StackLayout>
+                        </ViewCell>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </StackLayout>
+    </ui:BasePage.CoreContent>
+</ui:BasePage>

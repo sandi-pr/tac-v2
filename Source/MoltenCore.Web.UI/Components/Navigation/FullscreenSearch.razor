@@ -1,0 +1,182 @@
+﻿@inherits BaseComponent
+@if (Settings.Current().Features.GlobalSearch)
+{
+    @if (Launched)
+    {
+
+        <div class="lookup-fullscreen" id="lookup-full" style="background: #f5f6faf7;">
+            <span class="close" data-toggle="lookup" data-target="#lookup-full"><i class="ti-close"></i></span>
+
+            <div class="lookup-form">
+                <input type="text" @onkeyup="@((x)=> { if (x.Key == "Enter") { DoSearch(); } })" @oninput="@((x)=> { SearchTermChanged(x.Value.ToString()); })" placeholder="Global search..">
+            </div>
+            <div class="row" style="max-height:100%">
+                <div class="col-lg-8" style="max-height:100%;padding-bottom:50px;">
+                    <div class="lookup-results scrollable ps-container ps-theme-default">
+                        <div class="row">
+
+
+                            <div class="col-lg-12">
+                                @if (IsSearching)
+                                {
+                                    <LoadingViewComponent Text="Performing global search.." />
+                                }
+                                else
+                                {
+                                    if (Results.Any())
+                                    {
+                                        var types = Results.GroupBy(g => g.Type);
+                                        <div class="card">
+                                            <h4 class="card-title bg-dark"><i class="fad fa-search"></i> <strong>Search Results</strong><small class="sidetitle">Found @Results.Count items with @types.Count() different data types.</small></h4>
+
+                                            <div class="card-body">
+
+                                                
+                                                <div style=" margin-bottom: 10px;">
+                                                    @foreach (var type in types)
+                                                    {
+                                                        var meta = BaseDB.GetDBTypeFromName(type.Key).Meta();
+                                                        <i class="@meta.Icon"></i> @meta.Name <span class="badge badge-pill badge-danger" style="margin-right:10px;">@type.Count()</span>
+                                                    }
+                                                </div>
+                                                <hr style="margin-top: 15px; margin-bottom: 15px;margin-left: -50px;margin-right: -50px;">
+                                                <div class="media-list">
+                                                    @foreach (var result in Results)
+                                                    {
+                                                        <div class="media align-items-center">
+                                                            <div class="media-body">
+                                                                <h5>@result.Title</h5>
+                                                                <small><i class="@result.Icon"></i> @result.TypeName</small>
+                                                                <p class="gap-items">
+                                                                    @foreach (var x in result.Data)
+                                                                    {
+                                                                        <small><i class="@x.Icon"></i> @x.Name: @x.Value</small>
+                                                                    }
+                                                                    <a class="btn btn-xs btn-w-xs btn-outline btn-success mr-2" style="float:right" href="@result.Url">View</a>
+                                                                </p>
+
+                                                            </div>
+                                                        </div>
+                                                        <hr style="margin-top: 15px; margin-bottom: 15px;margin-left: -50px;margin-right: -50px;">
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+
+
+                                    }
+                                    else
+                                    {
+                                        <div style="text-align:center;font-size:20px;margin-top:30px;">
+                                            No Results..
+                                        </div>
+                                    }
+
+
+
+                                    <div style="display:none">
+                                        <h6>Related searches</h6>
+                                        <div class="row">
+                                            <div class="col-6 col-lg-4 mb-2">
+                                                <a class="text-info" href="#">Enhanced form <strong>components</strong></a>
+                                            </div>
+
+                                            <div class="col-6 col-lg-4 mb-2">
+                                                <a class="text-info" href="#">Dashboard <strong>templates</strong></a>
+                                            </div>
+
+                                            <div class="col-6 col-lg-4 mb-2">
+                                                <a class="text-info" href="#">Web application <strong>template</strong></a>
+                                            </div>
+
+                                            <div class="col-6 col-lg-4 mb-2">
+                                                <a class="text-info" href="#"><strong>Admin</strong> dashboards</a>
+                                            </div>
+
+                                            <div class="col-6 col-lg-4 mb-2">
+                                                <a class="text-info" href="#">Premium <strong>admin template</strong></a>
+                                            </div>
+
+                                            <div class="col-6 col-lg-4 mb-2">
+                                                <a class="text-info" href="#">UI kit collection</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4 ">
+                    <div class="card card-secondary">
+                        <h5 class="card-title bg-dark"><strong>Search Data Types</strong></h5>
+                        @foreach (var type in Types)
+                        {
+                            var meta = type.Meta();
+                            <div class="media-list media-list-divided">
+                                <div class="media media-single">
+                                    <span class="avatar avatar-sm bg-primary"><i class="@meta.Icon"></i></span>
+                                    <div class="media-body">
+                                        <div style=" float: right; ">
+                                            <IconCheckBox UseFieldWrapp="false" IsValid="@(()=> {return  new ValidationResponse(true); })" OnChange="@((val)=> { TypeToggled(type, (bool)val);  })" GetValue="@(()=> { return SearchTypes[type.FullName]; })" />
+                                        </div>
+                                        <p style=" margin-top: 3px; ">@meta.Plural</p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    }
+}
+@code {
+
+    bool Launched = false;
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+        if (!Launched)
+        {
+            Launched = true;
+            StateHasChanged();
+        }
+    }
+
+    public string SearchTerm { get; set; }
+    public Dictionary<string, bool> SearchTypes = new Dictionary<string, bool>();
+    public async Task SearchTermChanged(string term)
+    {
+        SearchTerm = term;
+    }
+    public List<Type> Types { get; set; }
+    protected override Task OnInitializedAsync()
+    {
+        Types = BaseDB.DataTypes.OrderBy(o => o.Name).Where(w => w.Meta().GlobalSearch).Where(w => w.HasListPermissions(Session) || w.HasListMinePermissions(Session)||w.HasListTaggedPermissions(Session)|| w.HasListAssignedToPermissions(Session)).ToList();
+        foreach (var type in Types)
+        {
+            SearchTypes.Add(type.FullName, true);
+        }
+        return base.OnInitializedAsync();
+    }
+
+    public void TypeToggled(Type type, bool val)
+    {
+        SearchTypes[type.FullName] = val;
+    }
+    public bool IsSearching { get; set; }
+    public List<SearchResult> Results = new List<SearchResult>();
+
+    public async Task DoSearch()
+    {
+        IsSearching = true;
+        await UpdateUI(500);
+        Results = CoreLogic.Search(SearchTypes.ToList().Where(w => w.Value == true).Select(s => BaseDB.GetDBTypeFromName(s.Key)).ToList(), SearchTerm, Session);
+        IsSearching = false;
+        UpdateUI();
+    }
+}

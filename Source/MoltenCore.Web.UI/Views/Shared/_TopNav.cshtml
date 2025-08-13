@@ -1,0 +1,179 @@
+﻿@{ 
+    var ui = ViewBag.UIContext as UIContext;
+    var nav = ui.Navigation;
+    var session = ViewBag.Session as SessionService;
+    var user = session.CurrentUser;
+
+        var topbagbgscss = "";
+    var tenant = session.CurrentTenant;
+    if(tenant != null)
+    {
+        if (tenant.AccentColor != null)
+        {
+            topbagbgscss = "background-color" + tenant.AccentColor;
+        }
+    }
+}
+<header class="topbar topbar-inverse" style="@topbagbgscss">
+    <div class="topbar-left">
+        <span class="topbar-btn sidebar-toggler"><i class="fad fa-bars"></i></span>
+
+        @if (Settings.Current().UI.FullscreenToggle)
+        {
+            <a class="topbar-btn d-none d-md-block" href="#" data-provide="fullscreen tooltip" title="" data-original-title="Fullscreen">
+                <i class="fad fa-expand-wide"></i>
+                <i class="fad fa-compress-wide"></i>
+            </a>
+        }
+        @if (Settings.Current().UI.SidebarCollapse)
+        {
+            <span class="sidebar-toggle-fold">
+                <i style="color:white;" class="fad fa-chevron-left"></i>
+            </span>
+        }
+        @if (Settings.Current().Features.History)
+        {
+            @(await Html.RenderComponentAsync<HistoryMenu>(RenderMode.Server))
+        }
+        @if(ui.Session.IsAdmin)
+        {
+            <div class="dropdown dropdown-sm">
+                <span title="Admin" data-placement="left" data-provide="tooltip" data-original-title="Admin" class="topbar-btn" data-toggle="dropdown"><i class="fad fa-sliders-v-square"></i></span>
+                <div class="dropdown-menu dropdown-grid cols-4">
+                    @foreach (var item in nav.AdminMenu.Items.OrderBy(o => o.Title))
+                    {
+                        <a class="dropdown-item" href="@item.Href">
+                            <i style="font-size: 35px; margin-right: 0px;" class="@item.Icon.CssClass"></i>
+                            <span class="title">@item.Title</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+        @if(nav.ReportMenu.Items.Any())
+        {
+   
+
+           <li class="dropdown d-none d-md-block">
+   <span data-placement="left" title="" data-provide="tooltip" data-original-title="Reports" class="topbar-btn " data-toggle="dropdown" aria-expanded="false"><i class="fad fa-file-chart-line"></i></span>
+   <div class="dropdown-menu dropdown-menu-left" x-placement="bottom-start" style="position: absolute; will-change: top, left; top: 65px; left: 0px;">
+      <div class="media-list media-list-divided media-list-hover media-list-xs" style="max-height: 400px; overflow-y: auto;">
+         
+         @foreach (var group in nav.ReportMenu.Items.GroupBy(g => g.Href).OrderBy(o => o.Key))
+                    {
+
+         <h6 style="    background: var(--dark); color: white; padding: 5px" class="dropdown-header">@group.Key</h6>
+         @foreach(var item in group.OrderBy(o => o.Title))
+                            {
+                                
+                            <a onclick="@item.Click" class="media" href="#" style="padding-left: 5px; padding-right: 10px;">
+            <span style="border: 0px solid white;" class="avatar  bg-primary"><i class="@item.Icon.CssClass"></i></span>
+            <div class="media-body">
+               <p><strong>@item.Title</strong></p>               
+               <p style=" font-size: 10px;  line-height: 10px;  color: gray; ">@item.Subtitle</p>
+            </div>
+         </a>
+                            }
+                    }
+         
+
+      </div>
+   </div>
+</li>
+        }
+
+        @foreach (var leftmenu in nav.TopBarLeft)
+        {
+
+        }
+
+        @if (Settings.Current().Features.GlobalSearch)
+        {
+            <a title="Search" data-placement="right" data-provide="tooltip" data-original-title="Search" class="topbar-btn d-none d-md-block" data-toggle="lookup" data-target="#lookup-full" href="#" onclick="">
+                <i class="fad fa-search"></i>
+            </a>
+        }
+    </div>
+
+    <div class="topbar-right">
+        @if (nav.RightSidebar.Any())
+        {
+            <a class="topbar-btn" href="#qv-global" data-toggle="quickview"><i class="ti-align-right"></i></a>
+
+            <div class="topbar-divider"></div>
+        }
+
+    <ul class="topbar-btns">
+        @if (ui.Session.IsAuthenticated)
+        {
+            <li title="User" data-placement="left" data-provide="tooltip" data-original-title="User" class="dropdown">
+                <span class="topbar-btn" data-toggle="dropdown">
+                    <span class="topbar-btn" data-toggle="dropdown" style="pointer-events: none;" aria-expanded="false">
+                        @if (user.Avatar != null)
+                        {
+                            <img style="        background-color: @user.UserColor!important; " class="avatar bg-dark" src="@user.Avatar" alt="...">
+                        }
+                        else
+                        {
+                            <span style="background-color:@user.UserColor!important;border:" class="avatar  bg-dark">@user.Initials</span>
+                        }
+                    </span>
+                </span>
+                <div class="dropdown-menu dropdown-menu-right">
+                    @foreach (var item in nav.UserMenu.Items.Where(w => w.Roles == null || session.IsInRole(w.Roles)))
+                    {
+                        if (item.IsDividier)
+                        {
+                            <div class="dropdown-divider"></div>
+                        }
+                        else if (item.Badge != null)
+                        {
+                            <a class="dropdown-item" href="@item.Href">
+                                <div class="flexbox">
+                                    <i class="@item.Icon.CssClass"></i>
+                                    <span class="flex-grow">@item.Title</span>
+                                    <span class="badge badge-pill badge-@(item.BadgeColor.ToString())">@item.Badge</span>
+                                </div>
+                            </a>
+                        }
+                        else
+                        {
+                            <a class="dropdown-item" href="@item.Href"><i class="@item.Icon.CssClass"></i> @item.Title</a>
+                        }
+                    }
+                    <a class="dropdown-item" onclick="$('#logout-form').submit()" href="#"><i class="fad fa-power-off"></i> Sign Out</a>
+                    <form id="logout-form" method="post" action="/user/logout">
+                    </form>
+                </div>
+            </li>
+            <!-- Notifications -->
+            @if (Settings.Current().Features.Notifications)
+            {
+                @(await Html.RenderComponentAsync<NotificationsMenu>(RenderMode.Server))
+            }
+            <!-- END Notifications -->
+            <!-- Messages -->
+            @if (Settings.Current().Features.Messaging)
+            {
+                @(await Html.RenderComponentAsync<MessagesMenu>(RenderMode.Server))
+            }
+            @(await Html.RenderComponentAsync<ReminderMenu>(RenderMode.Server))
+            @(await Html.RenderComponentAsync<UserSwitchMenu>(RenderMode.Server))
+            <!-- END Messages -->
+        }
+
+        @foreach (var rightMenu in nav.TopBarRight)
+        {
+
+        }
+    </ul>
+        @* @if (Settings.Current().Features.Tasks) *@
+        @* { *@
+        @*     <a class="topbar-btn" href="/core/view/user/tasks"><i class="fad fa-tasks"></i></a> *@
+        @* } *@
+        @if (Settings.Current().Features.Calendar)
+        {
+            <a class="topbar-btn" href="/core/view/user/calendar"><i class="fad fa-calendar"></i></a>
+        }
+    </div>
+</header>

@@ -1,0 +1,157 @@
+﻿@using MoltenCore.Web.UI.Components.Navigation
+@inherits BaseModalComponent
+@{
+    var x = "";
+}
+<div class="@ReportFullClass()">
+
+@if(Report != null)
+{
+    @if(Model.Context.Controls.Any())
+    {
+        <div class="row">
+            @foreach(var control in Model.Context.Controls.Where(w => w.ShouldShow(Model.Context)))
+            {
+                if(control.Type == ReportContext.Control.Types.Date)
+                {
+                    <DatePicker Help="@control.Help" Icon="@control.Icon" ColumnSpan="3" Title="@control.Name" OnChange="@((x) =>{control.Value = x; })" GetValue="@(()=>{return control.Value;})" IsValid="@(()=>{return new  ValidationResponse(true);})" />
+                }
+                if(control.Type == ReportContext.Control.Types.PickList)
+                {
+                    <Dropdown Help="@control.Help" Icon="@control.Icon" ColumnSpan="3" Title="@control.Name" Items="@(control.Items)" OnChange="@((x) =>{control.Value = x; })" GetValue="@(()=>{return control.Value;})" IsValid="@(()=>{return new  ValidationResponse(true);})" />
+                }
+                if(control.Type == ReportContext.Control.Types.Text)
+                {
+                    <TextField Help="@control.Help" Icon="@control.Icon" ColumnSpan="3" Title="@control.Name" OnChange="@((x) =>{control.Value = x; })" GetValue="@(()=>{return control.Value;})" IsValid="@(()=>{return new  ValidationResponse(true);})" />
+                }
+                 if(control.Type == ReportContext.Control.Types.Number)
+                {
+                    <NumberField Help="@control.Help" Icon="@control.Icon" ColumnSpan="3" NumberType="@(typeof(int))" Title="@control.Name" OnChange="@((x) =>{control.Value = x; })" GetValue="@(()=>{return control.Value;})" IsValid="@(()=>{return new  ValidationResponse(true);})" />
+                }
+            }
+            <div class="col-md-3">
+                <a href="#" style="    margin-top: 31px;" class="btn btn-success" @onclick="@(()=>{RebuildReport();})">Update <i class="fad fa-arrow-right"></i></a>
+                <a href="#" style="    margin-top: 31px;" class="btn btn-dark" @onclick="@(()=>{ToggleFullScreen();})"><i class="fad fa-expand-wide"></i></a>
+            </div>
+        </div>
+
+    }
+    <div class="header-action pl-0 pb-2">
+        <nav class="nav">
+            @foreach(var item in Report.Pages)
+            {
+                <a class="nav-link @ActiveTabCss(item)" @onclick="@(()=>{ SelectPage(item); })" href="#">@item.Name @if (item.Badge != null) { <span class="ml-2 badge badge-@item.BadgeColor.ToString().ToLower()">@item.Badge</span> }</a>
+            }            
+        </nav>
+    </div>
+}
+@if(Page != null)
+{
+   <div class="report-full-div" style="max-height:65vh;overflow-y:auto">
+        <table class="table table-bordered">
+              <tbody>
+                    @foreach(var row in Page.Rows)
+                    {
+                        <tr>
+                            @foreach(var cell in row.Columns)
+                            {
+                                var style = "";
+                                var originalText = cell.Text;
+                                if (cell.Color != null) { style += "background-color:" + cell.Color + ";"; }
+                                if (cell.TextColor != null) { style += "color:" + cell.TextColor + ";"; }
+                                if (cell.Bold) { style += "font-weight:bold;"; }
+                                if (cell.Italic) { style += "font-style: italic;"; }
+                                if (cell.Type == Report.CellType.Currency) { originalText = CurrencyText(cell);style += "text-align:right;"; }
+                                var text = originalText;
+                                if (cell.Hyperlink != null) { text = "<a href=\"" + cell.Hyperlink + "\">" + cell.Text + "</a>"; }
+                                <td style="@style">@((MarkupString)text)</td>
+                            }
+                        </tr>
+                    }   
+              </tbody>
+        </table>
+   </div>
+        
+        
+}
+   </div>
+    
+@code {
+    [Parameter]
+    public ReportModalStackItem Model { get; set; }
+    public Report Report { get; set; }
+
+    public Report.Page Page { get; set; }
+
+    public string ActiveTabCss(Report.Page page)
+    {
+        if (page == Page) { return " active"; }
+        return "";
+    }
+
+    public async Task SelectPage(Report.Page page)
+    {
+        Page = page;   
+        StateHasChanged();
+    }
+
+    public string CurrencyText(Report.Page.Row.Column cell)
+    {
+        decimal x = 0;
+        decimal.TryParse(cell.Text, out x);
+        return Settings.Current().Platform.Currency + x.ToString("N");
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+    }
+
+    public async Task RebuildReport()
+    {
+        await Model.UI.ShowLoading();
+        await Model.Reload();
+        Report = null;
+        await UpdateUI();
+        await Model.UI.HideLoading();
+    }
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if(Report == null && Model != null)
+        {
+            Report = Model.ReportData;
+            Page = Report.Pages.FirstOrDefault();
+            StateHasChanged();
+        }
+    }
+
+    bool FullScreen = false;
+    private string ReportFullClass()
+    {
+        if (FullScreen)
+        {
+            //return "report-full";
+        }
+        return "";
+    }
+
+    [CascadingParameter]
+    public ModalView ModalView { get; set; }
+
+    private void ToggleFullScreen()
+    {
+        FullScreen = !FullScreen;
+        if (FullScreen)
+        {
+            ModalView.BodyClassOverride = "report-full";
+        }
+        else
+        {
+            ModalView.BodyClassOverride = null;
+        }
+        ModalView.UpdateUI();
+    }
+
+}

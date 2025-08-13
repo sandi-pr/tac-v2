@@ -1,0 +1,521 @@
+﻿@inherits BaseComponent
+
+<UIUtilityComponent Parent="this" @ref="@Utility" />
+<CascadingValue Value="@Utility">
+
+    <aside class="aside aside-expand-md">
+
+        <div class="aside-body ps-container ps-theme-default" data-ps-id="6c59425d-f9fc-ef5e-1f0b-82973484a7b3">
+
+
+            <div class="aside-block" style="margin-top:-20px;">
+                <div class="flexbox align-items-center mb-1 section-heading-tasks">
+                    <h6 class="aside-title fs-13"><i class="fad fa-filter"></i> Quick filters</h6>
+                </div>
+                <ul class="nav flex-column">
+                    @{
+                        var today = TasksLogic.TodayTasks(Session).Where(w => !w.Complete).Count();
+                        var overdue = TasksLogic.OverdueTasks(Session).Where(w => !w.Complete).Count();
+                        var high = TasksLogic.PriorityTasks(Session, TaskListItem.TaskPriorities.High).Where(w => !w.Complete).Count();
+                        var medium = TasksLogic.PriorityTasks(Session, TaskListItem.TaskPriorities.Medium).Where(w => !w.Complete).Count();
+                        var low = TasksLogic.PriorityTasks(Session, TaskListItem.TaskPriorities.Low).Where(w => !w.Complete).Count();
+                        var outstanding = TasksLogic.OutstandingTasks(Session).Count();
+                        var assigned = TasksLogic.AssignedTasksCount(Session); }
+                    <li class="nav-item @DynListCss(Mode.Today)">
+                        <a @onclick="@(() => { SetMode(Mode.Today); })" class="nav-link" href="#">
+                            <span class="fad fa-calendar-day"></span>
+                            <span>My Day</span>
+                        </a>
+                        @if (today > 0)
+                        {
+                            <span class="badge badge-pill badge-info">@today</span>}
+                    </li>
+
+                    <li class="nav-item @DynListCss(Mode.Assigned)">
+                        <a @onclick="@(() => { SetMode(Mode.Assigned); })" class="nav-link" href="#">
+                            <span class="fad fa-user"></span>
+                            <span>Assigned</span>
+                        </a>
+                        @if (assigned > 0)
+                        {
+                            <span class="badge badge-pill badge-info">@assigned</span>}
+                    </li>
+
+                    <li class="nav-item @DynListCss(Mode.Overdue)">
+                        <a @onclick="@(() => { SetMode(Mode.Overdue); })" class="nav-link" href="#">
+                            <span class="fad fa-clock"></span>
+                            <span>Overdue</span>
+                        </a>
+                        @if (overdue > 0)
+                        {
+                            <span class="badge badge-pill badge-danger">@overdue</span>}
+                    </li>
+
+                    <li class="nav-item @DynListCss(Mode.HighPriotiy)">
+                        <a @onclick="@(() => { SetMode(Mode.HighPriotiy); })" class="nav-link" href="#">
+                            <span class="fad fa-star-exclamation"></span>
+                            <span>High Priority</span>
+                        </a>
+                        @if (high > 0)
+                        {
+                            <span class="badge badge-pill badge-warning">@high</span>
+                        }
+                    </li>
+                      <li class="nav-item @DynListCss(Mode.MediumPriority)">
+                        <a @onclick="@(() => { SetMode(Mode.MediumPriority); })" class="nav-link" href="#">
+                            <span class="fad fa-star"></span>
+                            <span>Medium Priority</span>
+                        </a>
+                        @if (medium > 0)
+                        {
+                            <span class="badge badge-pill badge-warning">@medium</span>
+                        }
+                    </li>
+                      <li class="nav-item @DynListCss(Mode.LowPriority)">
+                        <a @onclick="@(() => { SetMode(Mode.LowPriority); })" class="nav-link" href="#">
+                            <span class="fad fa-circle"></span>
+                            <span>Low Priority</span>
+                        </a>
+                        @if (low > 0)
+                        {
+                            <span class="badge badge-pill badge-warning">@low</span>
+                        }
+                    </li>
+
+                    <li class="nav-item @DynListCss(Mode.Outstanding)">
+                        <a @onclick="@(() => { SetMode(Mode.Outstanding); })" class="nav-link" href="#">
+                            <span class="fad fa-square-full"></span>
+                            <span>Outstanding</span>
+                        </a>
+                        @if (outstanding > 0)
+                        {
+                            <span class="badge badge-pill badge-dark">@outstanding</span>}
+                    </li>
+
+                    <li class="nav-item @DynListCss(Mode.Deleted)">
+                        <a @onclick="@(() => { SetMode(Mode.Deleted); })" class="nav-link" href="#">
+                            <span class="fad fa-trash"></span>
+                            <span>Deleted</span>
+                        </a>
+                    </li>
+                </ul>
+
+
+            </div>
+
+
+            <div class="aside-block" style="margin-top: 15px;">
+                <div class="flexbox align-items-center mb-1 section-heading-tasks">
+                    <h6 class="aside-title fs-13"><i class="fad fa-user"></i> My Lists</h6>
+                    <a @onclick="@(()=> { AddList(); })" class="float-right text-lighter hover-success" href="#" data-provide="tooltip" data-title="New List" data-toggle="modal" data-target="#modal-add-label" data-original-title="" title=""><i class="ti-plus"></i></a>
+                </div>
+
+                <ul class="nav flex-column">
+                    @foreach (var list in MyLists)
+                    {
+                        <li class="nav-item @TaskListCss(list)">
+                            <a @onclick="@(() => { SetList(list, null); })" class="nav-link" href="#">
+                                <span class="badge badge-ring badge-warning @FillCss(list)" style="background-color:@list.Color"></span>
+                                <span>@list.Name</span>
+                            </a>
+                            <a @onclick="@(()=>{ EditListDetails(list); })" class="nav-action hover-info" href="#" data-provide="tooltip" data-title="Edit" data-original-title="" title=""><span class="ti-pencil"></span></a>
+                            <a @onclick="@(()=>{ DeleteList(list); })" class="nav-action hover-danger delete-label" href="#" data-provide="tooltip" data-title="Remove" data-original-title="" title=""><span class="ti-close"></span></a>
+                            @{ var count = 0;
+                                if (CurrentList?.Id == list.Id)
+                                {
+                                    count = TaskItems.Where(w => !w.Complete).Count();
+                                }
+                                else
+                                {
+                                    count = TasksLogic.OutstandingTasks(Session,list);
+                                } }
+                            @if (count > 0)
+                            {
+                                <span class="badge badge-pill badge-info">@count</span>}
+                        </li>
+                    }
+                </ul>
+
+
+            </div>
+            @if(SharedLists.Any())
+            {
+                <div class="aside-block" style="margin-top: 15px;">
+                    <div class="flexbox align-items-center mb-1 section-heading-tasks">
+                        <h6 class="aside-title fs-13"><i class="fad fa-share-alt-square"></i> Shared Lists</h6>
+                    </div>
+
+                    <ul class="nav flex-column">
+
+                        @foreach (var list in SharedLists)
+                        {
+                            <li class="nav-item">
+                                <a @onclick="@(() => { SetList(list, null); })" class="nav-link" href="#">
+                                    <span class="badge badge-ring badge-warning @FillCss(list)" style="background-color:@list.Color"></span>
+                                    <span>@list.Name</span>
+                                </a>
+                                <a class="nav-action hover-info" href="#" data-provide="tooltip" data-title="Edit" data-original-title="" title=""><span class="ti-pencil"></span></a>
+                                <a class="nav-action hover-danger delete-label" href="#" data-provide="tooltip" data-title="Remove" data-original-title="" title=""><span class="ti-close"></span></a>
+                                @{ var count = TasksLogic.OutstandingTasks(Session,list); }
+                                @if (count > 0)
+                                {
+                                    <span class="badge badge-pill badge-info">@count</span>}
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }                
+
+
+
+              <div class="aside-block" style="margin-top: 15px;">
+                <div class="flexbox align-items-center mb-1 section-heading-tasks">
+                    <h6 class="aside-title fs-13"><i class="fad fa-network-wired"></i> Process</h6>
+                </div>
+
+                <ul class="nav flex-column">
+
+                    @foreach (var list in ProcessLists)
+                    {
+                        <li class="nav-item">
+                            <a @onclick="@(() => { SetList(null, list); })" class="nav-link" href="#">
+                                 <span class="@list.Icon"></span>
+                                <span>@list.Name</span>
+                            </a>
+                            @{ var count = TasksLogic.OutstandingTasks(Session,list.Type); }
+                            @if (count > 0)
+                            {
+                                <span class="badge badge-pill badge-info">@count</span>}
+                        </li>
+                    }
+                </ul>
+            </div>
+            <div class="ps-scrollbar-x-rail" style="left: 0px; bottom: 0px;"><div class="ps-scrollbar-x" tabindex="0" style="left: 0px; width: 0px;"></div></div><div class="ps-scrollbar-y-rail" style="top: 0px; right: 2px;"><div class="ps-scrollbar-y" tabindex="0" style="top: 0px; height: 0px;"></div></div>
+        </div>
+
+        <button class="aside-toggler"></button>
+    </aside>
+
+    <header class="header bg-ui-general">
+        <div class="header-info">
+            <h1 class="header-title">
+                <strong>@CurrentTitle()</strong>
+            </h1>
+        </div>
+    </header>
+    <style>
+        .section-heading-tasks{
+            margin-right: -20px;
+            margin-left: -20px;
+            padding-left: 14px;
+            padding-top: 10px;
+            padding-right: 20px;
+            background: #465161 !important;
+            margin-bottom: 15px!important;
+        }
+          .section-heading-tasks h6{
+              color:white;
+          }
+         .section-heading-tasks h6 i {
+            margin-right:5px;
+         }
+         .section-heading-tasks a{
+             padding-bottom:5px;
+         }
+
+    </style>
+
+    <div class="main-content" style="padding-top: 10px;">
+        <TasksListComponent TaskItems="@TaskItems" CurrentList="@CurrentList" Parent="@this" />
+    </div>
+</CascadingValue>
+
+@code {
+    public TaskLogic TasksLogic { get; set; }
+    public TaskListLogic TaskListLogic { get; set; }
+    public TaskList CurrentList { get; set; }
+    public ProcessTaskList CurrentProcessList { get; set;}
+    public Mode CurrentMode { get; set; }
+    public bool ChangedInProgress { get; set; }
+    public List<TaskListItem> TaskItems { get; set; } = new List<TaskListItem>();
+    List<TaskList> MyLists { get; set; } = new List<TaskList>();
+    List<TaskList> SharedLists { get; set; } = new List<TaskList>();
+    List<ProcessTaskList> ProcessLists { get; set; } = new List<ProcessTaskList>();
+    public enum Mode
+    {
+        Today,
+        Assigned,
+        Overdue,
+        HighPriotiy,
+        MediumPriority,
+        LowPriority,
+        Outstanding,
+        Deleted,
+        List
+    }
+
+    public string CurrentTitle()
+    {
+        switch (CurrentMode)
+        {
+            case (Mode.Today):
+                return "My Day Tasks";
+
+            case (Mode.Overdue):
+                return "Overdue Tasks";
+
+            case (Mode.HighPriotiy):
+                return "High Priotiy Tasks";
+
+            case (Mode.MediumPriority):
+                return "Medium Priority Tasks";
+
+            case (Mode.LowPriority):
+                return "Low Priority Tasks";
+
+            case (Mode.Outstanding):
+                return "Outstanding Tasks";
+
+            case (Mode.Deleted):
+                return "Deleted Tasks";
+
+            case (Mode.Assigned):
+                return "Assigned Tasks";
+        }
+
+        return CurrentList?.Name ?? (CurrentProcessList?.Name ?? "??") + " Tasks";
+    }
+
+    public async Task EditListDetails(TaskList list)
+    {
+        await Utility.EditEntity(list);
+        Update(true);
+    }
+
+    public async Task DeleteList(TaskList list)
+    {
+        if (MyLists.Contains(list))
+        {
+            var confirm = await Utility.DeleteEntity(list);
+            if (confirm)
+            {
+                MyLists.Remove(list);
+                await UpdateUI();
+                if (CurrentList == list && CurrentMode == Mode.List)
+                {
+                    SetMode(Mode.Today);
+                }
+            }
+        }
+    }
+
+    public async Task Delete(TaskListItem item)
+    {
+        if (CurrentList.Tasks.Contains(item))
+        {
+            var confirm = await Utility.DeleteEntity(item);
+            if (confirm)
+            {
+                TaskItems.Remove(item);
+                await UpdateUI();
+                Session.SaveChanges();
+                Update();
+            }
+        }
+    }
+
+    public async Task MoveUp(TaskListItem item)
+    {
+        await TasksLogic.MoveUp(Session,item, false);
+        await UpdateUI();
+        await Session.SaveChangesAsync();
+    }
+    public async Task MoveDown(TaskListItem item)
+    {
+        await TasksLogic.MoveDown(Session,item, false);
+        await UpdateUI();
+        await Session.SaveChangesAsync();
+    }
+
+    public async Task MoveTop(TaskListItem item)
+    {
+        await TasksLogic.MoveTop(Session,item, false);
+        await UpdateUI();
+        await Session.SaveChangesAsync();
+    }
+    public async Task MoveBottom(TaskListItem item)
+    {
+        await TasksLogic.MoveBottom(Session,item, false);
+        await UpdateUI();
+        await Session.SaveChangesAsync();
+    }
+
+
+
+    public async Task AddToday(TaskListItem item)
+    {
+        await TasksLogic.AddToday(Session, item);
+        await UpdateUI();
+    }
+
+    public async Task RemoveToday(TaskListItem item)
+    {
+        await TasksLogic.RemoveToday(Session,item);
+        await UpdateUI();
+    }
+
+    public async Task Assign(TaskListItem item)
+    {
+        //await TasksLogic.Assign(item, user);
+    }
+
+    public async Task Edit(TaskListItem item)
+    {
+        await Utility.EntityDetails(item);
+        Update(true);
+    }
+
+    public async Task Move(TaskListItem item)
+    {
+        // await TasksLogic.Move(item, list);
+    }
+
+    public async Task DeleteAll()
+    {
+        await UpdateUI();
+        await TaskListLogic.DeleteAll(Session, CurrentList, false);
+        await UpdateUI();
+        await Session.SaveChangesAsync();
+    }
+
+    public async Task CompleteAll()
+    {
+        await UpdateUI();
+        await TaskListLogic.CompleteAll(Session, CurrentList, false);
+        await UpdateUI();
+        await Session.SaveChangesAsync();
+    }
+
+    public async Task IncompleteAll()
+    {
+        await UpdateUI();
+        await TaskListLogic.IncompleteAll(Session, CurrentList, false);
+        await UpdateUI();
+        await Session.SaveChangesAsync();
+    }
+
+
+
+    public string FillCss(TaskList list)
+    {
+        if (CurrentMode != Mode.List) { return ""; }
+        if (list == CurrentList)
+        {
+            return "fill";
+        }
+        return "";
+    }
+
+    public string DynListCss(Mode mode)
+    {
+        if (CurrentMode == Mode.List) { return ""; }
+        if (CurrentMode == mode)
+        {
+            return "active";
+        }
+        return "";
+    }
+
+    public string TaskListCss(TaskList list)
+    {
+        if (list == CurrentList)
+        {
+            return "active";
+        }
+        return "";
+    }
+
+    public void Update(bool force = false)
+    {
+        if (force)
+        {
+            MyLists = TaskListLogic.MyLists(Session).ToList();
+            SharedLists = TasksLogic.SharedLists(Session).ToList();
+            ProcessLists = TasksLogic.GetProccessLists().ToList();
+            if (CurrentMode == Mode.List)
+            {
+                TaskItems = TasksLogic.ListTasks(Session,CurrentList).ToList();
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    public async Task SetMode(Mode mode)
+    {
+        await ShowLoading();
+        CurrentMode = mode;
+        switch (CurrentMode)
+        {
+            case (Mode.Today):
+                TaskItems = TasksLogic.TodayTasks(Session).ToList();
+                break;
+
+            case (Mode.Overdue):
+                TaskItems = TasksLogic.OverdueTasks(Session).ToList();
+                break;
+
+            case (Mode.HighPriotiy):
+                TaskItems = TasksLogic.PriorityTasks(Session, TaskListItem.TaskPriorities.High).ToList();
+                break;
+
+            case (Mode.MediumPriority):
+                TaskItems = TasksLogic.PriorityTasks(Session, TaskListItem.TaskPriorities.Medium).ToList();
+                break;
+
+            case (Mode.LowPriority):
+                TaskItems = TasksLogic.PriorityTasks(Session, TaskListItem.TaskPriorities.Low).ToList();
+                break;
+
+            case (Mode.Outstanding):
+                TaskItems = TasksLogic.OutstandingTasks(Session).ToList();
+                break;
+
+            case (Mode.Deleted):
+                TaskItems = TasksLogic.DeletedTasks(Session).ToList();
+                break;
+           case (Mode.Assigned):
+                TaskItems = TasksLogic.GetAssigned(Session).ToList();
+                break;
+        }
+        StateHasChanged();
+        await HideLoading();
+    }
+
+    public async Task SetList(TaskList list, ProcessTaskList process)
+    {
+        await ShowLoading();
+        CurrentList = list;
+        CurrentProcessList = process;
+        if (CurrentList != null) { TaskItems = TasksLogic.ListTasks(Session, list).ToList();}
+        if (CurrentProcessList != null) {TaskItems = TasksLogic.GetProcessTasks(Session, process.Type).ToList(); }
+        
+        CurrentMode = Mode.List;
+        StateHasChanged();
+        await HideLoading();
+    }
+
+    protected override void OnInitialized()
+    {
+        TasksLogic = new TaskListItem().GetEntityLogic<TaskLogic>();
+        TaskListLogic = new TaskList().GetEntityLogic<TaskListLogic>();
+        base.OnInitialized();
+        Update(true);
+    }
+
+    public async Task AddList()
+    {
+        await Utility.CreateEntity<TaskList>(false, false);
+        Update(true);
+    }
+}

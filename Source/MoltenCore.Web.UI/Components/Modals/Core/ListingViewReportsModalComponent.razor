@@ -1,0 +1,26 @@
+﻿@inherits BaseModalComponent
+
+<div class="media-list media-list-divided media-list-hover" style="margin:-15px!important;border-bottom: 1px solid #f3f3f3;">
+     @foreach(var report in Model.Listing.Context.QuickFilters)
+    {
+                <div class="media media-single" @onclick="@(()=>{ SelectQuickFilter(report); })" style="cursor:pointer">
+                  <div class="avatar avatar-lg bg-@report.Color.ToString().ToLower()">
+                        <i class="@report.Icon.CssClass"></i>
+                        </div>
+                  <span class="title">@report.Name</span>
+                  <span class="badge badge-danger">@report.Report(Model.Listing.Session).Count()</span>
+                </div>
+    }
+</div>
+
+
+@code {
+    [Parameter]
+    public ListingViewModalStackItem Model { get; set; }
+
+    public async Task SelectQuickFilter(MoltenCore.Logic.ListingReport filter)
+    {
+        Model.Modal.Finished = true;
+        Model.Listing.Context.SystemDefinedQuickFilter = filter;
+    }
+}

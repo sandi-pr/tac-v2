@@ -1,0 +1,65 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<tabs:TabTextItem
+    x:Class="MoltenCore.Mobile.UI.Controls.CustomTab"
+    xmlns="http://xamarin.com/schemas/2014/forms"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:tabs="http://sharpnado.com"
+    x:Name="RootLayout">
+
+    <ContentView.Resources>
+        <ResourceDictionary>
+            <Color x:Key="HeaderTextColor">#acacac</Color>
+
+            <Style x:Key="TabTextHeader" TargetType="Label">
+                <Setter Property="TextColor" Value="{StaticResource HeaderTextColor}" />
+                <Setter Property="LineBreakMode" Value="WordWrap" />
+                <Setter Property="HorizontalTextAlignment" Value="Center" />
+                <Setter Property="VerticalTextAlignment" Value="Center" />
+            </Style>
+        </ResourceDictionary>
+    </ContentView.Resources>
+
+    <ContentView.Content>
+        <Grid x:Name="Grid" BackgroundColor="Transparent">
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <BoxView
+                x:Name="Underline"
+                Margin="0,0"
+                BackgroundColor="Transparent"
+                HeightRequest="0"
+                HorizontalOptions="Center"
+                VerticalOptions="End">
+                <BoxView.Triggers>
+                    <DataTrigger
+                        Binding="{Binding Source={x:Reference RootLayout}, Path=IsSelected}"
+                        TargetType="BoxView"
+                        Value="true">
+                        <Setter Property="HeightRequest" Value="{Binding Source={x:Reference RootLayout}, Path=UnderlineHeight}" />
+                    </DataTrigger>
+                </BoxView.Triggers>
+            </BoxView>
+            <StackLayout Margin="5,0,5,0"  x:Name="Cont" Orientation="Horizontal" HorizontalOptions="Center">
+                <Label
+                x:Name="IconLabel"
+                FontFamily="{StaticResource FontAwesome}"
+                FontSize="14"
+                    WidthRequest="25"
+                    Margin="0,0,3,0"
+                    TextColor="White"
+                    VerticalOptions="Center"
+                    Style="{StaticResource TabTextHeader}"
+                Text="{Binding Source={x:Reference RootLayout}, Path=Icon}" />
+                <Label
+                x:Name="InnerLabel"
+                FontFamily="{Binding Source={x:Reference RootLayout}, Path=FontFamily}"
+                FontSize="{Binding Source={x:Reference RootLayout}, Path=LabelSize}"                
+                Style="{StaticResource TabTextHeader}"
+                Text="{Binding Source={x:Reference RootLayout}, Path=Label}" />                
+            </StackLayout>
+        </Grid>
+    </ContentView.Content>
+</tabs:TabTextItem>

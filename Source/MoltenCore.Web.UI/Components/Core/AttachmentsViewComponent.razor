@@ -1,0 +1,330 @@
+﻿@inherits BaseComponent
+<div class="row">
+    <div class="col-md-12">
+        <header class="flexbox align-items-center media-list-header bg-transparent b-0 pb-16">
+            <div class="flexbox align-items-center">
+                <div class="btn-toolbar">
+                    <div class="btn-group btn-group-sm d-none d-sm-flex">
+                        <button @onclick="@(() => { Add(); })" class="btn btn-xs btn-success"><i class="fad fa-plus-circle"></i></button>
+
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="lookup lookup-circle lookup-right">
+                    <input type="text" @onkeyup="@((x)=> { if (x.Key == "Return") { Search(); } })" @bind-value="@Query" data-provide="media-search">
+                </div>
+            </div>
+        </header>
+
+    </div>
+</div>
+
+@if (!Loading)
+{
+    @if (CurrentQuery.Any())
+    {
+        <div class="card">
+            <table class="table table-hover"> 
+                <thead class="thead-dark">
+                    <tr>
+                        <th style="width:100%;" @onclick="@(()=>{ Sort("Name");  })">
+                            <i class="fad fa-tag" style="margin-right:6px;"></i> Name <i class="fad @SortIcon("Name")" style="margin-left:3px;color:lightgray"></i>
+                        </th>
+                        <th @onclick="@(()=>{ Sort("Type");  })">
+                            <i class="fad fa-dot-circle" style="margin-right:6px;"></i> Type <i class="fad @SortIcon("Type")" style="margin-left:3px;color:lightgray"></i>
+                        </th>
+                        <th @onclick="@(()=>{ Sort("Size");  })">
+                            <i class="fad fa-ruler-vertical" style="margin-right:6px;"></i>  Size <i class="fad @SortIcon("Size")" style="margin-left:3px;color:lightgray"></i>
+                        </th>
+                        <th @onclick="@(()=>{ Sort("Version");  })">
+                            <i class="fad fa-hashtag" style="margin-right:6px;"></i>  Version <i class="fad @SortIcon("Version")" style="margin-left:3px;color:lightgray"></i>
+                        </th>
+                        <th style="text-align:center" @onclick="@(()=>{ Sort("Updated");  })">
+                            <i class="fad fa-calendar" style="margin-right:6px;"></i>  Updated <i class="fad @SortIcon("Updated")" style="margin-left:3px;color:lightgray"></i>
+                        </th>
+                        <th @onclick="@(()=>{ Sort("Creator");  })">
+                            <i class="fad fa-user" style="margin-right:6px;"></i>   Creator <i class="fad @SortIcon("Creator")" style="margin-left:3px;color:lightgray"></i>
+                        </th>
+                        <th>
+
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in CurrentQuery.ToList().Where(w =>  w.File != null && w.File.HasFile))
+                    {
+                        <tr>
+                            <td><i class="@item.File.Icon()" style="margin-right:10px;"></i> @item.Name</td>
+                            <td style="white-space: nowrap;text-align:center">@item.File.Extension.ToUpper()</td>
+                            <td style="white-space: nowrap;text-align:center">@(item.File.FileSizeString())</td>
+                            <td style="white-space: nowrap;text-align:center;">@item.File.Version</td>
+                            <td style="white-space: nowrap;;">@item.File.Uploaded.ToString("dd/MM/yyyy @ HH:mm")</td>
+                            <td style="        white-space: nowrap;  text-align: center; "><Avatar ExtraCssClass="avatar-sm" User="@item.Creator.ToModel()" /></td>
+
+                            <td style="white-space: nowrap;" class="table-actions">
+                                <div class="dropdown">
+                                    <a class="text-lighter" href="#" data-toggle="dropdown" aria-expanded="false"><i class="ti-more-alt rotate-90"></i></a>
+                                    <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: 13px;">
+                                        @if (CanPreview(item))
+                                        {
+                                            <a class="dropdown-item" @onclick="@(()=>{ Preview(item); })" href="#"><i class="fad fa-eye"></i> Preview</a>
+                                        }
+                                        @if (CanConvert(item))
+                                        {
+                                            <a class="dropdown-item" @onclick="@(()=>{ Convert(item); })" href="#"><i class="fad fa-random"></i> Convert</a>
+                                        }
+                                        <a class="dropdown-item" @onclick="@(()=>{ Download(item); })" href="#"><i class="fad fa-download"></i> Download</a>
+                                        <a class="dropdown-item" @onclick="@(()=>{ Edit(item); })" href="#"><i class="fad fa-pencil"></i> Edit</a>
+                                        <a class="dropdown-item" @onclick="@(()=>{ Delete(item); })" href="#"><i class="fad fa-trash"></i> Delete</a>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p style="text-align: center; padding: 50px; font-size: 18px;">No files have been uploaded.</p>
+    }
+
+}
+else
+{
+    <LoadingViewComponent Text="Updating files list..." />
+}
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [Parameter]
+    public string Type { get; set; }
+
+    bool Loading = false;
+
+    public BaseEntity Parent { get; set; }
+    public List<Attachment> Attachments { get; set; } = new List<Attachment>();
+
+    public bool Descending { get; set; }
+    public string SortField { get; set; } = "Name";
+    public string Query { get; set; }
+
+    public List<Attachment> CurrentQuery
+    {
+        get
+        {
+            var ret = Attachments;
+            if (SortField == "Name") { if (Descending) { ret = ret.OrderByDescending(s => s.Name).ToList(); } else { ret = ret.OrderBy(s => s.Name).ToList(); } }
+            if (SortField == "Type") { if (Descending) { ret = ret.OrderByDescending(s => s.File.Extension).ToList(); } else { ret = ret.OrderBy(s => s.File.Extension).ToList(); } }
+            if (SortField == "Size") { if (Descending) { ret = ret.OrderByDescending(s => s.File.Size).ToList(); } else { ret = ret.OrderBy(s => s.File.Size).ToList(); } }
+            if (SortField == "Version") { if (Descending) { ret = ret.OrderByDescending(s => s.File.Version).ToList(); } else { ret = ret.OrderBy(s => s.File.Version).ToList(); } }
+            if (SortField == "Updated") { if (Descending) { ret = ret.OrderByDescending(s => s.LastUpdated).ToList(); } else { ret = ret.OrderBy(s => s.LastUpdated).ToList(); } }
+            if (SortField == "Creator") { if (Descending) { ret = ret.OrderByDescending(s => s.Creator).ToList(); } else { ret = ret.OrderBy(s => s.Creator).ToList(); } }
+
+            if (!String.IsNullOrEmpty(Query))
+            {
+                ret = ret.Where(w => w.Name.ToLower().Contains(Query.ToLower()) || w.File.Extension.ToLower().Contains(Query.ToLower()) || w.File.FileSizeString().ToLower().Contains(Query.ToLower()) || w.File.Version.ToString().ToLower().Contains(Query.ToLower()) || (w.LastUpdated?.ToString("dd/MM/yyyy @ HH:mm").ToLower().Contains(Query.ToLower()) ?? false) || w.Creator.DisplayName.ToLower().Contains(Query.ToLower())).ToList();
+            }
+            return ret;
+        }
+    }
+
+    public string SortIcon(string name)
+    {
+        if (name != SortField)
+        {
+            return "fa-sort";
+        }
+        else
+        {
+            if (Descending)
+            {
+                return "fa-sort-down";
+            }
+            else
+            {
+                return "fa-sort-up";
+            }
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Parent = Session.GetModel(Type, Id, false);
+        Attachments = Parent.Logic(Session).Attachments().ToList();
+    }
+
+    public async Task Delete(Attachment item)
+    {
+        item.File.ClearFile();
+        await Utility.DeleteEntity(item);
+        Attachments = Parent.Logic(Session).Attachments().ToList();
+        Loading = true;
+        await UpdateUI();
+        Loading = false;
+        await UpdateUI();
+         Parent.Logic(Session).AttachmentDeleted();
+    }
+
+    public async Task Search()
+    {
+        await UpdateUI();
+    }
+
+    public async Task Sort(string field)
+    {
+        if (SortField == field) { Descending = !Descending; } else { Descending = false; }
+        SortField = field;
+        await UpdateUI();
+    }
+
+    public bool CanConvert(Attachment item)
+    {
+        if (item.File.Extension.ToLower() == "pdf") { return true; }
+        if (item.File.Extension.ToLower() == "png") { return true; }
+        if (item.File.Extension.ToLower() == "jpg") { return true; }
+        if (item.File.Extension.ToLower() == "jpeg") { return true; }
+        if (item.File.Extension.ToLower() == "xls") { return true; }
+        if (item.File.Extension.ToLower() == "xlsx") { return true; }
+        return false;
+    }
+
+    public async Task Convert(Attachment item)
+    {
+        if (item.File.Extension.ToLower() == "pdf") { await ConvertPDF(item); }
+        if (item.File.Extension.ToLower() == "png") { await ConvertPNG(item); }
+        if (item.File.Extension.ToLower() == "jpg") { await ConvertJPG(item); }
+        if (item.File.Extension.ToLower() == "jpeg") { await ConvertJPG(item); }
+        if (item.File.Extension.ToLower() == "xls") { await ConvertExcel(item); }
+        if (item.File.Extension.ToLower() == "xlsx") { await ConvertExcel(item); }
+    }
+
+    public async Task ConvertPDF(Attachment item) { }
+    public async Task ConvertPNG(Attachment item) { }
+    public async Task ConvertJPG(Attachment item) { }
+    public async Task ConvertExcel(Attachment item) { }
+
+    public bool CanPreview(Attachment item)
+    {
+        if (item.File.Extension.ToLower() == "txt") { return true; }
+        if (item.File.Extension.ToLower() == "png") { return true; }
+        if (item.File.Extension.ToLower() == "jpg") { return true; }
+        if (item.File.Extension.ToLower() == "jpeg") { return true; }
+        if (item.File.Extension.ToLower() == "gif") { return true; }
+        if (item.File.Extension.ToLower() == "mp4") { return true; }
+        if (item.File.Extension.ToLower() == "pdf") { return true; }
+        if (item.File.Extension.ToLower() == "xls") { return true; }
+        if (item.File.Extension.ToLower() == "xlsx") { return true; }
+        if (item.File.Extension.ToLower() == "doc") { return true; }
+        if (item.File.Extension.ToLower() == "docx") { return true; }
+        if (item.File.Extension.ToLower() == "mp3") { return true; }
+        if (item.File.Extension.ToLower() == "wav") { return true; }
+        return false;
+    }
+
+    public async Task Preview(Attachment item)
+    {
+        if (item.File.Extension.ToLower() == "txt") { await TextPreview(item); }
+        if (item.File.Extension.ToLower() == "png") { await ImagePreview(item); ; }
+        if (item.File.Extension.ToLower() == "jpg") { await ImagePreview(item); ; }
+        if (item.File.Extension.ToLower() == "jpeg") { await ImagePreview(item); ; }
+        if (item.File.Extension.ToLower() == "gif") { await ImagePreview(item); ; }
+        if (item.File.Extension.ToLower() == "mp4") { await VideoPreview(item); ; }
+        if (item.File.Extension.ToLower() == "pdf") { await PDFPreview(item); ; }
+        if (item.File.Extension.ToLower() == "xls") { await ExcelPreview(item); ; }
+        if (item.File.Extension.ToLower() == "xlsx") { await ExcelPreview(item); ; }
+        if (item.File.Extension.ToLower() == "doc") { await WordPreview(item); ; }
+        if (item.File.Extension.ToLower() == "docx") { await WordPreview(item); ; }
+        if (item.File.Extension.ToLower() == "mp3") { await AudioPreview(item); ; }
+        if (item.File.Extension.ToLower() == "wav") { await AudioPreview(item); ; }
+    }
+
+    public async Task TextPreview(Attachment item)
+    {
+        try
+        {
+            var text = System.IO.File.ReadAllText(item.File.FilePath);
+            await LightboxText(text);
+        }
+        catch { }
+    }
+    public async Task ImagePreview(Attachment item) { await Lightbox(Session.ConvertToWebPath(item.File.FilePath)); }
+    public async Task VideoPreview(Attachment item) { await LightboxMp4(Session.ConvertToWebPath(item.File.FilePath)); }
+    public async Task AudioPreview(Attachment item) { await LightboxMp3(Session.ConvertToWebPath(item.File.FilePath)); }
+    public async Task PDFPreview(Attachment item)
+    {
+        await LightboxHtml(Session.ConvertToWebPath(item.File.FilePath));
+    }
+    public async Task ExcelPreview(Attachment item)
+    {
+        try
+        {
+            await ShowLoading();
+            var header = "<div>";
+            var content = "";
+            var excel = Excel.ToHtml(item.File.FilePath);
+            foreach (var sheet in excel.Sheets)
+            {
+                var extracss = "display:none;";
+                var extraMenucss = "background-color:#ffffffcc;";
+                if (excel.Sheets.IndexOf(sheet) == 0) { extracss = ""; extraMenucss = ""; }
+                content += "<div class='inner-sheet' id='inner-sheet-" + excel.Sheets.IndexOf(sheet) + "' style='background:white;height: 100%;width: 100%;  overflow-x: scroll;padding: 10px;" + extracss + "'>" + sheet.Html + "</div>";
+                header += "<div onclick='$(\".sheet-button\").css(\"background-color\",\"#ffffffcc\");$(this).css(\"background-color\",\"#ffffff\");$(\".inner-sheet\").hide();$(\"#inner-sheet-" + excel.Sheets.IndexOf(sheet) + "\").show();' class='sheet-button' style=' width: 100px; height: 41px; background-color: white; padding: 10px;  margin-right: 5px; text-align: center; border-top-right-radius: 5px; display: inline-block; border-top-left-radius: 5px; " + extraMenucss + "'>" + sheet.Name + "</div>";
+            }
+            header += "</div>";
+            await HideLoading();
+            await LightboxHtml("<div style='width:80vh;height:80vh'>" + header + content + "</div>");
+        }
+        catch (Exception e)
+        {
+            await HideLoading();
+        }
+    }
+    public async Task WordPreview(Attachment item)
+    {
+        try
+        {
+            await ShowLoading();
+            var word = Word.ToHtml(item.File.FilePath);
+            await HideLoading();
+            await LightboxHtml("<div style='background:white;height: 80vh;width: 80vh;  overflow-x: scroll;padding: 30px;'>" + word + "</div>");
+        }
+        catch (Exception e)
+        {
+            await HideLoading();
+        }
+    }
+
+
+    public async Task Download(Attachment item)
+    {
+        try
+        {
+            await ShowLoading();
+            await DownloadFile(item.Name + "." + item.File.Extension, System.IO.File.ReadAllBytes(item.File.FilePath));
+            await HideLoading();
+        }
+        catch { await HideLoading(); }
+    }
+
+    public async Task Edit(Attachment item)
+    {
+        var edit = await Utility.EditEntity(item, null, false);
+        await UpdateUI();
+    }
+
+    public async Task Add()
+    {
+        var task = Parent.GetBaseEntityLogic().GetType().GetMethod("AddAttachment").Invoke(Parent.GetBaseEntityLogic(), new object[] {this, Parent }) as Task;
+        await task;
+        Attachments = Parent.Logic(Session).Attachments().ToList();
+        Loading = true;
+        await UpdateUI();
+        Loading = false;
+        await UpdateUI();
+    }
+}

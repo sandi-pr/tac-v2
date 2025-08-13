@@ -1,0 +1,6 @@
+﻿@inherits BaseModalComponent
+<PhotosViewComponent  Id="@Model.Id" Type="@Model.Type"/>
+@code {
+       [Parameter]
+    public PhotosModalStackItem Model { get; set; }
+}

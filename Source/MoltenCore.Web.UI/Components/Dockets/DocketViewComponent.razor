@@ -1,0 +1,98 @@
+﻿<div id="dock-6" class="dock @SizeCss() ">
+    <header class="dock-header dock-header-inverse @ColorCss()">
+        <div class="dock-title">
+            <span><i class="@Icon.CssClass"></i></span>
+            <span class="fs-13">@Title</span>
+        </div>
+
+        <div class="dock-actions">
+            <span title="" data-provide="tooltip" data-dock="close" data-original-title="Close"></span>
+            <span title="" data-provide="tooltip" data-dock="maximize" data-original-title="Maximize"></span>
+            <span title="" data-provide="tooltip" data-dock="minimize" data-original-title="Minimize"></span>
+        </div>
+    </header>
+
+    @if (Visible || AlwaysVisible)
+    {
+        @ChildContent
+    }
+</div>
+
+@code { 
+
+    [Parameter]
+    public bool ShowClose { get; set; } = true;
+
+    [Parameter]
+    public bool ShowMaximise { get; set; } = true;
+
+    [Parameter]
+    public bool ShowMinimize { get; set; } = true;
+
+    [Parameter]
+    public string Title { get; set; } = "";
+
+    [Parameter]
+    public WebIcon Icon { get; set; } = WebIcon.Duotone.Circle;
+
+    [Parameter]
+    public Sizes Size { get; set; }
+
+    [Parameter]
+    public Colors Color { get; set; }
+
+    public bool Visible { get; set; }
+    public bool AlwaysVisible { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    public string SizeCss()
+    {
+        switch (Size)
+        {
+            case (Sizes.Default):
+                return "";
+            case (Sizes.Small):
+                return "dock-sm";
+            case (Sizes.Large):
+                return "dock-lg";
+        }
+        return "";
+    }
+
+    public string ColorCss()
+    {
+        return "bg-" + Color.ToString().ToLower();
+    }
+
+    public enum Sizes
+    {
+        Default,
+        Small,
+        Large
+    }
+
+    public enum Colors
+    {
+        Success,
+        Danger,
+        Warning,
+        Info,
+        Default,
+        Light,
+        Dark,
+        Primary,
+        Secondary
+    }
+
+    public async Task Show(string type, object parameters)
+    {
+
+    }
+
+    public async Task Hide(string type, string id)
+    {
+
+    }
+}

@@ -1,0 +1,119 @@
+﻿@model TopNav
+@{
+    var ui = ViewBag.UIContext as UIContext;
+    var nav = ui.Navigation;
+}
+
+@if (Model.Style == TopMenuStyle.Grid)
+{
+    <div class="dropdown d-none d-md-block">
+        <span class="topbar-btn" data-toggle="dropdown" aria-expanded="true"><i class="ti-layout-grid3-alt"></i></span>
+        <div class="dropdown-menu dropdown-grid show" x-placement="bottom-start" style="position: absolute; will-change: top, left; top: 65px; left: 0px;">
+            <a class="dropdown-item" href="dashboard/general.html">
+                <span data-i8-icon="home" aria-hidden="true" class="i8-icon i8-svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" enable-background="new 0 0 48 48" version="1.0" fit="" height="100%" width="100%" preserveAspectRatio="xMidYMid meet" style="pointer-events: none; display: inline-block;"><polygon fill="#E8EAF6" points="42,39 6,39 6,23 24,6 42,23"></polygon><g fill="#C5CAE9"><polygon points="39,21 34,16 34,9 39,9"></polygon><rect x="6" y="39" width="36" height="5"></rect></g><polygon fill="#B71C1C" points="24,4.3 4,22.9 6,25.1 24,8.4 42,25.1 44,22.9"></polygon><rect x="18" y="28" fill="#D84315" width="12" height="16"></rect><rect x="21" y="17" fill="#01579B" width="6" height="6"></rect><path fill="#FF8A65" d="M27.5,35.5c-0.3,0-0.5,0.2-0.5,0.5v2c0,0.3,0.2,0.5,0.5,0.5S28,38.3,28,38v-2C28,35.7,27.8,35.5,27.5,35.5z"></path></svg></span>
+                <span class="title">Dashboard</span>
+            </a>
+        </div>
+    </div>
+}
+
+@if (Model.Style == TopMenuStyle.Standard)
+{
+    <li class="dropdown">
+        <span class="topbar-btn" data-toggle="dropdown" aria-expanded="false">
+            <img class="avatar" src="assets/img/avatar/1.jpg" alt="...">
+
+        </span>
+        <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 65px; left: -120px;">
+            @foreach (var item in Model.Items)
+            {
+                @if (item.Badge != null)
+                {
+                    <a class="dropdown-item" href="@item.Href">
+                        <div class="flexbox">
+                            <i class="@item.Icon.CssClass"></i>
+                            <span class="flex-grow">Inbox</span>
+                            <span class="badge badge-pill badge-@item.BadgeColor.ToString()">@item.Badge</span>
+                        </div>
+                    </a>
+                }
+                else
+                {
+                    if (item.IsDividier)
+                    {
+                        <div class="dropdown-divider"></div>
+                    }
+                    else
+                    {
+                        <a class="dropdown-item" href="@item.Href"><i class="@item.Icon.CssClass"></i> @item.Title</a>
+                    }
+                }
+            }
+        </div>
+    </li>
+}
+
+@if (Model.Style == TopMenuStyle.Media)
+{
+    <li class="dropdown d-none d-md-block show">
+        <span class="topbar-btn" data-toggle="dropdown" aria-expanded="true"><i class="ti-email"></i></span>
+        <div class="dropdown-menu dropdown-menu-right show" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 65px; left: -312px;">
+
+            <div class="media-list media-list-divided media-list-hover media-list-xs scrollable ps-container ps-theme-default" style="height: 290px" data-ps-id="7ea8df61-e9a9-869e-68a5-d3aa3220b008">
+                @foreach (var item in Model.Items)
+                {
+                    <a class="media @if (item.New) { <text>media-new</text>} " href="@item.Href">
+                        @if (item.Icon != null)
+                        {
+                            <span class="avatar bg-@(item.IconColor)"><i class="@item.Icon.CssClass"></i></span>
+                        }
+                        else
+                        {
+                            <span class="avatar status-success">
+                                <img src="@item.Image" alt="@item.Title">
+                            </span>
+                        }
+                        <div class="media-body">
+                            <p><strong>@item.Title</strong> <time class="float-right">@item.TopRight</time></p>
+                            <p class="text-truncate">@item.Subtitle</p>
+                        </div>
+                    </a>
+                }
+                <div class="ps-scrollbar-x-rail" style="left: 0px; bottom: 0px;"><div class="ps-scrollbar-x" tabindex="0" style="left: 0px; width: 0px;"></div></div><div class="ps-scrollbar-y-rail" style="top: 0px; right: 2px;"><div class="ps-scrollbar-y" tabindex="0" style="top: 0px; height: 0px;"></div></div>
+            </div>
+
+            @if (Model.Footer.LeftActions.Any() || Model.Footer.RightActions.Any())
+            {
+                <div class="dropdown-footer">
+                    <div class="left">
+                        @foreach (var item in Model.Footer.LeftActions)
+                        {
+                            if (item.Icon == null)
+                            {
+                                <a href="@item.Href">@item.Name</a>
+                            }
+                            else
+                            {
+                                <a href="@item.Href" data-provide="tooltip" title="@item.Name" data-original-title="@item.Name"><i class="@item.Icon.CssClass"></i></a>
+                            }
+                        }
+                    </div>
+
+                    <div class="right">
+                        @foreach (var item in Model.Footer.RightActions)
+                        {
+                            if (item.Icon == null)
+                            {
+                                <a href="@item.Href">@item.Name</a>
+                            }
+                            else
+                            {
+                                <a href="@item.Href" data-provide="tooltip" title="@item.Name" data-original-title="@item.Name"><i class="@item.Icon.CssClass"></i></a>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </li>
+}

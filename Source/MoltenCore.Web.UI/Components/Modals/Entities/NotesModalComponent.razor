@@ -1,0 +1,6 @@
+﻿@inherits BaseModalComponent
+<NotesViewComponent  Id="@Model.Id" Type="@Model.Type"/>
+@code {
+       [Parameter]
+    public NotesModalStackItem Model { get; set; }
+}

@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<controls:DetailsViewControl xmlns="http://xamarin.com/schemas/2014/forms" 
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+              xmlns:controls="clr-namespace:MoltenCore.Mobile.UI.Controls"
+             x:Class="MoltenCore.Mobile.UI.Controls.FormControl">
+    <ContentView.Content>
+        <Grid  BackgroundColor="{x:Static ui:ShellTheme.Background}" VerticalOptions="FillAndExpand" ColumnDefinitions="*"  RowDefinitions="*,60">
+            <ScrollView VerticalOptions="StartAndExpand"  BackgroundColor="{x:Static ui:ShellTheme.Background}" Padding="10,10,10,0">
+                <StackLayout Spacing="15">
+                    <ui:FormView BindingContext="{Binding }" />
+                </StackLayout>
+            </ScrollView>
+            <StackLayout IsVisible="{Binding NotBusy}" VerticalOptions="End" Padding="10,10,10,10" Spacing="0" Grid.Row="1" BackgroundColor="{Static ui:ShellTheme.Dark}">
+                <Button  BackgroundColor="{Static ui:ShellTheme.Success}" Command="{Binding SaveCommand}" Text="Save Changes" />
+            </StackLayout>
+            <Frame Grid.RowSpan="2" IsVisible="{Binding IsBusy}" CornerRadius="0" BackgroundColor="{Static ui:ShellTheme.LoadingBackground}" >
+                <ActivityIndicator Color="{Static ui:ShellTheme.Primary}" Scale="0.25" IsRunning="True" />
+            </Frame>
+        </Grid>
+    </ContentView.Content>
+</controls:DetailsViewControl>

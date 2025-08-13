@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageId>Hexacode.Models.Shared</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>Nur Cholis</Authors>
+    <Company>Hexacode</Company>
+    <Description>Shared model classes like JobRequest and HolidayManager for cross-project use.</Description>
+    <PackageTags>hexacode models shared</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Moltencore.Data.SQL\MoltenCore.Data.SQL.csproj" />
+  </ItemGroup>
+
+</Project>

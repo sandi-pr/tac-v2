@@ -1,0 +1,351 @@
+﻿@using System.Collections.Generic
+@inherits BaseComponent
+<header class="flexbox align-items-center media-list-header bg-transparent b-0 pb-16">
+    <div class="flexbox align-items-center">
+        <div class="btn-toolbar">
+            <div class="btn-group btn-group-sm d-none d-sm-flex">
+            <button class="btn btn-dark dropdown-toggle" data-toggle="dropdown" aria-expanded="false"><i class="@TypeFilter.EnumIcon()"></i> @TypeFilter.ToString().AddSpaces()</button>
+                <div class="dropdown-menu dropdown-menu" x-placement="bottom-start" style="position: absolute; will-change: top, left; top: 30px; left: 0px;">
+                   @foreach(var filter in TypeFilterOptions.Where(w => w != TypeFilter))
+                   {
+                        <a class="dropdown-item" onclick="@(()=>{ SetTypeFilter(filter); })" href="#"><i class="@filter.EnumIcon()"></i> @filter.ToString().AddSpaces()</a>
+                   }
+                </div>
+            </div>
+
+            <div class="btn-group btn-group-sm d-none d-sm-flex">
+            <button class="btn btn-purple dropdown-toggle ml-2" data-toggle="dropdown" aria-expanded="false"><i class="@DateFilter.EnumIcon()"></i>  @DateFilter.ToString().AddSpaces()</button>
+                <div class="dropdown-menu dropdown-menu" x-placement="bottom-start" style="position: absolute; will-change: top, left; top: 30px; left: 0px;">
+ 
+                   @foreach(var filter in DateFilterOptions.Where(w => w != DateFilter))
+                   {
+                        <a class="dropdown-item" onclick="@(()=>{ SetDateFilter(filter); })" href="#"><i class="@filter.EnumIcon()"></i>  @filter.ToString().AddSpaces()</a>
+                   }
+                </div>
+            </div>
+        </div>
+    </div>
+            <div><div class="lookup lookup-circle lookup-right"><input style="display:none;" type="text" data-provide="media-search"></div></div></header>
+
+<div class="row">
+        @foreach (var day in Logs.OrderByDescending(s => s.Timestamp).GroupBy(g => g.Timestamp.Date))
+    {
+        var date = day.Key.ToString("dddd, dd MMMM yyyy");
+        if (day.Key.Date == DateTime.Now.Date) { date = "Today"; }
+        if (day.Key.Date == DateTime.Now.AddDays(-1).Date) { date = "Yesterday"; }
+    <div class="col-12">
+            <div class="card">
+              <h4 class="card-title bg-dark"><strong>@date</strong></h4>
+
+              <ol class="timeline timeline-activity timeline-sm timeline-content-right w-100 py-20 pr-20">
+                     @foreach (var log in day)
+        {
+                <li class="timeline-block">
+                  <div class="timeline-point">
+                    <span class="avatar avatar-lg bg-@log.ColorClass"><i class="@log.Icon"></i></span>
+                  </div>
+                  <div class="timeline-content">
+                    <time>@log.Timestamp.ToString("HH:mm") <a href="@log.CreatorUrl">@log.CreatorName</a></time>
+                    <p> <span class="h6">@log.Text</span></p>
+                  </div>
+                </li>
+                }
+
+           
+              </ol>
+
+            </div>
+          </div>
+          }
+          </div>
+
+
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [Parameter]
+    public string Type { get; set; }
+
+    public string FriendlyTypeName { get; set; }
+
+    public List<LogItem> Logs { get; set; } = new List<LogItem>();
+
+    public TypeFilters TypeFilter {get;set;}
+    public DateFilters DateFilter { get; set; }
+
+    public List<TypeFilters> TypeFilterOptions { get; set; }
+    public List<DateFilters> DateFilterOptions { get; set; }
+
+
+    public async Task SetTypeFilter(TypeFilters filter)
+    {
+        TypeFilter = filter;
+        LoadData();
+        await UpdateUI();
+    }
+
+    public async Task SetDateFilter(DateFilters filter)
+    {
+        DateFilter = filter;
+        LoadData();
+        await UpdateUI();
+    }
+
+
+    public enum DateFilters
+    {
+        [PropMeta(Icon = "fad fa-calendar-day")]
+        Today,
+        [PropMeta(Icon = "fad fa-calendar-week")]
+        ThisWeek,
+        [PropMeta(Icon = "fad fa-calendar")]
+        ThisMonth,
+        [PropMeta(Icon = "fad fa-clock")]
+        AllTime,
+    }
+
+    public enum TypeFilters
+    {
+        [PropMeta(Icon = "fad fa-filter")]
+        AllTypes,
+        [PropMeta(Icon = "fad fa-save")]
+        Saved,
+        [PropMeta(Icon = "fad fa-network-wired")]
+        ProcessStepChanged,
+        [PropMeta(Icon = "fad fa-eye")]
+        Viewed,
+        [PropMeta(Icon = "fad fa-money-check-edit")]
+        FieldChanged,
+        [PropMeta(Icon = "fad fa-asterisk")]
+        Created,
+        [PropMeta(Icon = "fad fa-image")]
+        PhotoAdded,
+        [PropMeta(Icon = "fad fa-file")]
+        FileAdded,
+        [PropMeta(Icon = "fad fa-comments")]
+        CommentAdded
+    }
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        DateFilterOptions = Enum.GetValues(typeof(DateFilters)).Cast<DateFilters>().ToList();
+        TypeFilterOptions =  Enum.GetValues(typeof(TypeFilters)).Cast<TypeFilters>().ToList();
+        FriendlyTypeName = BaseDB.GetDBTypeFromName(Type).Meta().Name;
+        LoadData();
+    }
+
+    public async Task LoadData()
+    {
+        if (Id != default(Guid)) { LoadDataForModel(); } else { LoadDataForType(); }
+    }
+
+    public async Task LoadDataForType()
+    {
+        Logs = new List<LogItem>();
+
+        var logquery = Session.Data.Set<AuditLog>().Include(o => o.Creator).Where(w => w.ModelType == Type);
+        var commentQuery = Session.Data.Set<Comment>().Where(w => w.ModelType == Type);
+        var progressQuery = Session.Data.Set<ProcessLog>().Where(w => w.ModelName == Type);
+        var imagequery = Session.Data.Set<ImageAttachment>().Where(w => w.ModelType == Type);
+        var filequery = Session.Data.Set<Attachment>().Where(w => w.ModelType == Type && w.File.FilePath != null);
+
+        if (DateFilter != DateFilters.AllTime)
+        {
+            var co = DateTime.Now.Date;
+            if (DateFilter == DateFilters.ThisMonth)
+            {
+                co = DateTime.Now.AddDays(-30);
+            }
+            if (DateFilter == DateFilters.ThisWeek)
+            {
+                co = DateTime.Now.AddDays(-7);
+            }
+            logquery = logquery.Where(w => w.Created > co);
+            commentQuery = commentQuery.Where(w => w.Created > co);
+            progressQuery = progressQuery.Where(w => w.Created > co);
+            imagequery = imagequery.Where(w => w.Created > co);
+            filequery = filequery.Where(w => w.Created > co);
+        }
+        if (TypeFilter != TypeFilters.AllTypes)
+        {
+
+        }
+        var logTypes = new TypeFilters[] { TypeFilters.CommentAdded, TypeFilters.PhotoAdded, TypeFilters.ProcessStepChanged, TypeFilters.FileAdded };
+        if (!logTypes.Contains(TypeFilter))
+        {
+            switch (TypeFilter)
+            {
+                case (TypeFilters.Saved):
+                    logquery = logquery.Where(w => w.Type == AuditLogTypes.ObjectEdit);
+                    break;
+                case (TypeFilters.Created):
+                    logquery = logquery.Where(w => w.Type == AuditLogTypes.Created);
+                    break;
+                case (TypeFilters.FieldChanged):
+                    logquery = logquery.Where(w => w.Type == AuditLogTypes.PropertyEdit);
+                    break;
+                case (TypeFilters.Viewed):
+                    logquery = logquery.Where(w => w.Type == AuditLogTypes.ViewDetails);
+                    break;
+            }
+            Logs.AddRange(logquery.OrderByDescending(o => o.Ref).Take(250).Select(s => new LogItem(s, Session, Id == default(Guid))).ToList());
+        }
+        if (TypeFilter == TypeFilters.AllTypes || TypeFilter == TypeFilters.CommentAdded) { Logs.AddRange(commentQuery.ToList().Select(s => new LogItem(s, Session))); }
+        if (TypeFilter == TypeFilters.AllTypes || TypeFilter == TypeFilters.ProcessStepChanged) { Logs.AddRange(progressQuery.ToList().Select(s => new LogItem(s, Session))); }
+        if (TypeFilter == TypeFilters.AllTypes || TypeFilter == TypeFilters.PhotoAdded) { Logs.AddRange(imagequery.ToList().Select(s => new LogItem(s, Session))); }
+        if (TypeFilter == TypeFilters.AllTypes || TypeFilter == TypeFilters.FileAdded) { Logs.AddRange(filequery.ToList().Select(s => new LogItem(s, Session))); }
+    }
+
+    public async Task LoadDataForModel()
+    {
+        Logs = new List<LogItem>();
+
+        var logquery = Session.Data.Set<AuditLog>().Include(o => o.Creator).Where(w => w.ModelId == Id && w.ModelType == Type);
+        var commentQuery = Session.Data.Set<Comment>().Where(w => w.ModelId == Id);
+        var progressQuery = Session.Data.Set<ProcessLog>().Where(w => w.ModelId == Id);
+        var imagequery = Session.Data.Set<ImageAttachment>().Where(w => w.ModelId == Id);
+        var filequery = Session.Data.Set<Attachment>().Where(w => w.ModelId == Id && w.File.FilePath != null);
+
+        if(DateFilter != DateFilters.AllTime)
+        {
+            var co = DateTime.Now.Date;
+            if(DateFilter == DateFilters.ThisMonth)
+            {
+                co = DateTime.Now.AddDays(-30);
+            }
+            if(DateFilter == DateFilters.ThisWeek)
+            {
+                co = DateTime.Now.AddDays(-7);
+            }
+            logquery = logquery.Where(w => w.Created > co);
+            commentQuery = commentQuery.Where(w => w.Created > co);
+            progressQuery = progressQuery.Where(w => w.Created > co);
+            imagequery = imagequery.Where(w => w.Created > co);
+            filequery = filequery.Where(w => w.Created > co);
+        }
+        if(TypeFilter != TypeFilters.AllTypes)
+        {
+
+        }
+        var logTypes = new TypeFilters[] { TypeFilters.CommentAdded, TypeFilters.PhotoAdded, TypeFilters.ProcessStepChanged, TypeFilters.FileAdded };
+        if(!logTypes.Contains(TypeFilter))
+        {
+            switch(TypeFilter)
+            {
+                case(TypeFilters.Saved):
+                    logquery = logquery.Where(w => w.Type == AuditLogTypes.ObjectEdit);
+                    break;
+                case(TypeFilters.Created):
+                    logquery = logquery.Where(w => w.Type == AuditLogTypes.Created);
+                    break;
+                case(TypeFilters.FieldChanged):
+                    logquery = logquery.Where(w => w.Type == AuditLogTypes.PropertyEdit);
+                    break;
+                case(TypeFilters.Viewed):
+                    logquery = logquery.Where(w => w.Type == AuditLogTypes.ViewDetails);
+                    break;
+            }
+            Logs.AddRange(logquery.OrderByDescending(o => o.Ref).Take(250).Select(s => new LogItem(s, Session, Id == default(Guid))).ToList());
+        }
+        if (TypeFilter == TypeFilters.AllTypes || TypeFilter == TypeFilters.CommentAdded) { Logs.AddRange(commentQuery.ToList().Select(s => new LogItem(s, Session))); }
+        if (TypeFilter == TypeFilters.AllTypes || TypeFilter == TypeFilters.ProcessStepChanged) {Logs.AddRange(progressQuery.ToList().Select(s => new LogItem(s, Session)));}
+        if (TypeFilter == TypeFilters.AllTypes || TypeFilter == TypeFilters.PhotoAdded) {Logs.AddRange(imagequery.ToList().Select(s => new LogItem(s, Session)));}
+        if (TypeFilter == TypeFilters.AllTypes || TypeFilter == TypeFilters.FileAdded) { Logs.AddRange(filequery.ToList().Select(s => new LogItem(s, Session))); }
+    }
+
+    public class LogItem
+    {
+        public LogItem(){}
+        public LogItem(CommunicationLog s, ISessionService session)
+        {
+            Text = "Sent " + s.Method.ToString().AddSpaces() + " with subject '" + (s.Subject ?? "No Subject") + "'";
+            CreatorName = s.Creator?.DisplayName;
+            CreatorUrl = s.Creator?.Logic().ProfileUrl(session, s.Creator);
+            ColorClass = "yellow";
+            Icon = s.GetType().Meta().Icon;
+            Timestamp = s.Created;
+        }
+        public LogItem(ImageAttachment s, ISessionService session)
+        {
+            Text = "Uploaded a photo";
+            CreatorName = s.Creator?.DisplayName;
+            CreatorUrl = s.Creator?.Logic().ProfileUrl(session, s.Creator);
+            ColorClass = "pink";
+            Icon = s.GetType().Meta().Icon;
+            Timestamp = s.Created;
+        }
+        public LogItem(Attachment s, ISessionService session)
+        {
+            Text = "Added a " + s.File.Extension.ToUpper() + " file  called '" + s.File.OriginalFileName + "'";
+            CreatorName = s.Creator?.DisplayName;
+            CreatorUrl = s.Creator?.Logic().ProfileUrl(session, s.Creator);
+            ColorClass = "brown";
+            Icon = s.GetType().Meta().Icon;
+            Timestamp = s.Created;
+        }
+        public LogItem(ProcessLog s, ISessionService session)
+        {
+            if(s.Type == ProcessLog.LogType.ApprovalRequested)
+            {
+                Text = s.LogNotes;
+            }
+            else if(s.Type == ProcessLog.LogType.Approved)
+            {
+                Text = s.LogNotes;
+            }
+             else if(s.Type == ProcessLog.LogType.ApprovalDeclined)
+            {
+                Text = s.LogNotes;
+            }
+            else
+            {                
+                Text = "Progressed to '" + s.StepName + "'";
+                if(s.IsCompleted)
+                {
+                    if (s.StageDuration == null && s.Duration != null) { s.StageDuration = s.Duration;session.Data.SaveChanges();   }
+                    var timeString = Math.Round(s.StageDuration.Value.TotalHours,1) + " hour/s";
+                    if(s.StageDuration.Value.TotalHours < 1)
+                    {
+                        timeString = Math.Round(s.StageDuration.Value.TotalMinutes,0) + " minute/s";
+                    }
+                    if(s.StageDuration.Value.TotalMinutes < 1)
+                    {
+                        timeString = Math.Round(s.StageDuration.Value.TotalSeconds,0) + " seconds/s";
+                    }
+                    Text = "Progressed from '" + s.StepName + "' after " + timeString;
+                }
+            }
+            CreatorName = s.Creator?.DisplayName;
+            CreatorUrl = s.Creator?.Logic().ProfileUrl(session, s.Creator);
+            ColorClass = "purple";
+            Icon = s.GetType().Meta().Icon;
+            Timestamp = s.Created;
+        }
+        public LogItem(Comment s, ISessionService session)
+        {
+            Text = "Added a comment, '" + s.Message + "'";
+            CreatorName = s.Creator?.DisplayName;
+            CreatorUrl = s.Creator?.Logic().ProfileUrl(session, s.Creator);
+            ColorClass = "success";
+            Icon = s.GetType().Meta().Icon;
+            Timestamp = s.Created;
+        }
+        public LogItem(AuditLog s, ISessionService session, bool forType)
+        {
+            Text = s.UIText(false, forType);
+            CreatorName = s.Creator?.DisplayName;
+            CreatorUrl = s.Creator?.Logic().ProfileUrl(session, s.Creator);
+            ColorClass = s.UIColor();
+            Icon = s.UIIcon();
+            Timestamp = s.Created;
+        }
+        public string Text {get;set;}
+        public string ColorClass {get;set;}
+        public string CreatorName {get;set;}
+        public string CreatorUrl {get;set;}
+        public string Icon { get; set; }
+        public DateTime Timestamp { get; set; }
+    }
+    }

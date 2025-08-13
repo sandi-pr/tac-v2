@@ -1,0 +1,62 @@
+﻿@inherits BaseComponent
+
+@if(Parent.Context.DisplayMode == ListingViewDisplayMode.Table)
+{
+    <thead class="thead-dark">
+    <tr>
+          @if (Parent.Context.DataType.Meta().CanBeDeleted && Parent.Context.DataType.HasDeletePermissions(Parent.Session))
+                    {
+        <th style="width:45px;">
+            <i class="fad fa-square" style="color: white;"></i>
+        </th>
+                        
+                    }
+        @if (typeof(BaseEntity).IsAssignableFrom(Parent.Context.DataType) && Parent.Context.DisplayMode != ListingViewDisplayMode.List)
+        {
+            <th>
+            </th>
+        }
+        @foreach (var header in Parent.Context.EnabledColumns)
+        {
+            var first = Parent.Context.EnabledColumns.First() == header;
+            var style = "white-space: nowrap;";
+            if (first)
+            {
+                style = "width:100%;";
+            }
+            <th @onclick="@(() => { Parent.Sort(header); })" style="@style">
+                <i style="font-size: 12px;margin-right:4px;" class="@Parent.Context.HeadingIcon(header)"></i> @Parent.Context.FriendlyFieldName(header)
+                @if (Parent.Context.SortingField == header)
+                {
+                    if (Parent.Context.Descending)
+                    {
+                        <i style="margin-left:6px;" class="fad fa-sort-down"></i>
+                    }
+                    else
+                    {
+                        <i style="margin-left:6px;" class="fad fa-sort-up"></i>
+                    }
+
+                }
+                else
+                {
+                    if (Parent.Context.SortableProperties.Contains(header))
+                    {
+                        <i style="margin-left:6px;" class="fad fa-sort"></i>
+                    }
+                }
+            </th>
+        }
+        @if (Parent.Context.ShowActions)
+        {
+            <th style="text-align: right;" class="table-actions"></th>
+        }
+    </tr>
+</thead>
+}
+
+
+@code {
+    [Parameter]
+    public ListingViewComponent2 Parent { get; set; }
+}

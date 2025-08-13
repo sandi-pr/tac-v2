@@ -1,0 +1,68 @@
+﻿@inherits BaseModalComponent
+<div>
+    <p>@Model.Signature.Text</p>
+    @if(Error != null)
+    {
+        <p style="color:red;"><i class="fad fa-exclamation-triangle"></i> @Error</p>
+    }        
+    <canvas style="border:1px dashed black;border-radius:5px;" id="@ElementId"></canvas>
+</div>
+
+@code {
+    [Parameter]
+    public RequestSignatureModalStackItem Model { get; set; }
+
+    public string ElementId { get; set; }
+    public string Error { get; set; }
+
+    protected override void OnInitialized()
+    {
+        ElementId = "sig_" + Guid.NewGuid().ToString().Replace("-", "");
+        base.OnInitialized();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            await SetupSignaturePad();
+        }
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
+    bool setup = false;
+    public async Task SetupSignaturePad()
+    {
+        if(!setup)
+        {
+            setup = true;
+            Model.View = this;
+            await JS.InvokeVoidAsync("setupSignaturePad", ElementId.ToString());
+        }            
+    }
+
+    public async Task<string> GetSignatureFromPad() 
+    {
+          return await JS.InvokeAsync<string>("getSignatureFromPad", ElementId.ToString());
+    }
+
+    public async Task LoadSignatureToPad(string dataurl)
+    {
+         await JS.InvokeVoidAsync("loadSignatureToPad", ElementId.ToString(), dataurl);
+    }
+
+    public async Task ClearSignaturePad()
+    {
+        await JS.InvokeVoidAsync("clearSignaturePad", ElementId.ToString());
+    }
+
+    public async Task<bool> SignatureIsEmpty()
+    {
+          return await JS.InvokeAsync<bool>("signatureIsEmpty", ElementId.ToString());
+    }
+
+    public async Task DestroySignaturePad() 
+    {
+        await JS.InvokeVoidAsync("clearSignaturePad", ElementId.ToString());
+    }
+}

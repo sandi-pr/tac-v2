@@ -1,0 +1,7 @@
+﻿@inherits BaseModalComponent
+<FormViewComponent ModalComponent="@this" OverrideForm="@Model.FormFields" ShowSuccessPopup="false" Id="@Model.Model.Id" @ref="Model.Form" Type="@(Model.Model.GetType().Name)" Modal="true" />
+
+@code {
+    [Parameter]
+    public EditEntityModalStackItem Model { get; set; }
+}

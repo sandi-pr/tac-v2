@@ -1,0 +1,68 @@
+﻿@using System.Threading
+@inherits BaseComponent
+
+<div class="row listing-editor">
+    <div class="col-md-6">
+        <div data-group="Details" class="mb-3 bg-white ">
+            <header class="card-header bg-dark">
+                <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-check-circle"></i> Active</h6>
+            </header>
+
+                    <div class="media-list media-list-divided media-list-hover listing-section" id="Section_Active">
+                     @{
+                        var items = Editor.Active.OrderBy(o => Editor.GetIndex(o));
+                    }
+                    @foreach(var item in items)
+                    {
+                        <div class="media media-single listing-control-item" id="Property_@item.Name">
+                          <span class="avatar avatar bg-dark text-white m-0 mr-1">
+                              <i class="@Editor.GetIcon(item)"></i>
+                          </span>
+                          <span>@Editor.GetName(item)</span>
+                        </div>
+                    } 
+                    @if(!items.Any())
+                    {
+                        <p class="listing-control-item p-4">
+                            No active items..
+                        </p>
+                    }
+                </div>
+        </div>
+    </div>
+
+   
+
+     <div class="col-md-6">
+        <div data-group="Details" class="mb-3 bg-white ">
+            <header class="card-header bg-danger">
+                <h6 class="card-title card-title-bold" style="color:white;"><i class="fad fa-ban"></i> Disabled</h6>
+            </header>
+            <div class="media-list media-list-divided media-list-hover listing-section" id="Section_Disabled">
+                     @{
+                        var items3 = Editor.Disabled.OrderBy(o => Editor.GetIndex(o));
+                    }
+                    @foreach(var item in items3)
+                    {
+                        <div class="media media-single listing-control-item" id="Property_@item.Name">
+                          <span class="avatar avatar bg-dark text-white m-0 mr-1">
+                              <i class="@Editor.GetIcon(item)"></i>
+                          </span>
+                          <span>@Editor.GetName(item)</span>
+                        </div>
+                    } 
+                    @if(!items3.Any())
+                    {
+                        <p class="listing-control-item p-4">
+                            No disabled items..
+                        </p>
+                    }
+                </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public ListingEditorComponent Editor { get; set; }
+}

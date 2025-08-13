@@ -1,0 +1,47 @@
+﻿@inherits CoreFormControl
+
+    <FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" Title="@Title" Help="@Help">
+        @if (ReadOnly)
+        {
+            <input type="text" class="form-control" value="@FormattedValue()" disabled="">
+        }
+        else
+        {
+            <input type="text" onkeydown="return false;" class="form-control @ValidationCssClass()" data-provide="datepicker" value="@FormattedValue()" @onchange="@((x) => ConvertPush(x.Value))" @oninput="@((e) => ConvertPush(e.Value))" data-date-today-highlight="true" data-date-format="yyyy-mm-dd">
+        }
+    </FieldWrapper>
+
+
+@code
+{
+    public string FormattedValue()
+    {
+        var val = GetValue();
+        if (val == null) { return null; }
+        if ((DateTime)val == default(DateTime)) { val = DateTime.Now; }
+        return ((DateTime)val).ToString("yyyy-MM-dd");
+    }
+
+    public void ConvertPush(object value)
+    {
+        try
+        {
+            var date = DateTime.Parse(value.ToString());
+            var val = GetValue();
+            if (val != null)
+            {
+                if (val is DateTime)
+                {
+                    var time = (DateTime)val;
+                    date = new DateTime(date.Year, date.Month, date.Day, time.Hour, time.Minute, time.Second);
+                }
+            }
+            OnChange(date);
+        }
+        catch { }
+    }
+    protected override void OnInitialized()
+    {
+
+    }
+}

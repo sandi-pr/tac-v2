@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+	  <Version>1.0</Version>
+    <TargetFramework>net6.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="EmailTemplates\Button.html" />
+    <None Remove="EmailTemplates\Buttons.html" />
+    <None Remove="EmailTemplates\Default.html" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="EmailTemplates\Buttons.html" />
+    <EmbeddedResource Include="EmailTemplates\Button.html" />
+    <EmbeddedResource Include="EmailTemplates\Default.html" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.1" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="6.0.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MoltenCore.Attributes\MoltenCore.Attributes.csproj" />
+    <ProjectReference Include="..\MoltenCore.Constants\MoltenCore.Constants.csproj" />
+    <ProjectReference Include="..\MoltenCore.Data.DTO\MoltenCore.Data.DTO.csproj" />
+  </ItemGroup>
+
+</Project>

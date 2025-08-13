@@ -1,0 +1,101 @@
+﻿@inherits BaseModalComponent
+@if(SearchRequired)
+{
+    <div style=" margin: -16px; height: 45px; margin-bottom: 16px; ">
+        <input @bind-value="@SearchTerm" @bind-value:event="oninput" type="text" class="form-control" placeholder="Search.." style=" height: 45px;">
+    </div>
+}
+@if(Model.Mode == SelectionSheetDisplayMode.Grid)
+{
+    <div class="media-grid media-grid-bordered">
+        @foreach (var item in Source)
+        {
+            <div @onclick="@(()=> { Model.SelectedSheetItem(item); })" class="media flex-column align-items-center selection-sheet-grid-item">
+                <div @onclick="@(()=> { Model.SelectedSheetItem(item); })" class="avatar avatar-sm selection-grid-avatar">
+                    @if (item.Icon != null && (item.Icon.ToLower().Contains("jpg") || item.Icon.ToLower().Contains("png") || item.Icon.ToLower().Contains("svg") || item.Icon.ToLower().Contains("jpeg")))
+                    {
+                        <img src="@item.Icon" />
+                    }
+                    else
+                    {
+                        <i class="@(item.Icon ?? "fad fa-circle-notch") fs-70"></i>
+                    }
+                </div>
+                <span class="w-100 text-center">@item.Title</span>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div style=" margin: -16px; border-bottom: 1px solid #f2f3f3;@ExtraCss" class="media-list media-list-divided media-list-hover selection-sheet scrollable ps-container ps-theme-default">
+        @foreach (var item in Source)
+        {
+            <div style="pointer-events: all; cursor: pointer; " class="media media-single" @onclick="@(()=> { Model.SelectedSheetItem(item); })">
+                <span @onclick="@(()=> { Model.SelectedSheetItem(item); })" class="avatar avatar-sm" style=" pointer-events:all; background: transparent; font-size: 26px; ">
+                    @if (item.Icon != null && (item.Icon.ToLower().Contains("jpg") || item.Icon.ToLower().Contains("png") || item.Icon.ToLower().Contains("svg") || item.Icon.ToLower().Contains("jpeg")))
+                    {
+                        <img src="@item.Icon" />
+                    }
+                    else
+                    {
+                        <i class="@(item.Icon ?? "fad fa-circle-notch")"></i>
+                    }
+                </span>
+                <span style="pointer-events:all" @onclick="@(()=> { Model.SelectedSheetItem(item); })">@item.Title</span>
+            </div>
+        }
+        @if(Source.Count == 0)
+        {
+            <div style="text-align: center; padding: 40px; font-size: 18px; font-style: italic;">Use the search box above to filter options.</div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public SelectionSheetModalStackItem Model { get; set; }
+    public bool SearchRequired { get; set; }
+    public bool HideRecordsBeforeSearch { get; set; }
+    public string ExtraCss
+    {
+        get
+        {
+            if(Model.SelectionSheet.Buttons.Count > 6)
+            {
+                return "height:350px;";
+            }
+            return "";
+        }
+    }
+    public string _search;
+    public string SearchTerm
+    {
+        get { return _search; }
+        set { _search = value; UpdateFilter(); }
+    }
+
+    public List<ListItem> Source
+    {
+        get
+        {
+            if (HideRecordsBeforeSearch && (SearchTerm == null || SearchTerm.Trim() == "")) { return new List<ListItem>(); }
+            if(SearchTerm != null && SearchTerm.Trim() != "")
+            {
+                return Model.SelectionSheet.Buttons.Where(w => w.Title.ToLower().Contains(SearchTerm.ToLower()) || (w.Value?.ToString().ToLower().Contains(SearchTerm.ToLower()) ?? false)).Take(50).ToList();
+            }
+            return Model.SelectionSheet.Buttons;
+        }
+    }
+
+    public async Task UpdateFilter()
+    {
+        await UpdateUI();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Source.Count > 50) { SearchRequired = true; HideRecordsBeforeSearch = true; }
+        if (Source.Count > 9) { SearchRequired = true; }
+    }
+}

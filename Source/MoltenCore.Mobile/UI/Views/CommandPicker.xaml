@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ui:BasePage  xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               BackgroundColor="{Static ui:ShellTheme.Background}"
+                xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+             x:Class="MoltenCore.Mobile.UI.Views.CommandPickerPage">
+    <ContentPage.Content >
+        <StackLayout Spacing="0" BackgroundColor="{Static ui:ShellTheme.Background}">
+            <ListView IsVisible="{Binding NotBusy}" BackgroundColor="{x:Static ui:ShellTheme.Background}" Grid.ColumnSpan="2" Grid.Row="3"  Margin="0,0,0,0" HasUnevenRows="true" ItemsSource="{Binding Options}" ItemSelected="ListView_ItemSelected">
+
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <ViewCell>
+                            <StackLayout Margin="0,0,0,0" BackgroundColor="White">
+                                <Frame CornerRadius="4" Padding="8,5,8,5" BackgroundColor="White">
+                                    <StackLayout Orientation="Vertical" Spacing="0" Padding="10,10,10,10">
+                                        <StackLayout Orientation="Horizontal">
+                                            <Label MaxLines="1" WidthRequest="28" HorizontalTextAlignment="Center" FontFamily="{StaticResource FontAwesome}" IsVisible="{Binding ShowIcon}" TextColor="{Static ui:ShellTheme.Dark}" FontAttributes="Bold" FontSize="16" Text="{Binding Icon}" Margin="0,0,0,2" />
+                                            <Label MaxLines="1" TextColor="{Static ui:ShellTheme.Dark}" FontSize="16" Text="{Binding Name}" Margin="0,0,0,2" />
+                                        </StackLayout>
+                                    </StackLayout>
+                                </Frame>
+                            </StackLayout>
+                        </ViewCell>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+            <Frame IsVisible="{Binding IsBusy}" VerticalOptions="FillAndExpand" CornerRadius="0" BackgroundColor="{Static ui:ShellTheme.LoadingBackground}" >
+                <ActivityIndicator Color="{Static ui:ShellTheme.Primary}" Scale="0.25" IsRunning="True" />
+            </Frame>
+            <StackLayout IsVisible="{Binding NotBusy}" VerticalOptions="End" Padding="10,10,10,10" Spacing="0" Grid.Row="1" BackgroundColor="{Static ui:ShellTheme.Dark}">
+                <Button  BackgroundColor="{Static ui:ShellTheme.Danger}" Command="{Binding CancelCommand}" Text="Cancel" />
+            </StackLayout>
+        </StackLayout>
+    </ContentPage.Content>
+</ui:BasePage>

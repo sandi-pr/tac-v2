@@ -1,0 +1,135 @@
+﻿@using System.Collections.Generic
+@inherits BaseComponent
+
+@foreach(var stage in Model.Stages.GroupBy(g => g.Step))
+{
+    <div class="row justify-content-center mt-5" @onclick="@(()=>{ LoadData(); })">
+        @foreach(var steps in stage)
+        {
+            <div class="col-md-4">
+                <div class="card">
+                  <div class="card-body bg-@ColorClassForProcessBlock(steps) text-white">
+                      <div class="row connection-container" id="@steps.Key.ToString()_top">
+                      
+                    </div>
+                    <p class="card-text justify-content-center"><i class="@steps.Icon.CssClass"></i> @steps.Name</p>
+                    <div class="row connection-container" id="@steps.Key.ToString()">
+                      
+                    </div>
+                  </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+<style>
+    .connection {
+    border: 3px solid #242a33;
+    z-index: -10;
+    opacity:0.8;
+}
+    .justify-content-center{
+        text-align:center;
+    }.card-text{
+        margin: 0px;
+        font-size:15px;
+    }
+
+    .next{
+        z-index: -10;
+        border-color:var(--success);
+    }
+
+        .back{
+        z-index: -13;
+        opacity:0.4;
+        border-color:var(--danger);
+    }
+
+    .sidestep{
+        z-index: -16;
+        opacity:0.6;
+          border-color:var(--warning);
+    }
+    
+    </style>
+@code {
+    [Inject] public IJSRuntime JS { get; set; }
+    [Parameter]
+    public string Type { get; set; }
+
+    public EntityProcess Model { get; set; }
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        var type = BaseDB.DataTypes.First(f => f.Name.ToLower() == Type.ToLower());
+        var logic = type.GetBaseEntityLogic();
+        Model = logic.ProcessDefinition();
+
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        LoadData();
+        base.OnAfterRender(firstRender);
+    }
+    bool hasSent = false;
+    public async Task LoadData()
+    {
+        if (hasSent) { return; }
+        hasSent = true;
+        var ret = new List<ConnectionClientModel>();
+        foreach(var stage in Model.Stages.OrderBy(o => o.Step).GroupBy(g => g.Step))
+        {
+            foreach(var step in stage)
+            {
+                var m = new ConnectionClientModel()
+                {
+                    Parent = step.Key.ToString()
+                };
+                ret.Add(m);
+                if(step.CanBackStep)
+                {
+                    foreach (var nextStep in Model.Stages.Where(w => w.Step == step.Step - 1))
+                    {
+                        m.Connections.Add(new ConnectionClientModel.Connection() { To = nextStep.Key.ToString(), Class = "back" });
+                    }
+                }
+                if(step.CanSideStep)
+                {
+                    foreach (var nextStep in Model.Stages.Where(w => w.Step == step.Step))
+                    {
+                        m.Connections.Add(new ConnectionClientModel.Connection() { To = nextStep.Key.ToString(), Class = "sidestep" });
+                    }
+                }
+                if(!step.IsFinalStep)
+                {
+                    foreach (var nextStep in Model.Stages.Where(w => w.Step == step.Step + 1))
+                    {
+                        m.Connections.Add(new ConnectionClientModel.Connection() { To = nextStep.Key.ToString(), Class = "next" });
+                    }
+                }
+            }
+        }
+        await JS.InvokeVoidAsync("processConnectionsRender", ret);
+    }
+
+    public class ConnectionClientModel
+    {
+        public string Parent { get; set; }
+        public List<Connection> Connections { get; set; } = new List<Connection>();
+
+        public class Connection
+        {
+            public string To { get; set; }
+            public string Class { get; set; }
+        }            
+    }
+
+    public string ColorClassForProcessBlock(EntityProcess.Stage step)
+    {
+        if (step.IsFinalStep) { return "danger"; }
+        if (step.IsFinalStep && step.Step == Model.Stages.OrderBy(o => o.Step).Last().Step) { return "success"; }
+        return "dark";
+    }
+}

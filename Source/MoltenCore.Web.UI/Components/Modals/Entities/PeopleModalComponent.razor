@@ -1,0 +1,6 @@
+﻿@inherits BaseModalComponent
+<TaggedUsersViewComponent  Id="@Model.Id" Type="@Model.Type"/>
+@code {
+       [Parameter]
+    public PeopleModalStackItem Model { get; set; }
+}

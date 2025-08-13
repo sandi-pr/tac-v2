@@ -1,0 +1,279 @@
+﻿@using System.Threading
+@inherits BaseComponent
+
+<MoltenCore.Web.UI.Components.Controls.DragConfig ChildClass="listing-control-item" ParentClass="listing-section" ContainerClass="listing-editor" />
+@if (ListingType == ListingTypes.ListingSettings)
+{
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <h4 class="card-title bg-dark" style="padding: 10px; padding-left: 10px; "><i class="fad fa-cogs"></i> <strong>Listing Settings</strong></h4>
+                <div class="card-body">
+                    <div class="row">
+                        <Dropdown Title="Default Display" GetValue="@(()=>{ return GetDefaultView(); })" OnChange="@((x) => { SetDefaultView((ListingViewDisplayMode)x) ;})" Items="@(Enum.GetValues<ListingViewDisplayMode>().Select(s => new ListItem(s.ToString().AddSpaces(), s, s.EnumIcon())).ToList())" IsValid="@(()=>{return new ValidationResponse(true);})" />
+                        <Dropdown Title="Sort By" GetValue="@(()=>{ return GetSortField(); })" OnChange="@((x) => { SetSortField((string)x) ;})" Items="@(Type.GetProperties().Where(w => !w.Meta().Private).Select(s => new ListItem(s.Meta().DisplayName, s.Name, s.Meta().Icon)).ToList())" IsValid="@(()=>{return new ValidationResponse(true);})" />
+                        <Dropdown Title="Sort Directon" GetValue="@(()=>{ return GetSortDescending(); })" OnChange="@((x) => { SetSortDescending((bool)x) ;})" Items="@(new ListItem[]{ new ListItem("Ascending", false, "fad fa-sort-up"), new ListItem("Descending", true, "fad fa-sort-down") }.ToList())" IsValid="@(()=>{return new ValidationResponse(true);})" />
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+@if(ListingType == ListingTypes.TableColumns)
+{
+    <ListingEditorTableComponent Editor="@this" />
+}
+@if(ListingType == ListingTypes.ListPills)
+{
+    <ListingEditorListComponent Editor="@this" />
+}
+
+@code {
+    [Parameter]
+    public Type Type { get; set; }
+
+    [Parameter]
+    public PreferenceLevel Level { get; set; } = PreferenceLevel.User;
+
+    [Parameter]
+    public ListingTypes ListingType { get; set; }
+
+    public List<PropertyInfo> Preferences { get; set; }
+
+    public List<PropertyInfo> Active
+    {
+        get
+        {
+            return Preferences.Where(w => GetEnabled(w)).ToList();
+        }
+    }
+
+    public List<PropertyInfo> Enabled
+    {
+        get
+        {
+            return Preferences.Where(w => GetAllowed(w) && !GetEnabled(w)).ToList();
+        }
+    }
+
+    public List<PropertyInfo> Disabled
+    {
+        get
+        {
+            return Preferences.Where(w => !GetAllowed(w) && !GetEnabled(w)).ToList();
+        }
+    }
+
+    public enum ListingTypes
+    {
+        [PropMeta(Icon = "fad fa-cogs")]
+        ListingSettings,
+        [PropMeta(Icon = "fad fa-table")]
+        TableColumns,
+        [PropMeta(Icon = "fad fa-list")]
+        ListPills,
+        [PropMeta(Icon = "fad fa-credit-card-blank")]
+        Grid,
+        [PropMeta(Icon = "fad fa-columns")]
+        Kanban
+    }
+
+    public string GetName(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.DisplayName);
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (string)GetValue(pi, metaProp);
+    }
+
+    public string GetIcon(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.Icon);
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (string)GetValue(pi, metaProp);
+    }
+
+    public bool GetEnabled(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.ShowOnTable);
+        if (ListingType == ListingTypes.ListPills) { pref = nameof(PropMeta.ShowOnList); }
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (bool)GetValue(pi, metaProp);
+    }
+
+    public ListingViewDisplayMode GetDefaultView()
+    {
+        var pref = nameof(TypeMeta.DefaultListingDisplayMode);
+        var metaProp = typeof(TypeMeta).GetProperty(pref);
+        return (ListingViewDisplayMode)GetTypeValue(metaProp);
+    }
+
+    public string GetSortField()
+    {
+        var pref = nameof(TypeMeta.AutoSortBy);
+        var metaProp = typeof(TypeMeta).GetProperty(pref);
+        return (string)GetTypeValue(metaProp);
+    }
+
+    public bool GetSortDescending()
+    {
+        var pref = nameof(TypeMeta.SortDescending);
+        var metaProp = typeof(TypeMeta).GetProperty(pref);
+        return (bool)GetTypeValue(metaProp);
+    }
+
+    public void SetDefaultView(ListingViewDisplayMode value)
+    {
+        var pref = nameof(TypeMeta.DefaultListingDisplayMode);
+        var metaProp = typeof(TypeMeta).GetProperty(pref);
+        SetValue(metaProp, value, Level);
+    }
+
+    public void SetSortDescending(bool value)
+    {
+        var pref = nameof(TypeMeta.SortDescending);
+        var metaProp = typeof(TypeMeta).GetProperty(pref);
+        SetValue(metaProp, value, Level);
+    }
+
+     public void SetSortField(string value)
+    {
+        var pref = nameof(TypeMeta.AutoSortBy);
+        var metaProp = typeof(TypeMeta).GetProperty(pref);
+        SetValue(metaProp, value, Level);
+    }
+
+    public int GetIndex(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.TableIndex);
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (int)GetValue(pi, metaProp);
+    }
+
+    public bool GetAllowed(PropertyInfo pi)
+    {
+        var pref = nameof(PropMeta.AllowOnTable);
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        return (bool)GetValue(pi, metaProp);
+    }
+
+    public void SetGroup(PropertyInfo pi, string group)
+    {
+        var metaProp = typeof(PropMeta).GetProperty(nameof(PropMeta.Group));
+        SetValue(pi, metaProp, group,Level);
+    }
+    public void SetIndex(PropertyInfo pi, int index)
+    {
+        var metaProp = typeof(PropMeta).GetProperty(nameof(PropMeta.TableIndex));
+        SetValue(pi, metaProp, index,Level);
+    }
+
+    public void SetAllowed(PropertyInfo pi, bool index)
+    {
+        var metaProp = typeof(PropMeta).GetProperty(nameof(PropMeta.AllowOnTable));
+        SetValue(pi, metaProp, index,Level);
+    }
+
+    public void SetEnabled(PropertyInfo pi, bool index)
+    {
+        var pref = nameof(PropMeta.ShowOnTable);
+        if (ListingType == ListingTypes.ListPills) { pref = nameof(PropMeta.ShowOnList); }
+        var metaProp = typeof(PropMeta).GetProperty(pref);
+        SetValue(pi, metaProp, index,Level);
+    }
+
+    protected override void OnInitialized()
+    {
+        Preferences = Type.GetProperties().Where(w => !w.Meta().Private).ToList();
+        Utility.DragDroppedHandler = (id, dest, index) =>
+        {
+            DragDroppedHandler(id, dest, index);
+        };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+        }
+        await JSRuntime.InvokeVoidAsync("initDraggables");
+    }
+
+    public void DragDroppedHandler(string id, string dest, int index)
+    {
+        var pi = Preferences.FirstOrDefault(f => f.Name == id.Replace("Property_", ""));
+        var group = dest.Replace("Section_", "").Replace("______", " ");
+        var items = new List<PropertyInfo>();
+        if(pi != null && group != null)
+        {
+            if (group == "Active") { items = Active; }
+            if (group == "Enabled") { items = Enabled; }
+            if (group == "Disabled") { items = Disabled; }
+
+            var oldgroup = new List<PropertyInfo>();
+            if (Active.Contains(pi)) { oldgroup = Active; }
+            if (Enabled.Contains(pi)) { oldgroup = Enabled; }
+            if (Disabled.Contains(pi)) { oldgroup = Disabled; }
+
+            if (group == "Active") { SetEnabled(pi, true); }
+            if (group == "Enabled") { SetEnabled(pi, false); SetAllowed(pi, true); }
+            if (group == "Disabled") { SetEnabled(pi, false);SetAllowed(pi, false); }
+            if(!oldgroup.Contains(pi))
+            {
+                SetGroup(pi, group);
+                items.Insert(index, pi);
+                foreach(var item in items)
+                {
+                    SetIndex(item,items.IndexOf(item));
+                }
+
+                foreach(var item in oldgroup)
+                {
+                    SetIndex(item,oldgroup.IndexOf(item));
+                }
+            }
+            else
+            {
+                if (index == -1) { index = 0; }
+                if (oldgroup.Count < 2) { index = 0; }
+                oldgroup.Remove(pi);
+                oldgroup.Insert(index, pi);
+                foreach(var item in oldgroup)
+                {
+                    SetIndex(item,oldgroup.IndexOf(item));
+                }
+            }
+
+            UpdateUI();
+        }
+    }
+        public object GetTypeValue(PropertyInfo metaProp, PreferenceLevel? level = null)
+    {
+        var specific = level != null && level != Level;
+        if (level == null) { level = Level; }
+        var x = TypePreferenceItem.GetPreference(Type, metaProp, metaProp.GetValue(Type.Meta()), level.Value);
+        if (specific && x == null) { return null; }
+        if (x == null) { return metaProp.GetValue(Type.Meta()); }
+        return x;
+    }
+     public void SetValue(PropertyInfo metaProp, object value, PreferenceLevel level)
+    {
+        TypePreferenceItem.SetPreference(Type, metaProp, value, level);
+    }
+
+
+        public object GetValue(PropertyInfo entityProp, PropertyInfo metaProp, PreferenceLevel? level = null)
+    {
+        var specific = level != null && level != Level;
+        if (level == null) { level = Level; }
+        var x = PropertyPreferenceItem.GetPreference(entityProp, metaProp, metaProp.GetValue(entityProp.Meta()), level.Value);
+        if (specific && x == null) { return null; }
+        if (x == null) { return metaProp.GetValue(entityProp.Meta()); }
+        return x;
+    }
+
+    public void SetValue(PropertyInfo entityProp, PropertyInfo metaProp, object value, PreferenceLevel level)
+    {
+        PropertyPreferenceItem.SetPreference(entityProp, metaProp, value, level);
+    }
+}

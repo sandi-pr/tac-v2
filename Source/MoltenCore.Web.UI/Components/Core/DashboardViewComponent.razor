@@ -1,0 +1,98 @@
+﻿@using MoltenCore.Web.UI.Components.DashboardWidgets;
+@using ChartJs.Blazor.ChartJS.BarChart;
+@using ChartJs.Blazor.ChartJS.PolarAreaChart;
+@using ChartJs.Blazor.Charts
+@using ChartJs.Blazor.ChartJS.PieChart
+@using ChartJs.Blazor.ChartJS.LineChart
+@using ChartJs.Blazor.ChartJS.Common.Properties
+@using ChartJs.Blazor.Util
+
+@inherits BaseComponent
+<UIUtilityComponent Parent="this" @ref="@Utility" />
+<CascadingValue Value="@Utility">
+    @if (!HasLoaded)
+    {
+        <LoadingViewComponent Text="Loading dashboard data.." />
+    }
+    else
+    {
+        <MoltenCore.Web.UI.Components.Controls.DragConfig ChildClass="dash-cell" ContainerClass="dash-cont" ParentClass="data-row" />
+        <div class="dash-cont">
+            <div class="row dash-row">
+                @foreach (var group in Context.Groups)
+                {
+                    foreach (var column in group.Columns)
+                    {
+                        <div class="col-md-@column.Width dash-cell">
+                            @foreach (var item in column.Items)
+                            {
+                                    @if (item is DashboardCounterGroupChart)
+                                    {
+                                        <DashboardCounterGroupChartComponent ShowBenchmark="@Context.ShowBenchmark" Context="@Context.GetItemContext(item)" />
+                                    }
+                                    else if (item is DashboardXYDateTimeChart)
+                                    {
+                                        <DashboardXYDateTimeChartComponent ShowBenchmark="@Context.ShowBenchmark" Context="@Context.GetItemContext(item)" />
+                                    }
+                                    else if (item is DashboardTable)
+                                    {
+                                        <DashboardTableComponent ShowBenchmark="@Context.ShowBenchmark" Context="@Context.GetItemContext(item)" />
+                                    }
+                                    else if (item is DashboardCounter)
+                                    {
+                                        <DashboardCounterComponent ShowBenchmark="@Context.ShowBenchmark" Context="@Context.GetItemContext(item)" />
+                                    }
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
+    }
+    @if (@Context.ShowBenchmark)
+    {
+        <div> @(@Context.EndedLaunch - @Context.StartedLaunch)</div>
+    }
+
+</CascadingValue>
+@code {
+
+    [Parameter]
+    public string Type { get; set; }
+
+    [Parameter]
+    public DashboardViewContext Context { get; set; }
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        if (Context == null && Type != null)
+        {
+            Context = UIFactory.Dashboard(Type, Session);
+        }
+        else if (ControllerViewGroup != null && ControllerViewName != null)
+        {
+            var result = CoreUI.ControllerPaths.Find(ControllerViewGroup, ControllerViewName);
+            Context = result.GetView<DashboardViewContext>(Session, this);
+        }
+        Context.ShowBenchmark = NavigationManager.Uri.ToString().Contains("benchmark=");
+        Context.StartedLaunch = DateTime.Now;
+        Context.View = this;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+
+        if (HasLoaded && !Context.DataLoaded && Context != null)
+        {
+            await Context.LoadData();
+        }
+    }
+
+    public async Task Invoke(Action action)
+    {
+        InvokeAsync(action);
+    }
+}

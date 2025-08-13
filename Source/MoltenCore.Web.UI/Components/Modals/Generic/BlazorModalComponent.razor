@@ -1,0 +1,39 @@
+﻿@inherits BaseModalComponent
+ @Component()
+
+@code {
+    public ModalView Modal { get; set; }
+    public string Title { get; set; }
+    public Type Type { get; set; }
+
+    ColorType ConfirmColor = ColorType.Primary;
+    ColorType Color = ColorType.Dark;
+    ColorType CancelColor = ColorType.Secondary;
+    SizeType Size = SizeType.Large;
+    LocationType Location = LocationType.Center;
+    int i = 0;
+
+    public RenderFragment Component()
+    {
+        if (Type == null) { return null; }
+        return new RenderFragment(builder =>
+        {
+            builder.OpenComponent(i, Type);
+            builder.CloseComponent();
+        });
+    }
+    public async Task<AlertResponse> Show(Type compnentType, string title, SizeType size = SizeType.Default, ColorType color = ColorType.Dark, LocationType location = LocationType.Center)
+    {
+        i++;
+        Color = color;
+        Location = location;
+        Size = size;
+        Title = title;
+        Modal.Result = null;
+        await UpdateUI();
+        var response = await Modal.ShowForResult();
+        Type = null;
+        StateHasChanged();
+        return (response as AlertResponse) ?? new AlertResponse();
+    }
+}

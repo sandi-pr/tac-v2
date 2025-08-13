@@ -1,0 +1,81 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<controls:DetailsViewControl xmlns="http://xamarin.com/schemas/2014/forms" 
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+              xmlns:controls="clr-namespace:MoltenCore.Mobile.UI.Controls"
+                 xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+             x:Class="MoltenCore.Mobile.UI.Controls.ListingControl">
+  <ContentView.Content>
+        <Grid ColumnDefinitions="*" RowDefinitions="*"  BackgroundColor="{Static ui:ShellTheme.Background}">
+            <StackLayout Padding="10,10,10,10">
+                <Frame CornerRadius="2" Padding="0,0,0,0" Margin="0,0,0,0" HasShadow="False" BackgroundColor="Transparent" BorderColor="Transparent">
+                    <StackLayout Orientation="Horizontal" Spacing="0" Margin="0,0,0,0" Padding="0,0,0,0">
+                        <Button Margin="0,0,0,0" CornerRadius="0" TextColor="White" Command="{Binding AddCommand}" IsVisible="{Binding Model.CanAdd}" BackgroundColor="{x:Static ui:ShellTheme.Success}" FontFamily="{StaticResource FontAwesome}"  FontSize="11"  WidthRequest="43" Text="{x:Static ui:FontAwesomeIcons.Plus}"  />
+                        <Button Margin="0,0,0,0" CornerRadius="0" TextColor="White" Command="{Binding RefreshCommand}" BackgroundColor="{x:Static ui:ShellTheme.Dark}" FontFamily="{StaticResource FontAwesome}" FontSize="11"  WidthRequest="43" Text="{x:Static ui:FontAwesomeIcons.Circle}" />
+                        <Button Margin="0,0,0,0" CornerRadius="0" TextColor="White" Command="{Binding FiltersCommand}" IsVisible="{Binding Model.HasFilters}" BackgroundColor="{x:Static ui:ShellTheme.Purple}" FontFamily="{StaticResource FontAwesome}" FontSize="11" WidthRequest="43" Text="{x:Static ui:FontAwesomeIcons.Filter}"/>
+                        <Button Margin="0,0,0,0" CornerRadius="0" TextColor="White" Command="{Binding SortCommand}" IsVisible="{Binding Model.CanSort}" BackgroundColor="{x:Static ui:ShellTheme.Info}" FontFamily="{StaticResource FontAwesome}" FontSize="11" WidthRequest="43" Text="{x:Static ui:FontAwesomeIcons.Sort}"/>
+                        <Button Margin="0,0,0,0" CornerRadius="0" TextColor="White" Command="{Binding DownloadCommand}"  IsVisible="{Binding Model.CanDownload}" BackgroundColor="{x:Static ui:ShellTheme.Danger}" FontFamily="{StaticResource FontAwesome}" FontSize="11" WidthRequest="43" Text="{x:Static ui:FontAwesomeIcons.Download}"  />
+
+                        <Button Margin="0,0,0,0" CornerRadius="0" TextColor="White" Command="{Binding ScanCommand}" IsVisible="{Binding Model.CanScan}" HorizontalOptions="EndAndExpand" BackgroundColor="{x:Static ui:ShellTheme.Brown}" FontSize="11" FontFamily="{StaticResource FontAwesome}" WidthRequest="43" Text="{x:Static ui:FontAwesomeIcons.BarcodeScan}"  />
+                        <Button Margin="0,0,0,0" CornerRadius="0" TextColor="Black" Command="{Binding SearchCommand}" IsVisible="{Binding Model.CanSearch}" HorizontalOptions="End" BackgroundColor="{x:Static ui:ShellTheme.Secondary}" FontSize="11" FontFamily="{StaticResource FontAwesome}" WidthRequest="43" Text="{x:Static ui:FontAwesomeIcons.Search}"  />
+                    </StackLayout>
+                </Frame>
+                <CollectionView SelectionMode="Single" SelectionChanged="CollectionGrid_SelectionChanged" Scrolled="CollectionGrid_Scrolled"  BackgroundColor="{Static ui:ShellTheme.Background}" x:Name="CollectionGrid" IsVisible="{Binding ShowGrid}"  Grid.ColumnSpan="2" Grid.Row="3"  ItemsSource="{Binding Data}" Margin="0,5,0,0" ItemsLayout="VerticalGrid, 2">
+                    <CollectionView.ItemTemplate>                        
+                        <DataTemplate>
+                            <ContentView BackgroundColor="Transparent">
+                                <Frame HasShadow="False" Padding="2,2,2,2" Margin="10,10,10,10" BackgroundColor="White">
+                                    <StackLayout BackgroundColor="Transparent" Padding="20,20,20,20">
+                                        <Frame  BackgroundColor="{Binding AvatarColor}" HorizontalOptions="CenterAndExpand" WidthRequest="50" HeightRequest="50" CornerRadius="50">
+                                            <Label TextColor="White" HorizontalOptions="CenterAndExpand" VerticalOptions="CenterAndExpand" FontSize="30" Text="{Binding AvatarText}" />
+                                        </Frame>
+                                        <Label Margin="0,10,0,0" HorizontalOptions="CenterAndExpand" FontSize="15" Text="{Binding Title}" />
+                                        <Label HorizontalOptions="CenterAndExpand" FontSize="12" Text="{Binding SubTitle}" />
+                                    </StackLayout>
+                                </Frame>
+                            </ContentView>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+                <ListView BackgroundColor="{Static ui:ShellTheme.Background}" x:Name="Listing" Scrolled="ListView_Scrolled" IsVisible="{Binding ShowList}" ItemAppearing="ListView_ItemAppearing" Grid.ColumnSpan="2" Grid.Row="3"  Margin="0,5,0,0" HasUnevenRows="true" ItemsSource="{Binding ListData}" ItemSelected="ListView_ItemSelected">
+
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <ViewCell>
+                                <StackLayout Margin="0,0,0,10" BackgroundColor="{x:Static ui:ShellTheme.Background}">
+                                    <Frame CornerRadius="4" Padding="8,5,8,5" BackgroundColor="White" HasShadow="False">
+                                        <StackLayout Orientation="Vertical" Spacing="0">
+                                            <StackLayout Orientation="Horizontal">
+                                                <StackLayout IsVisible="{Binding ShowAvatar}"  WidthRequest="50" MinimumWidthRequest="50">
+                                                    <Frame HorizontalOptions="Fill" IsVisible="{Binding ShowAvatar}" BackgroundColor="{Binding AvatarColor}" Margin="0,5,5,5" Padding="0,0,0,0" WidthRequest="45" HeightRequest="45" CornerRadius="45">
+                                                        <StackLayout WidthRequest="45" HorizontalOptions="CenterAndExpand" VerticalOptions="CenterAndExpand" Padding="0,0,0,0" Spacing="0">
+                                                            <Label IsVisible="{Binding ShowInitials}" TextColor="White" HorizontalOptions="FillAndExpand" VerticalOptions="FillAndExpand" FontSize="15" Text="{Binding AvatarText}" />
+                                                            <ui:CssFontClassLabel IsVisible="{Binding ShowIcon}" TextColor="White" HorizontalOptions="FillAndExpand" VerticalOptions="FillAndExpand" FontFamily="{Static ui:FontAwesomeIcons.Font}" FontSize="10" CssFont="{Binding AvatarIcon}" />
+                                                            <Image Aspect="AspectFill" WidthRequest="45" HeightRequest="45"  HorizontalOptions="FillAndExpand" VerticalOptions="FillAndExpand" IsVisible="{Binding ShowImage}"  Source="{Binding AvatarUrl}" />
+                                                        </StackLayout>
+                                                    </Frame>
+                                                </StackLayout>
+
+                                                <StackLayout Spacing="1">
+                                                        <Label LineBreakMode="TailTruncation" MaxLines="1" TextColor="{x:Static ui:ShellTheme.Primary}" FontAttributes="Bold" FontSize="16" Text="{Binding Title}" Margin="0,0,0,0" />
+
+                                                    <Label  IsVisible="{Binding SubTitleIsVisible}" TextColor="{x:Static ui:ShellTheme.Dark}" FontSize="14" Text="{Binding SubTitle}" Margin="0,0,0,0" />
+                                                        <Label IsVisible="{Binding StatusIsVisible}" MaxLines="1"  TextColor="LightGray" FontAttributes="Bold" FontSize="12" Text="{Binding Status}" Margin="0,0,0,2" VerticalOptions="Center" />
+                                                </StackLayout>
+                                            </StackLayout>
+                                            <ui:ListingItemHeadingGridView />
+                                                
+
+                                        </StackLayout>
+                                    </Frame>
+                                </StackLayout>
+                            </ViewCell>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </StackLayout>
+            <Frame IsVisible="{Binding IsBusy}" CornerRadius="0" BackgroundColor="{Static ui:ShellTheme.LoadingBackground}" >
+                <ActivityIndicator Color="{Static ui:ShellTheme.Primary}" Scale="0.25" IsRunning="True" />
+            </Frame>
+        </Grid>
+    </ContentView.Content>
+</controls:DetailsViewControl>

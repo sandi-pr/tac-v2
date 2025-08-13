@@ -1,0 +1,52 @@
+﻿@using Newtonsoft.Json
+@inherits CoreFormControl
+
+    <FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" Title="@Title" Help="@Help">
+        @if (ReadOnly)
+        {
+            <input type="text" class="form-control" value="@GetValue()" disabled="">
+        }
+        else
+        {
+            @if (Items.Any())
+            {
+                <input autocomplete="off" type="text" data-typeahead="@ItemsDataString()" class="form-control @ValidationCssClass()" data-provide="tagsinput" data-value="@Indexes()" @oninput="@((e) => OnChange(e.Value))" @onchange="@((x) => { OnChange(x.Value); })" />
+
+            }
+            else
+            {
+                <input autocomplete="off" type="text" class="form-control @ValidationCssClass()" data-provide="tagsinput" value="@GetValue()" @oninput="@((e) => OnChange(e.Value))" @onchange="@((x) => { OnChange(x.Value); })" />
+            }
+        }
+        </FieldWrapper>
+
+
+@code 
+{
+    [Parameter]
+    public List<ListItem> Items { get; set; } = new List<ListItem>();
+    protected override void OnInitialized()
+    {
+
+    }
+
+    public string ItemsDataString()
+    {
+        return JsonConvert.SerializeObject(Items.Select(s => new { name = s.Title, value = s.Value }));
+    }
+
+    public string Indexes()
+    {
+        var ret = new List<object>();
+        var items = GetValue()?.ToString().Split(',').ToList() ?? new List<string>();
+        foreach(var item in items)
+        {
+            var s = Items.FirstOrDefault(s => s.Value.Equals(item));
+            if(s != null)
+            {
+                ret.Add(new { name = s.Title, value = s.Value });
+            }
+        }
+        return JsonConvert.SerializeObject(ret);
+    }
+}

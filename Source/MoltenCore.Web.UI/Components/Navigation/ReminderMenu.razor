@@ -1,0 +1,153 @@
+﻿@inherits BaseComponent
+@if (Reminders.Count > 0)
+{
+    <li title="" data-placement="left" data-provide="tooltip" data-original-title="Reminders" class="dropdown d-none d-md-block">
+        <span class="topbar-btn" data-toggle="dropdown" aria-expanded="false">
+            <i class="fad fa-stopwatch"></i>
+        @if (Alerts > 0)
+        {
+            <span class="badge badge-danger badge-sm" style=" position: relative;  top: -10px; font-size: 10px; line-height: 12px; ">@Alerts</span>
+        }
+        </span>
+        <div class="dropdown-menu dropdown-menu-right " x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 65px; left: -312px;max-width: 450px;">
+            <h6 class="dropdown-header">Reminders</h6>
+            <div class="media-list media-list-divided media-list-hover media-list-xs" style="        max-height: 290px; overflow-y: auto;    width: 450px!important">
+                @foreach (var reminder in Reminders.Where(w => !w.Complete).OrderBy(s => s.DueDate))
+                {
+                    <a class="media" href="#">
+                        @if(reminder.ModelId == null)
+                        {
+                           <Avatar ExtraCssClass="ReminderColor(reminder)" User="@reminder.Creator.ToModel()" />
+                        }
+                        else
+                        {
+                            <span class="@ReminderAvatarClass(reminder)" style="background-color:@TypeColor(reminder)"><i class="text-white @TypeClass(reminder)"></i></span>   
+                        }
+                        <div class="media-body">
+                            <p>
+                                <strong>@(reminder.TaskName)</strong>
+                                <time class="float-right" style="@ReminderDateStyle(reminder)">@(reminder.DueDate.Value.ToString("dd/MM/yyyy"))</time>
+                            </p>
+                            <p class="text-truncate">@(reminder.Description)</p>
+                            <div style=" text-align: right;">
+                                <a href="#" class="btn btn-xs btn-danger btn-outline" style="margin-left: 5px;" @onclick="()=>{ Remove(reminder); }">Remove</a>
+                                <a href="#" class="btn btn-xs btn-info btn-outline" style="margin-left: 5px;" @onclick="()=>{ Edit(reminder); }">Edit</a>
+                                 <a href="#" class="btn btn-xs btn-success btn-outline" style="margin-left: 5px;" @onclick="()=>{ View(reminder); }">View</a>
+                            </div>
+                        </div>
+                    </a>
+                }
+            </div>
+        </div>
+    </li>
+}
+
+@code {
+    public List<TaskListItem> Reminders { get; set; } = new List<TaskListItem>();
+    public int Alerts { get; set; } = 0;
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if(Session.CurrentUser != null)
+        {
+            Reminders = Session.Data.Set<TaskListItem>().Where(w => w.DueDate != null && w.Creator.Id == Session.CurrentUser.Id && !w.Complete).ToList();
+            Alerts = Reminders.Where(w => w.DueDate != null &&  w.DueDate < DateTime.Now.Date || w.DueDate == DateTime.Now.Date).Count();
+            RequiresSecondaryDrawAfterLoad = true;
+        }
+    }
+
+    public async Task View(TaskListItem reminder)
+    {
+
+    }
+
+    public async Task Remove(TaskListItem reminder)
+    {
+
+    }
+
+    public async Task Edit(TaskListItem reminder)
+    {
+        await EditEntity(reminder, "Subject,Date,Description");
+    }
+
+    public string DateText(TaskListItem reminder)
+    {
+        if(reminder.DueDate.Value.Date < DateTime.Now.Date)
+        {
+            return RelativeDate(reminder.DueDate.Value.Date);
+        }
+        return reminder.DueDate.Value.ToString("dd/MM/yyyy");
+    }
+
+    public  string RelativeDate(DateTime theDate)
+    {
+        var span = DateTime.Now - theDate;
+        if (span.Days > 365)
+        {
+            var years = (span.Days / 365);
+            if (span.Days % 365 != 0)
+                years += 1;
+            return $"about {years} {(years == 1 ? "year" : "years")} ago";
+        }
+        if (span.Days > 30)
+        {
+            var months = (span.Days / 30);
+            if (span.Days % 31 != 0)
+                months += 1;
+            return $"about {months} {(months == 1 ? "month" : "months")} ago";
+        }
+        if (span.Days > 0)
+            return $"about {span.Days} {(span.Days == 1 ? "day" : "days")} ago";
+        if (span.Hours > 0)
+            return $"about {span.Hours} {(span.Hours == 1 ? "hour" : "hours")} ago";
+        if (span.Minutes > 0)
+            return $"about {span.Minutes} {(span.Minutes == 1 ? "minute" : "minutes")} ago";
+        if (span.Seconds > 5)
+            return $"about {span.Seconds} seconds ago";
+
+        return span.Seconds <= 5 ? "about 5 seconds ago" : string.Empty;
+    }
+
+    public string ReminderDateStyle(TaskListItem reminder)
+    {
+        if(reminder.DueDate.Value.Date < DateTime.Now.Date)
+        {
+            return "color:red;";
+        }
+        return "";
+    }
+
+    public string ReminderAvatarClass(TaskListItem reminder)
+    {
+        if(reminder.DueDate.Value.Date < DateTime.Now.Date)
+        {
+            return "avatar status-danger";
+        }
+        if(reminder.DueDate.Value.Date == DateTime.Now.Date)
+        {
+            return "avatar status-warning";
+        }
+        if(reminder.DueDate.Value > DateTime.Now.Date)
+        {
+            return "avatar status-success";
+        }
+        return "avatar status-success";
+    }
+
+    public string TypeClass(TaskListItem reminder)
+    {
+        if (reminder.ModelType == null) { return "fad fa-tasks"; }
+        var t = BaseDB.GetDBTypeFromName(reminder.ModelType);
+        var meta = t.Meta();
+        return meta.Icon;
+    }
+
+    public string TypeColor(TaskListItem reminder)
+    {
+        if (reminder.ModelType == null) { return "#3498db"; }
+        var t = BaseDB.GetDBTypeFromName(reminder.ModelType);
+        var meta = t.Meta();
+        return meta.Color;
+    }
+}

@@ -1,0 +1,159 @@
+﻿@inherits CoreFormControl
+
+<FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" Title="@Title" Help="@Help">
+    @if (ReadOnly)
+    {
+        <input type="text" class="form-control" value="@DisplayValue()" disabled="">
+    }
+    else
+    {
+        var boundary = "scrollParent";
+        if (Modal) { boundary = "viewport"; }
+        <div class="dropdown bootstrap-select @ValidationCssClass()">
+            <button type="button" data-boundary="@boundary" class="btn dropdown-toggle"  data-container="body" data-toggle="dropdown" role="button" title="@DisplayValue()" aria-expanded="false">
+                <div class="filter-option">
+                    <div class="filter-option-inner">
+                        <div class="filter-option-inner-inner">
+                            @if (DisplayIcon() != null && DisplayIcon().Length > 0)
+                            {<i class="@DisplayIcon()"></i>}@DisplayValue()
+                        </div>
+                    </div>
+                </div>
+            </button><div class="dropdown-menu"  role="combobox" x-placement="bottom-start">
+                         <div class="bs-searchbox">
+                             <input type="text" @oninput="@((__e) => Search = __e.Value.ToString())" class="form-control" autocomplete="off" role="textbox" aria-label="Search">
+                             <div class="btn-group btn-group-justified btn-group-toggle" data-toggle="buttons" style="        margin-top: 10px; display: none;">
+                                 <label @onclick="@(()=> { ChangeModes(Modes.Duotone); })" class="btn btn-xs btn-info active" style="font-size: 10px;">
+                                     <input type="radio" name="options" id="option3" autocomplete="off" style="font-size: 10px;">DuoTone
+                                 </label>
+                                 <label @onclick="@(()=> { ChangeModes(Modes.Regular); })" class="btn btn-xs btn-info" style="font-size: 9px;">
+                                     <input type="radio" name="options" id="option1" autocomplete="off" checked="">Regular
+                                 </label>
+                                 <label @onclick="@(()=> { ChangeModes(Modes.Brands); })" class="btn btn-xs btn-info" style="font-size: 10px;">
+                                     <input type="radio" name="options" id="option2" autocomplete="off" style="">Brands
+                                 </label>
+                                 <label @onclick="@(()=> { ChangeModes(Modes.Solid); })" class="btn  btn-xs btn-info" style="font-size: 10px;">
+                                     <input type="radio" name="options" id="option3" autocomplete="off">Solid
+                                 </label>
+                                 <label @onclick="@(()=> { ChangeModes(Modes.Light); })" class="btn  btn-xs btn-info" style="font-size: 10px;">
+                                     <input type="radio" name="options" id="option3" autocomplete="off">Light
+                                 </label>
+                             </div>
+                         </div>
+
+                <div class="inner show" role="listbox" aria-expanded="false" tabindex="-1" style="max-height: 354px; overflow-y: auto; min-height: 0px;">
+                    <ul class="dropdown-menu inner show">
+                        @foreach (var item in Items.Where(w => w.Title.ToLower().Contains(Search.ToLower())).Take(350))
+                        {
+                            <li class="@SelectedClass(item)">
+                                <a @onclick="@(() => ChangeSelection(item))" role="option" class="dropdown-item" aria-disabled="false" tabindex="0" aria-selected="false">
+                                    <span class="ti-check check-mark"></span><span class="text">
+                                        @if (item.Icon != null)
+                                        {<i class="@item.Icon"></i>}@item.Title
+                                    </span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    }
+</FieldWrapper>
+
+
+@code
+{
+    public enum Modes
+    {
+        Regular,
+        Light,
+        Duotone,
+        Brands,
+        Solid
+    }
+
+    public Modes Mode = Modes.Duotone;
+
+    public List<ListItem> Items { get; set; }
+
+    public string Search { get; set; } = "";
+
+    ListItem _SelectedItem;
+    public ListItem SelectedItem
+    {
+        get
+        {
+            var val = GetValue();
+            if(_SelectedItem == null)
+            {
+                _SelectedItem = AllItems.FirstOrDefault(s => s.Value.Equals(val));
+            }                
+            return _SelectedItem;
+        }
+    }
+
+    protected override Task OnInitializedAsync()
+    {
+        AllItems = CoreUI.IconListPicker();
+        ChangeModes(Modes.Duotone);
+        return base.OnInitializedAsync();
+    }
+
+    List<ListItem> AllItems = new List<ListItem>();
+    public async Task ChangeModes(Modes mode)
+    {
+        Mode = mode;
+        if (Mode == Modes.Light)
+        {
+            Items = AllItems.Where(w => w.Value.ToString().StartsWith("fal")).ToList();
+        }
+        if (Mode == Modes.Solid)
+        {
+            Items = AllItems.Where(w => w.Value.ToString().StartsWith("fas")).ToList();
+        }
+        if (Mode == Modes.Duotone)
+        {
+            Items = AllItems.Where(w => w.Value.ToString().StartsWith("fad")).ToList();
+        }
+        if (Mode == Modes.Regular)
+        {
+            Items = AllItems.Where(w => w.Value.ToString().StartsWith("far")).ToList();
+        }
+        if (Mode == Modes.Brands)
+        {
+            Items = AllItems.Where(w => w.Value.ToString().StartsWith("fab")).ToList();
+        }
+        UpdateUI();
+    }
+
+    public string SelectedClass(ListItem value)
+    {
+        if (value.Value == SelectedItem?.Value)
+        {
+            return "selected active";
+        }
+        return "";
+    }
+
+    public void ChangeSelection(ListItem value)
+    {
+        _SelectedItem = null;
+        OnChange(value.Value);
+    }
+
+    public string DisplayValue()
+    {
+        return SelectedItem?.Title ?? "Please Select..";
+    }
+
+    public string DisplayIcon()
+    {
+        return SelectedItem?.Icon;
+    }
+
+    protected override void OnInitialized()
+    {
+        
+    }
+}

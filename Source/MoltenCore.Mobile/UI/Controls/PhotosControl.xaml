@@ -1,0 +1,50 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<controls:DetailsViewControl xmlns="http://xamarin.com/schemas/2014/forms" 
+             xmlns:controls="clr-namespace:MoltenCore.Mobile.UI.Controls"
+             xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MoltenCore.Mobile.UI.Controls.PhotosControl">
+  <ContentView.Content>
+        <Grid>
+            <Grid HorizontalOptions="FillAndExpand" Padding="{Binding Padding}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackLayout  IsVisible="{Binding ShowGrid}" Orientation="Horizontal" Spacing="0" Margin="0,0,0,5">
+               </StackLayout>
+                <CollectionView IsVisible="{Binding ShowGrid}" Grid.ColumnSpan="2" Grid.Row="1" SelectionMode="Single" SelectionChanged="CollectionView_SelectionChanged"  ItemsSource="{Binding Data}" ItemsLayout="VerticalGrid, 3">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Frame Padding="2,2,2,2" Margin="0,0,0,3" BackgroundColor="Transparent">
+                                <Grid BackgroundColor="Transparent" Padding="3,3,3,3">
+                                    <Image BackgroundColor="Transparent"  Source="{Binding ThumbUrl}" Aspect="AspectFill" HeightRequest="100"  WidthRequest="60" />
+                                </Grid>
+                            </Frame>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+                <CarouselView  VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand"  x:Name="Swiper" Grid.ColumnSpan="2" Grid.Row="1" IsVisible="{Binding ShowSwiper}" ItemsSource="{Binding Data}">
+                    <CarouselView.ItemTemplate>
+                        <DataTemplate>
+                            <StackLayout VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand">
+                                <ui:PinchToZoomContainer  VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand">
+                                    <ui:PinchToZoomContainer.Content>
+                                        <Image  VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand" Source="{Binding Url}" />
+                                    </ui:PinchToZoomContainer.Content>
+                                </ui:PinchToZoomContainer>                                    
+                            </StackLayout>
+                        </DataTemplate>
+                    </CarouselView.ItemTemplate>
+                </CarouselView>
+            </Grid>
+            <Frame IsVisible="{Binding IsBusy}" BackgroundColor="White" VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand" Padding="0,0,0,0">
+                <Frame Padding="10,10,10,10" BackgroundColor="#0b9dd1" WidthRequest="100" CornerRadius="5" IsClippedToBounds="true" HeightRequest="100" HorizontalOptions="Center" VerticalOptions="Center">
+                    <StackLayout>
+                        <ActivityIndicator Color="#ffffff" Visual="Material" IsRunning="true" VerticalOptions="CenterAndExpand" HorizontalOptions="CenterAndExpand" />
+                    </StackLayout>
+                </Frame>
+            </Frame>
+        </Grid>
+    </ContentView.Content>
+</controls:DetailsViewControl>

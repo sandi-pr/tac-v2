@@ -1,0 +1,129 @@
+﻿@inherits CoreFormControl
+
+<FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" IsValid="@IsValid" Title="@Title" Help="@Help">
+    @{
+        PullNumber();
+    }
+    @if (ReadOnly)
+    {
+        <div class="input-group">
+            <div class="input-group-prepend">
+                <span class="input-group-text">@Settings.Current().Platform.Currency</span>
+            </div>
+            <input type="number" value="@InputValue" class="form-control" disabled>
+        </div>
+    }
+    else
+    {
+        <div class="input-group">
+            <div class="input-group-prepend">
+                <span class="input-group-text">@Settings.Current().Platform.Currency</span>
+            </div>
+            <input type="number" value="@InputValue" @oninput="@((e) => UserEnteredText(e.Value?.ToString()))" class="form-control @ValidationCssClass()">
+        </div>
+    }
+</FieldWrapper>
+
+
+@code 
+{
+    [Parameter]
+    public Type NumberType { get; set; }
+    protected override void OnInitialized()
+    {
+        OnNumberChange = (x) =>
+        {
+            Changed(x?.ToString());
+        };
+        PullNumber();
+
+    }
+
+    string LastInputText = "";
+    public async Task UserEnteredText(string text)
+    {
+
+        LastInputText = text;
+        await Task.Delay(650);
+        if (text == LastInputText)
+        {
+            OnNumberChange(text);
+        }
+    }
+
+    public void PullNumber()
+    {
+        var val = GetValue();
+        try
+        {
+            if (val == null)
+            {
+                InputValue = "0.00";
+            }
+            else
+            {
+                if (NumberType == typeof(decimal))
+                {
+                    var v = (decimal)val;
+                    InputValue = Math.Round(v, 2).ToString();
+                }
+                if (NumberType == typeof(decimal?))
+                {
+                    var v = (decimal?)val;
+                    InputValue = Math.Round(v.Value, 2).ToString();
+                }
+                if (NumberType == typeof(double))
+                {
+                    var v = (double)val;
+                    InputValue = Math.Round(v, 2).ToString();
+                }
+                if (NumberType == typeof(double?))
+                {
+                    var v = (double?)val;
+                    InputValue = Math.Round(v.Value, 2).ToString();
+                }
+            }
+        }
+        catch
+        {
+            InputValue = "0.00";
+        }
+
+    }
+    string InputValue;
+    public void Changed(string val)
+    {
+        InputValue = val;
+        if (val == null || val == "") { val = "0"; }
+        val = val.Replace(Settings.Current().Platform.Currency, "");
+        val = val.Trim();
+        if (val.EndsWith(".")) { val = val.Replace(".", ""); }
+        val = val.Trim();
+        if (NumberType == typeof(decimal))
+        {
+            decimal output = 0;
+            var parsed = decimal.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(decimal?))
+        {
+            decimal output = 0;
+            var parsed = decimal.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(double))
+        {
+            double output = 0;
+            var parsed = double.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(double?))
+        {
+            double output = 0;
+            var parsed = double.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+    }
+
+    public Action<object> OnNumberChange = (x) => { };
+}

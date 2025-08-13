@@ -1,0 +1,754 @@
+﻿@inherits BaseComponent
+<style>
+    .main-content {
+        padding: 0px;
+    }
+
+    .site-footer {
+        display: none;
+    }
+
+    body {
+        overflow-x: hidden;
+    }
+</style>
+<UIUtilityComponent Parent="this" @ref="@Utility" />
+<aside class="aside aside-lg aside-expand-lg">
+            <header class="media-list-header b-0">
+                <form class="lookup lookup-lg w-100 bb-1 border-light">
+                    <input @oninput="@((x) => { SearchChanged((string)x.Value); })" class="w-100 no-radius no-border py-30" type="text" placeholder="Search..." data-provide="media-search">
+                </form>
+            </header>
+
+    <div class="aside-body pt-0" style="overflow-y:auto">
+        <div class="media-list media-list-divided media-list-hover">
+
+            <div class="media-list-body">
+                @if (true)
+                {
+                    List<Room> roomFilter = null;
+                    if(SearchTerm != null)
+                    {
+                        roomFilter = Rooms.Where(w => (w.Name != null && w.Name.Contains(SearchTerm)) || w.Members.Where(w => w.AssignedTo.FirstName.Contains(SearchTerm) || w.AssignedTo.LastName.Contains(SearchTerm) || w.AssignedTo.Email.Contains(SearchTerm) || w.AssignedTo.PhoneNumber.Contains(SearchTerm)).Any()).ToList();
+                    }
+                    else
+                    {
+                        roomFilter = Rooms.ToList();
+                    }
+                    @foreach (var room in roomFilter)
+                    {
+                        var name = room.Name;
+                        <a @onclick="@(()=> { ChangeRoom(room); })" style="padding: 5px;" class="media align-items-center @ActiveChatCss(room)" href="#">
+                            @if (room.Type == Room.RoomType.Personal)
+                            {
+                                var otherGuy = room.Members.SingleOrDefault(w => w.AssignedTo?.Id != Session.CurrentUser.Id).AssignedTo;
+                                if (otherGuy != null)
+                                {
+                                    name = otherGuy.DisplayName;
+                                    <Avatar User="@otherGuy.ToModel()" />
+                                }
+                            }
+                            else
+                            {
+                                <span class="avatar status-success">
+                                    <img src="../assets/img/avatar/1.jpg" alt="...">
+                                </span>
+                            }
+                            <div class="media-body">
+                                <div class="flexbox align-items-center">
+                                    <strong class="title">@name</strong>
+                                    <time style="font-size:10px;" datetime="@room.LastMessageRecieved.ToString("yyyy-MM-dd HH:mm:ss")">@GetPrettyDate(room.LastMessageRecieved)</time>
+                                </div>
+                                <p class="text-truncate">@room.LastMessage</p>
+                            </div>
+                        </a>
+                    }
+                }
+            </div>
+            <footer class="media-list-footer b-0" style="position: fixed; bottom: 0;">
+                <div class="right" style="  padding: 10px;">
+                    <a @onclick="@(()=> { NewChat(); })" href="#" style="width: 37px; text-align: center; padding-top: 3px; padding-bottom: 3px; padding-left: 0px; padding-right: 0px;" data-provide="tooltip" title="" data-original-title="New Chat" class="btn btn-primary" data-placement="right"><i class="fad fa-edit"></i></a>
+                </div>
+            </footer>
+
+        </div>
+    </div>
+
+    <button class="aside-toggler"></button>
+</aside>
+<!-- END Page aside -->
+
+
+<div class="main-content">
+    @if (true)
+    {
+        @if (CurrentRoom != null)
+        {
+            <div class="card card-bordered flex-column" style="min-width: 100%;  margin-bottom: 0px; ">
+                <!--
+                |‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒
+                | Chat header
+                |‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒
+                !-->
+                <header class="flexbox align-items-center p-12 pr-20 bg-lighter bb-1 border-light">
+                    <div class="media align-items-center p-0">
+                        <a href="#">
+                            <Avatar User="CurrentRoom.User" />
+                        </a>
+                        <div class="media-body">
+                            <h6><a href="#">@CurrentRoom.User.DisplayName</a></h6>
+                            @if(CurrentRoom.Status == "Typing..")
+                            {
+                        <small>@CurrentRoom.Status <span class="spinner-dots" style="  margin: auto; "> <span style="width:5px;height:5px;" class="dot1"></span> <span style="width: 5px;height: 5px;" class="dot2"></span> <span style="width: 5px; height: 5px;" class="dot3"></span> </span></small>
+                            }   
+                            else
+                            {
+                                <small>@CurrentRoom.Status</small>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="dropdown">
+                        <a class="text-lighter" data-toggle="dropdown" href="#"><i class="ti-more-alt rotate-90"></i></a>
+                        <div class="dropdown-menu dropdown-menu-right">
+                            @if (Settings.Current().Features.Social)
+                            { 
+                                <a class="dropdown-item" href="#"><i class="fad fa-user"></i> Profile</a>
+                            }
+                            <a class="dropdown-item" href="#"><i class="fad fa-copy"></i> File History</a>
+                            <a class="dropdown-item" href="#"><i class="fad fa-mail-bulk"></i> Send Email</a>
+                        </div>
+                    </div>
+                </header>
+                <!--
+                |‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒
+                | Chat content
+                |‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒
+                !-->
+                <div class="flex-grow" id="chat-content" style="overflow-y:auto">
+                    @if (!CurrentRoom.NoPrevious && CurrentMessages.Count + 1 > (PageSize))
+                    {
+                        <div style="padding: 10px; text-align: center; padding-top: 20px;  ">
+                            @if (PreviousMode)
+                            {
+                                <div class="spinner-dots" style="  margin: auto; ">
+                                    <span class="dot1"></span>
+                                    <span class="dot2"></span>
+                                    <span class="dot3"></span>
+                                </div>
+                            }
+                            else
+                            {
+                                <a class="btn btn-sm btn-dark" @onclick="@(()=> { LoadPrevious(); })" href="#"><i class="fad fa-sync"></i> Load More..</a>
+                            }
+                        </div>
+                    }
+                    @if (CurrentRoom.Draws == 0 && CurrentMessages.Count == 0)
+                    {
+                        <div style="padding: 10px; text-align: center; padding-top: 60px; ">
+                            <div class="spinner-dots" style="  margin: auto; ">
+                                <span class="dot1"></span>
+                                <span class="dot2"></span>
+                                <span class="dot3"></span>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        var lastOther = CurrentMessages.Where(w => !w.OtherUser && w.Seen).OrderBy(o => o.Ref).LastOrDefault();
+                        foreach (var group in CurrentMessages.ToList().GroupBy(g => g.Date.Date))
+                        {
+                            <div class="chat-message-block media media-meta-day">@group.Key.ToString("dddd, dd MMMM yyyy")</div>
+                            @foreach (var message in group)
+                            {
+                                <div style=padding-top:0px;padding-bottom:3px; class="media media-chat @ReverseCss(message)">
+                                    @if(message.OtherUser)
+                                    {
+                                        <Avatar ExtraCssClass="align-self-start" User="message.From" />
+                                    }
+
+                                    <div class="media-body">
+
+                                        @if (message.File != null && message.File.HasFile)
+                                        {
+                                            var path = Session.ConvertToWebPath(message.File.FilePath);
+                                            if (path.ToLower().EndsWith("png") || path.ToLower().EndsWith("jpg") || path.ToLower().EndsWith("jpeg") || path.ToLower().EndsWith("gif"))
+                                            {
+                                                <p  @onclick="@(()=> { this.Lightbox(path); })" style="text-align:center;padding: 5px;border-radius: 3px;width: 100%;">
+                                                    <div style="width: 400px;height: 300px;cursor:pointer;border-radius:3px;background: url(@path);background-size: cover;background-position: center;">
+                                                        <p style="  margin: auto;  background: #000000ab; color: white; vertical-align: bottom;  margin: 5px; "> @message.File.OriginalFileName</p>
+                                                    </div>
+                                                </p>
+                                            }
+                                            else
+                                            {
+                                                <p style="" class="">
+                                                    <i class="fad fa-paperclip" style="margin-right: 5px;"></i>
+                                                    @message.File.OriginalFileName
+                                                    <span class="badge badge-dark" style="margin-left: 10px;top: -2px;">@message.File.FileSizeString()</span>
+                                                    <div class="dropdown" style=" float: right;margin-left: 12px;">
+                                                        <a class="text-@AlternateDropdownButtonColor(message)" href="#" data-toggle="dropdown" aria-expanded="false"><i class="ti-more-alt rotate-90"></i></a>
+                                                        <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: -147px;">
+                                                            <a class="dropdown-item" href="#"><i class="fad fa-download"></i> Download</a>
+                                                            <a class="dropdown-item" href="#"><i class="fad fa-eye"></i> Preview</a>
+                                                        </div>
+                                                    </div>
+                                                </p>
+                                            }
+                                            
+                                        }
+                                        else
+                                        {
+                                            <p>@Message(message.Message)</p>
+                                        }
+                                        <p style="margin:0px;" class="meta">
+                                            <time style="font-size:10px;" datetime="2018">
+                                            @GetPrettyDate(message.Date)
+                                                @if(message == lastOther)
+                                                {
+                                                    <i class="fad fa-check-circle text-dark" style="margin-left:10px"></i>
+                                                }
+                                            </time>
+                                        </p>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    }
+                </div>
+                <!--
+                |‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒
+                | Chat footer
+                |‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒‒
+                !-->
+                <footer class="publisher">
+                    <Avatar ExtraCssClass="align-self-start" User="Session.CurrentUser.ToModel()" />
+                    <input class="publisher-input" @onkeyup="@((x)=> { KeyUp(x.Key); })" @bind="ChatInput" rows="1" placeholder="Write something">
+                    <div class="align-self-end gap-items">
+                        <a @onclick="@(()=> { SendFile(); })" class="publisher-btn" href="#"><i class="fad fa-paperclip"></i></a>
+                        <a @onclick="@(()=> { Send(); })" class="publisher-btn" href="#"><i class="fad fa-paper-plane"></i></a>
+                    </div>
+                </footer>
+            </div>
+        }
+        else
+        {
+            <div class="row" style="width:100%;">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <h3 style="text-align:center">No Chat Selected</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+    }
+</div>
+
+@code {
+    ChatLogic Chat { get; set; }
+    // Room CurrentRoom { get; set; }
+    List<MessageModel> CurrentMessages { get; set; }
+    int PageSize = 30;
+    protected override async Task OnInitializedAsync()
+    {
+        Chat = Session.ChatLogic();
+        Setup();
+    }
+
+    public async Task Setup()
+    {
+        if (Rooms.Any())
+        {
+            string id = "";
+            NavigationManager.TryGetQueryString<string>("id", out id);
+            Room room = null;
+            if (id != null && id != "")
+            {
+                room = Rooms.SingleOrDefault(s => s.Id == new Guid(id));
+            }
+            else
+            {
+                room = Rooms.First();
+            }
+            await ChangeRoom(room, true);
+        }
+        StartTimer(0.3);
+    }
+
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+    }
+
+    public override async Task TimerTicked()
+    {
+        try
+        {
+            if (CurrentRoom != null)
+            {
+                UpdateRoomStatus();
+                await UpdateMessages();
+            }
+        }
+        catch (Exception e)
+        {
+            var x = "";
+        }
+    }
+
+
+    public class MessageModel
+    {
+        public string Message { get; set; }
+        public User From { get; set; }
+        public DateTime Date { get; set; }
+        public bool Seen { get; set; }
+        public bool OtherUser { get; set; }
+        public int Ref { get; set; }
+        public UploadedFile File { get; set; }
+    }
+
+    public class RoomModel
+    {
+        public User User { get; set; }
+        public string Status { get; set; } = "...";
+        public Guid Id { get; set; }
+        public long Draws = 0;
+        public bool NoPrevious = false;
+    }
+
+    public RoomModel CurrentRoom { get; set; }
+
+    public string SearchTerm { get; set; }
+    public void SearchChanged(string value)
+    {
+        SearchTerm = value;
+        LastUIChanged = DateTime.Now.AddDays(-1);
+
+    }
+    public List<Room> _Rooms;
+    DateTime LastRoomUpdate = DateTime.Now.AddSeconds(-20);
+    public List<Room> Rooms
+    {
+        get
+        {
+            if (_Rooms != null && LastRoomUpdate > DateTime.Now.AddSeconds(-5)) { return _Rooms; }
+
+            _Rooms = Chat.Rooms("").AsNoTracking().Include(s => s.Creator).Include(o => o.Members).ThenInclude(o => o.AssignedTo).OrderByDescending(o => o.LastMessageRecieved).ToList();
+            LastRoomUpdate = DateTime.Now;
+            return _Rooms;
+        }
+    }
+
+    public MarkupString Message(string message)
+    {
+        try
+        {
+            var ret = message;
+            var emjoi = CoreUI.AssetPaths.Emoji.Emojis();
+            foreach (var e in emjoi)
+            {
+                ret = ret.Replace(e.Key, "<img style='height:16px;' src='" + e.Value + "' />");
+            }
+            return (MarkupString)ret;
+        }
+        catch
+        {
+            return (MarkupString)message;
+        }
+    }
+
+    public async Task ScrollToBottom()
+    {
+        await JSRuntime.InvokeAsync<bool>("scrollToBottom", "chat-content");
+    }
+
+    public async Task SetupRoom()
+    {
+        await JSRuntime.InvokeAsync<bool>("roomSetup");
+    }
+
+    public async Task ScrollToTop()
+    {
+        await JSRuntime.InvokeAsync<bool>("scrollToTop", "chat-content");
+    }
+
+    public async Task FindBottom()
+    {
+        await JSRuntime.InvokeAsync<bool>("findBottom", "chat-content");
+    }
+
+    DateTime LastTyping = DateTime.Now;
+    public async Task KeyUp(string x)
+    {
+        if (x == "Enter")
+        {
+            await Send();
+        }
+        else
+        {
+            Chat.Typing(CurrentRoom.Id);
+        }
+    }
+
+    public string ChatInput { get; set; }
+    public static object MessageAddBlock = new object();
+
+    public bool Sending = false;
+    public bool Updating = false;
+
+    public async Task SendFile()
+    {
+        var file = await this.FileUpload("Send File", "Select a file to send to " + CurrentRoom.User + ".", "*", "Send");
+        if(file.Confirmed)
+        {
+            if(file.File != null)
+            {
+                var path = System.IO.Path.GetTempFileName();
+                System.IO.File.WriteAllBytes(path, file.File);
+                var msg = Chat.Send(file.Filename, CurrentRoom.Id, path, file.Filename);
+                await Sound(BaseComponent.Sounds.Pop3);
+            }
+        }
+    }
+    public async Task Send()
+    {
+        while (Sending)
+        {
+            await Task.Delay(1);
+        }
+        if (!String.IsNullOrEmpty(ChatInput))
+        {
+            Sending = true;
+            var chat = ChatInput;
+            ChatInput = null;
+            await UpdateUI(1);
+            while (Updating)
+            {
+                await Task.Delay(1);
+            }
+            Task.Run(delegate {
+                var sent = Chat.Send(chat, CurrentRoom.Id);
+                if (sent == null)
+                {
+                    ChatInput = chat;
+                }
+                Sound(BaseComponent.Sounds.Pop3);
+            });
+            await ScrollToBottom();
+            Sending = false;
+            //await Task.Delay(250);
+            //await UpdateMessages();
+        }
+    }
+    DateTime LastUIChanged = DateTime.Now.AddSeconds(-100);
+    public async Task UpdateMessages(bool forceScroll = false)
+    {
+        if (Updating) { return; }
+        while (Sending)
+        {
+            await Task.Delay(1);
+        }
+        bool playSound = false;
+        Updating = true;
+        try
+        {
+            List<RoomMessage> next = null;
+
+            if(!PreviousMode)
+            {
+                var co = int.MaxValue;
+                var last = CurrentMessages.LastOrDefault();
+                if (last != null)
+                {
+                    co = last.Ref;
+                }
+                if (co == int.MaxValue)
+                {
+                    next = Chat.MessagesBefore(CurrentRoom.Id, co, PageSize).Include(s => s.Room).ThenInclude(s => s.Members).ThenInclude(s=>s.AssignedTo).AsNoTracking().ToList();
+                    if (next.Count < PageSize) { CurrentRoom.NoPrevious = true; }
+                }
+                else
+                {
+                    next = Chat.MessagesAfter(CurrentRoom.Id, co, PageSize).Include(s => s.Room).ThenInclude(s => s.Members).ThenInclude(s => s.AssignedTo).AsNoTracking().ToList();
+                }
+                if (next.Where(w => w.Creator.Id != Session.CurrentUser.Id).Any() && CurrentRoom.Draws > 0) { playSound = true; }
+            }
+            else
+            {
+                var first = CurrentMessages.First();
+                next = Chat.MessagesBefore(CurrentRoom.Id, first.Ref, PageSize).Include(s => s.Room).ThenInclude(s => s.Members).ThenInclude(s => s.AssignedTo).AsNoTracking().ToList();
+                PreviousMode = false;
+                if(next.Count == 0)
+                {
+                    CurrentRoom.NoPrevious = true;
+                }
+            }
+
+            if (next.Any())
+            {
+                await LoadMessage(next.ToList());
+                CurrentRoom.Draws++;
+                await UpdateUI();
+                if(CurrentRoom.Draws == 1)
+                {
+                    await ScrollToBottom();
+                }
+                LastUIChanged = DateTime.Now;
+            }
+            else
+            {
+                if (LastUIChanged < DateTime.Now.AddSeconds(-2))
+                {
+                    LastUIChanged = DateTime.Now;
+                    await UpdateUI();
+                }
+            }
+            Chat.CheckedMessages(CurrentRoom.Id);
+        }
+        catch(Exception e)
+        {
+
+        }
+        Updating = false;
+        if(playSound)
+        {
+            Sound(BaseComponent.Sounds.MessageAlert);
+        }
+    }
+
+    bool PreviousMode = false;
+    public async Task LoadPrevious()
+    {
+        if(!CurrentRoom.NoPrevious)
+        {
+            PreviousMode = true;
+            await UpdateUI();
+        }
+    }
+
+    public async Task LoadMessage(List<RoomMessage> messages)
+    {
+        DateTime? OtherLastCheck = null;
+        if (messages.Any())
+        {
+            var other = messages.First().Room.Members.Where(w => w.AssignedTo.Id != Session.CurrentUser.Id).FirstOrDefault();
+            OtherLastCheck = other.LastCheck;
+        }
+        foreach (var nmsg in messages)
+        {
+            var msg = new MessageModel()
+            {
+                Date = nmsg.Created,
+                Message = nmsg.Message,
+                From = nmsg.Creator.ToModel(),
+                Ref = nmsg.Ref,
+                File = nmsg.File
+
+            };
+            if (nmsg.Creator.Id != Session.CurrentUser.Id)
+            {
+                msg.OtherUser = true;
+            }
+            else
+            {
+                if (OtherLastCheck.HasValue)
+                {
+                    if (OtherLastCheck > nmsg.Created) { msg.Seen = true; }
+                }
+            }
+            CurrentMessages.Add(msg);
+        }
+        CurrentMessages = CurrentMessages.OrderBy(o => o.Ref).ToList();
+    }
+
+    public async Task ChangeRoom(Room room, bool first = false)
+    {
+        CurrentRoom = new RoomModel() { Id = room.Id };
+
+        if (room.Type == Room.RoomType.Personal)
+        {
+            var otherGuy = room.Members.SingleOrDefault(w => w.AssignedTo?.Id != Session.CurrentUser.Id).AssignedTo;
+            if (otherGuy != null)
+            {
+                CurrentRoom.User = otherGuy.ToModel();
+            }
+        }
+        if (CurrentMessages == null) { CurrentMessages = new List<MessageModel>(); }
+        CurrentMessages.Clear();
+        await UpdateUI();
+        await SetupRoom();
+
+        //  await ScrollToTop();
+        //  await Task.Delay(450);
+        //var messages = Chat.RecentMessages(room.Id, 30).Include(f => f.Creator).ToList();
+        //messages.Reverse();
+        //LoadMessage(messages);
+        //await UpdateUI();
+    }
+
+    public async Task NewChat()
+    {
+        var users = new List<DBUser>();
+        var rooms = Chat.Rooms().SelectMany(s => s.Members.Where(w => w.AssignedTo.Id != Session.CurrentUser.Id)).Distinct().ToList();
+        foreach (var user in Session.Data.SafeUsers.OrderBy(s => s.LastName).ToList())
+        {
+            if (!rooms.Where(w => w.AssignedTo?.Id == user.Id).Any() && user != Session.CurrentUser)
+            {
+                users.Add(user);
+            }
+        }
+
+
+        var res = await Utility.UserPicker("Pick a User", users);
+        if (res.Confirmed)
+        {
+            var room = Chat.NewRoom(res.User.Id);
+            ChangeRoom(room);
+            StateHasChanged();
+        }
+
+    }
+    DateTime LastRoomStatusUpdate = DateTime.Now;
+    public void UpdateRoomStatus()
+    {
+        if(LastRoomStatusUpdate < DateTime.Now.AddSeconds(-1))
+        {
+            Task.Run(delegate {
+                LastRoomStatusUpdate = DateTime.Now;
+                var id = CurrentRoom.Id;
+                var status = Chat.MemberStatus(CurrentRoom.Id, CurrentRoom.User.Id);
+                if(CurrentRoom.Id == id)
+                {
+                    if(status.Status != CurrentRoom.Status)
+                    {
+                        CurrentRoom.Status = status.Status;
+                        LastUIChanged = DateTime.Now.AddSeconds(-11);
+                    }
+                    if(status.LastOthercheck.HasValue)
+                    {
+                        CurrentMessages.Where(w => !w.OtherUser && !w.Seen && w.Date < status.LastOthercheck.Value).ToList().ForEach(f => f.Seen = true);
+                    }
+                }
+            });
+        }
+    }
+
+    public string ReverseCss(MessageModel message)
+    {
+        if (message.From.DisplayName == Session.CurrentUser.DisplayName)
+        {
+            return "media-chat-reverse";
+        }
+        return "";
+    }
+
+
+    public string AlternateDropdownButtonColor(MessageModel message)
+    {
+        if (message.From.DisplayName == Session.CurrentUser.DisplayName)
+        {
+            return "white";
+        }
+        return "dark";
+    }
+
+    public string TooltipPlacement(MessageModel message)
+    {
+        if (message.From.DisplayName == Session.CurrentUser.DisplayName)
+        {
+            return "left";
+        }
+        return "right";
+    }
+
+    public string ActiveChatCss(Room room)
+    {
+        if (CurrentRoom == null) { return ""; }
+        if (room.Id == CurrentRoom.Id)
+        {
+            return "active";
+        }
+        return "";
+    }
+    public string GetPrettyDate(DateTime d)
+    {
+        // 1.
+        // Get time span elapsed since the date.
+        TimeSpan s = DateTime.Now.Subtract(d);
+
+        // 2.
+        // Get total number of days elapsed.
+        int dayDiff = (int)s.TotalDays;
+
+        // 3.
+        // Get total number of seconds elapsed.
+        int secDiff = (int)s.TotalSeconds;
+
+        // 4.
+        // Don't allow out of range values.
+        if (dayDiff < 0 || dayDiff >= 31)
+        {
+            return null;
+        }
+
+        // 5.
+        // Handle same-day times.
+        if (dayDiff == 0)
+        {
+            // A.
+            // Less than one minute ago.
+            if (secDiff < 60)
+            {
+                return "just now";
+            }
+            // B.
+            // Less than 2 minutes ago.
+            if (secDiff < 120)
+            {
+                return "1 minute";
+            }
+            // C.
+            // Less than one hour ago.
+            if (secDiff < 3600)
+            {
+                return string.Format("{0} mins",
+                    Math.Floor((double)secDiff / 60));
+            }
+            // D.
+            // Less than 2 hours ago.
+            if (secDiff < 7200)
+            {
+                return "1 hour ago";
+            }
+            // E.
+            // Less than one day ago.
+            if (secDiff < 86400)
+            {
+                return string.Format("{0} hours",
+                    Math.Floor((double)secDiff / 3600));
+            }
+        }
+        // 6.
+        // Handle previous days.
+        if (dayDiff == 1)
+        {
+            return "yesterday";
+        }
+        if (dayDiff < 7)
+        {
+            return string.Format("{0} days",
+                dayDiff);
+        }
+        if (dayDiff < 31)
+        {
+            return string.Format("{0} weeks",
+                Math.Ceiling((double)dayDiff / 7));
+        }
+        return null;
+    }
+}

@@ -1,0 +1,31 @@
+﻿<header class="header bg-ui-general">
+    <div class="header-info">
+        <h1 class="header-title">
+            <strong>@ViewBag.Title</strong>
+        </h1>
+        <div class="right gap-items-2">
+
+        </div>
+        <div style="
+    width: 100%;
+">
+            @{
+                var ui = ViewBag.UIContext as UIContext;
+            }
+            <ol class="breadcrumb breadcrumb-arrow">
+                @foreach (var crumb in ui.Breadcrumb)
+                {
+                    <li class="breadcrumb-item"><a href="#">@crumb.Name</a></li>
+                }
+            </ol>
+        </div>
+    </div>
+</header>
+<div class="main-content">
+    <div>
+        <div class="callout callout-warning" role="alert">
+            <h5>@ViewBag.Title</h5>
+            <p>@ViewBag.Message</p>
+        </div>
+    </div>
+</div>

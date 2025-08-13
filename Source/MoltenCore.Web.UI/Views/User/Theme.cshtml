@@ -1,0 +1,45 @@
+﻿@model string
+@{
+    Layout = null;
+    var theme = CoreData.Themes.CurrentTheme();
+    if(Model != null)
+    {
+        theme = CoreData.Themes.Current().FirstOrDefault(f => f.Id == Model) ?? theme;
+    }
+}
+
+ <style id="theme-container">
+            :root{
+                --primary:@(theme.PrimaryColor);
+                --secondary:@(theme.SecondaryColor);
+                --danger:@(theme.DangerColor);
+                --success:@(theme.SuccessColor);
+                --warning:@(theme.WarningColor);
+                --info:@(theme.InfoColor);
+
+                --purple:@(theme.PurpleColor);
+                --pink:@(theme.PinkColor);            
+                --cyan:@(theme.CyanColor);          
+                --dark:@(theme.DarkColor);
+                --teal:@(theme.TealColor);
+                --orange:@(theme.OrangeColor);
+                --brown:@(theme.BrownColor);
+
+                --dark-siderbar:@(theme.DarkSidebarAccentColor);
+
+                --primary-pale:@(theme.PalePrimaryColor);
+                --secondary-pale:@(theme.PaleSecondaryColor);
+                --danger-pale:@(theme.PaleDangerColor);
+                --success-pale:@(theme.PaleSuccessColor);
+                --warning-pale:@(theme.PaleWarningColor);
+                --info-pale:@(theme.PaleInfoColor);
+
+                --purple-pale:@(theme.PalePurpleColor);
+                --pink-pale:@(theme.PalePinkColor);            
+                --cyan-pale:@(theme.PaleCyanColor);          
+                --dark-pale:@(theme.PaleDarkColor);
+                --teal-pale:@(theme.PaleTealColor);
+                --orange-pale:@(theme.PaleOrangeColor);
+                --brown-pale:@(theme.PaleBrownColor);
+            }
+        </style>

@@ -1,0 +1,36 @@
+﻿@inherits BaseModalComponent
+    <div class="row">
+        <div class="col-md-6">
+            <hr class="d-md-none">
+
+            <div class="form-group">
+                <label>Address</label>
+                <input type="text" class="form-control" value="@Model.MapLocation.Name" disabled="">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <hr class="d-md-none">
+
+            <div class="form-group">
+                <label>Latitude</label>
+                <input type="text" class="form-control" value="@Model.MapLocation.Latitiude" disabled="">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <hr class="d-md-none">
+
+            <div class="form-group">
+                <label>Longitude</label>
+                <input type="text" class="form-control" value="@Model.MapLocation.Longitude" disabled="">
+            </div>
+        </div>
+    </div>
+<div>
+    <MoltenCore.Web.UI.Components.Controls.MapComponent CenterPoint="@(new LatLng(Model.MapLocation.Latitiude, Model.MapLocation.Longitude))" Controls="false" @ref="@Model.Map" OnCenterChanged="@Model.OnCenterChanged" />
+</div>
+
+
+@code {
+    [Parameter]
+    public MapLocationPickerStackItem Model { get; set; }
+}

@@ -1,0 +1,208 @@
+﻿@using System.Linq.Dynamic.Core
+@using MoltenCore.Web.UI.Components.Core.ListingView
+@inherits BaseComponent
+
+<div class="row gantt-cont">
+    <div class="col-md-3">
+        <div class="gant nobar" style="    height: 80px;">
+            <div class="h-100">
+                <div class="btn-group w-100" role="group" aria-label="Basic example">
+
+                    @foreach (var x in Modes)
+                    {
+                        var xx = "btn-secondary";
+                        if(x == Mode)
+                        {
+                            xx = "btn-dark";
+                        }
+                        <button type="button" class="btn @xx" @onclick="@(()=>{ Toggle(x); })">
+                            <i class="@x.EnumIcon()"></i>
+                            <div>
+                                @x
+                            </div>
+                            </button>
+
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="gant gant-menu nobar" style="overflow-x:hidden">
+            <div class="lanes">
+            </div>
+            <div class="tasks" style="max-width:100%;">
+                @{
+                    var mcursor = 1;
+                }
+                @foreach (var project in Model.Projects)
+                    {
+                        mcursor++;
+                        <div class="task project bg-@project.Color.ToString().ToLower()" style="grid-row:@mcursor;grid-column-start:1;grid-column-end:1">@project.Name</div>
+                        @foreach (var epic in project.Epics)
+                        {
+                            mcursor++;
+                            <div class="task epic ml-1 bg-@epic.Color.ToString().ToLower()" style="grid-row:@mcursor;grid-column-start:1;grid-column-end:1">@epic.Name</div>
+                            foreach (var ms in epic.Milestones)
+                            {
+                                mcursor++;
+                                <div class="task milestone ml-2 bg-@ms.Color.ToString().ToLower()" style="grid-row:@mcursor;grid-column-start:1;grid-column-end:1">@ms.Name</div>
+                                foreach (var item in ms.Tasks)
+                                {
+                                    mcursor++;
+                                    var col = Model.Dates.IndexOf(item.Start.Date) + 1;
+                                    <div class="task ml-3 bg-@item.Color.ToString().ToLower()" @onclick="(()=>{ ScrollToItem(item) ;})" style="grid-row:@mcursor;grid-column-start:1;grid-column-end:1"><i class="@item.Icon"></i> @item.Name</div>
+                                }
+                            }
+                        }
+                    }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9">
+        @if (Mode == DateModes.Day)
+        {
+            <GanttDayViewComponent Gantt="this" />
+        }
+        @if (Mode == DateModes.Week)
+        {
+            <GanttWeekViewComponent Gantt="this" />
+        }
+        @if (Mode == DateModes.Month)
+        {
+            <GanttMonthViewComponent Gantt="this" />
+        }
+                @if (Mode == DateModes.Quarter)
+        {
+            <GanttQuarterViewComponent Gantt="this" />
+        }
+
+    </div>
+</div>
+
+@code {
+    public enum DateModes
+    {
+        [PropMeta(Icon = "fad fa-calendar-day")]
+        Day,
+        [PropMeta(Icon = "fad fa-calendar-week")]
+        Week,
+        [PropMeta(Icon = "fad fa-calendar-star")]
+        Month,
+        [PropMeta(Icon = "fad fa-calendar")]
+        Quarter
+    }
+    public List<DateModes> Modes { get; set; } = Enum.GetValues<DateModes>().ToList();
+    public DateModes Mode { get; set; }
+    [Parameter]
+    public ListingViewComponent2 Listing { get; set; }
+    [Parameter]
+    public Func<IQueryable<BaseEntity>> Query { get; set; }
+
+    public bool UserMode { get; set; } = true;
+
+    public Func<GanttTask, int> GetItemOffset;
+    public async Task ScrollToItem(GanttTask item)
+    {
+        var off = GetItemOffset(item);
+        await JSRuntime.InvokeVoidAsync("scrollGantt", off);
+    }
+
+    public async Task Toggle(DateModes mode)
+    {
+        Mode = mode;
+        await UpdateUI();
+        await JSRuntime.InvokeVoidAsync("setupGant");
+    }
+
+    public GantModel Model { get; set; }
+
+    protected override void OnInitialized()
+    {
+        LoadData();
+        base.OnInitialized();
+    }
+
+    public void LoadData()
+    {
+        var logic = Listing.Context.DataType.GetBaseEntityLogic();
+        Model = logic.GetGanttModels(Session, Query().Cast<BaseEntity>());
+        Model.AutoSize();
+    }
+
+    public async Task Clicked(GanttTask item)
+    {
+        var options = new List<ListItem>();
+        if (item.ShiftHandler != null) { options.Add(new ListItem("Shift left", "move_left", "fad fa-arrow-from-right")); }
+        if (item.ResizeHander != null) { options.Add(new ListItem("Resize", "resize", "fad fa-arrows-alt-h")); }
+        if (item.ShiftHandler != null) { options.Add(new ListItem("Shift Right", "move_right", "fad fa-arrow-from-left")); }
+        if (item.AllowAssignment && item.Context is BaseEntity) { options.Add(new ListItem("Assign", "assign", "fad fa-users")); }
+        if (item.Context is BaseEntity) { options.Add(new ListItem("View Details", "details", "fad fa-browser")); }
+
+        var pick = await SelectionSheet("Actions", options, "Cancel", SizeType.Default, ColorType.Dark, LocationType.Center, SelectionSheetDisplayMode.Grid);
+        if(pick.Confirmed)
+        {
+            if (pick.Item.Value.Equals("details")) { await EntityDetails(item.Context as BaseEntity); }
+            if (pick.Item.Value.Equals("move_right")) 
+            {
+                var result = item.ShiftHandler(new GanttItem.MoveRequest() { Entity = item.Context, Session = Session, Offset = 1 });
+                if(result.Success)
+                {
+                    item.Start = item.Start.AddDays(1); 
+                    item.End = item.End.AddDays(1);  
+                }                    
+            }
+            if (pick.Item.Value.Equals("move_left"))
+            {
+                var result = item.ShiftHandler(new GanttItem.MoveRequest() { Entity = item.Context, Session = Session, Offset = -1 });
+                if(result.Success)
+                {
+                    item.Start = item.Start.AddDays(-1);
+                    item.End = item.End.AddDays(-1);   
+                }                    
+            }
+            if (pick.Item.Value.Equals("assign"))
+            {
+                var e = item.Context as BaseEntity;
+                if(item.Users.Any())
+                {
+                    await EntityPeople(e.Id.ToString(), e.GetType().Name);
+                }
+                else
+                {
+                    await EntityPeople(e.Id.ToString(), e.GetType().Name);
+                }
+                var people = e.Logic(Session).TaggedUsers().Select(s => s.UserId);
+                var users = Session.Data.Users.Where(w => people.Contains(w.Id)).ToList();
+                item.Users = users.Select(s => s.ToModel()).ToList();
+            }
+            if (pick.Item.Value.Equals("resize"))
+            {
+                    var current = (item.End - item.Start).TotalDays;
+                var size = await InputDialogue("Resize", "Set the new size in days.", "Days", InputDialogueInputType.Int, "Days..",  current.ToString());
+                if(size.Confirmed)
+                {
+                    
+                    var result = item.ResizeHander(new GanttItem.ResizeRequest() { Entity = item.Context, Session = Session, Size = (int)size.Inputs[0].GetValue<int>() });
+                    if(result.Success)
+                    {
+                        item.Start = item.Start.AddDays(-1); 
+                        item.End = item.Start.AddDays((int)size.Inputs[0].GetValue<int>());
+                    }                        
+                }
+            }
+
+            await UpdateUI();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            JSRuntime.InvokeVoidAsync("setupGant");
+        }
+        else
+        {
+            JSRuntime.InvokeVoidAsync("resizeGant");
+        }
+    }
+}

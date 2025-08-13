@@ -1,0 +1,189 @@
+﻿@inherits CoreFormControl
+
+<FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" Title="@Title" Help="@Help" Button="Addbutton">
+    @if (ReadOnly)
+    {
+        <input type="text" class="form-control" value="@DisplayValue()" disabled="">
+    }
+    else
+    {
+    <div class="dropdown bootstrap-select @ValidationCssClass()">
+        <button type="button" class="btn dropdown-toggle" data-toggle="dropdown" role="button" title="@DisplayValue()" aria-expanded="false">
+            <div class="filter-option">
+                <div class="filter-option-inner">
+                    <div class="filter-option-inner-inner">
+                        @if (DisplayIcon() != null && DisplayIcon().Length > 0)
+                            {<i class="@DisplayIcon()"></i>}@DisplayValue()
+                        </div>
+                    </div>
+                </div>
+            </button><div class="dropdown-menu" role="combobox" x-placement="bottom-start" style="max-height: 398px; overflow: hidden; min-height: 42px; position: absolute; will-change: top, left; top: 36px; left: 0px;">
+                @if (ValueCount > 8)
+                {
+                    <div class="bs-searchbox">
+                        <input type="text" @oninput="@((__e) => Search = __e.Value.ToString())" placeholder="Search.." class="form-control" autocomplete="off" role="textbox" aria-label="Search">
+                    </div>
+                }
+
+                <div class="inner show" role="listbox" aria-expanded="false" tabindex="-1" style="max-height: 354px; overflow-y: auto; min-height: 0px;">
+                    <ul class="dropdown-menu inner show">
+                        @foreach (var item in Items.Where(w => w.Title.ToLower().Contains(Search.ToLower())).OrderBy(o => o.Title).OrderBy(o => o.ChildItems.Any() ? 1 : 0))
+                        {
+                            if(item.ChildItems.Any())
+                            {
+                                  <li class="dropdown-header optgroup-2" style="background: #465161;  padding-bottom: 5px;  color: white;">
+                                        <span class="text">@item.Title</span>
+                                        <i class="@item.Icon mt-1" style=" float: right; "></i>
+                                  </li>
+                                @foreach (var child in item.ChildItems.OrderBy(o => o.Title))
+                                {
+                                    <li class="@SelectedClass(child)">
+                                        <a @onclick="@(() => ChangeSelection(child))"  @oncontextmenu:preventDefault="true"  @oncontextmenu="@(()=>{ EditItem(child.Value as DictionaryItem); })" role="option" class="dropdown-item" aria-disabled="false" tabindex="0" aria-selected="false">
+                                            <span class="ti-check check-mark"></span><span class="text">  @if (child.Icon != null) {<i class="@child.Icon"></i>
+                                                }
+                                                @child.Title  </span>
+                                        </a>
+                                    </li>
+                                }                                    
+                            }
+                            else
+                            {
+                                <li class="@SelectedClass(item)">
+                                    <a @onclick="@(() => ChangeSelection(item))" @oncontextmenu:preventDefault="true"  @oncontextmenu="@(()=>{ EditItem(item.Value as DictionaryItem); })" role="option" class="dropdown-item" aria-disabled="false" tabindex="0" aria-selected="false">
+                                        <span class="ti-check check-mark"></span><span class="text">  @if (item.Icon != null)  {<i class="@item.Icon"></i>}@item.Title  </span>
+                                    </a>
+                                </li>
+                            }
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    }
+</FieldWrapper>
+@if (false)
+{
+    <li class="dropdown-header optgroup-2" style="background: #465161;  padding-bottom: 5px;  color: white;">
+        <span class="text">Camping</span>
+        <i class="fad fa-check mt-1" style=" float: right; "></i>
+    </li>
+}    
+
+@code
+{
+    public int ValueCount
+    {
+        get
+        {
+            if(Items != null)
+            {
+                var items = Items.Count;
+                var childs = Items.SelectMany(s => s.ChildItems).Count();
+                return items + childs;
+            }
+            return 0;
+        }
+    }
+    [Parameter]
+    public Dictionary Dictionary { get; set; }
+
+    public List<ListItem> Items { get; set; } = new List<ListItem>();
+
+    InputButton Addbutton { get; set; }
+
+    public string Search { get; set; } = "";
+
+    public ListItem SelectedItem
+    {
+        get
+        {
+            var val = GetValue();
+            var all = Items.ToList();
+            all.AddRange(Items.SelectMany(s => s.ChildItems));
+            all.AddRange(Items.SelectMany(s => s.ChildItems).SelectMany(s => s.ChildItems));
+            all.AddRange(Items.SelectMany(s => s.ChildItems).SelectMany(s => s.ChildItems).SelectMany(s => s.ChildItems));
+            var ret = all.FirstOrDefault(s => s.Value.Equals(val));
+            return ret;
+        }
+    }
+
+    public string SelectedClass(ListItem value)
+    {
+        if (value.Value == SelectedItem?.Value)
+        {
+            return "selected active";
+        }
+        return "";
+    }
+
+    public void ChangeSelection(ListItem value)
+    {
+        OnChange(value.Value);
+    }
+
+    public string DisplayValue()
+    {
+        return SelectedItem?.Title ?? "Please Select..";
+    }
+
+    public string DisplayIcon()
+    {
+        return SelectedItem?.Icon;
+    }
+
+    protected override void OnInitialized()
+    {
+        Icon = Dictionary.Icon;
+        Items = new List<ListItem>();
+
+        LoadData();
+        if(Dictionary.HasAddPermission(Session))
+        {
+            Addbutton = new InputButton() { Icon = "fad = fa-plus-square", Tooltip = "Add a new item to the " + Dictionary.Name + " dictionary.", Action = async delegate { NewEntry(); }, Url = "#" };
+        }
+    }
+
+    public void LoadData()
+    {
+        Items = new List<ListItem>();
+        var members = Session.Data.Set<DictionaryItem>().Where(w => w.Dictionary.Id == Dictionary.Id).ToList();
+        foreach(var member in members)
+        {
+            AddDictionaryMember(member);
+        }
+    }
+
+    public void AddDictionaryMember(DictionaryItem member)
+    {
+        if(member.Members == null){Session.Data.Entry(member).Collection(nameof(member.Members)).Load(); }
+        var ret = new ListItem(member.Name, member, member.Icon);
+        Items.Add(ret);
+        if(member.Members != null && member.Members.Any())
+        {
+            foreach(var item in member.Members)
+            {
+                ret.ChildItems.Add(new ListItem(item.Name, item, item.Icon));
+            }
+        }
+    }
+
+ 
+
+    public async Task EditItem(DictionaryItem item)
+    {
+        await EditEntity(item);
+        LoadData();
+        await UpdateUI();
+    }
+
+    public async Task NewEntry()
+    {
+        var added = await Utility.CreateEntity(typeof(DictionaryItem), false, false, Dictionary) as DictionaryItem;
+        if(added != null)
+        {
+            LoadData();
+            ChangeSelection(new ListItem(added.Name, added));
+            await UpdateUI();
+        }
+    }
+}

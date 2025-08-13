@@ -1,0 +1,121 @@
+﻿
+@inherits BaseModal
+<div>
+     @if(Model.Mode == TwoFactorSetupModalStackItem.Modes.Details)
+    {
+        <p>Authenticator access has been configured, you will be required to use secure codes as part of your login process.</p>
+        <div class="row">
+            <div class="col-md-6">
+                <a class="btn btn-danger w-100 btn-sm" href="#" @onclick="@(()=>{ Reset(); })">Disable</a>
+            </div> 
+            <div class="col-md-6">
+                <a class="btn btn-success w-100 btn-sm" href="#" @onclick="@(()=>{ Model.Mode = TwoFactorSetupModalStackItem.Modes.Test; StateHasChanged(); })">Test Code</a>
+            </div>
+        </div>
+    }
+    @if(Model.Mode == TwoFactorSetupModalStackItem.Modes.Setup)
+    {
+        <p>Scan the following QR code in your chosen authenticator app. Supported apps include Google Authenticator and Microsoft Authenticator. Once you have configured your chosen authenticator app, enter your verification code and then click "Confirm Code" to continue. </p>
+        <img src="@Model.QRCode()" style="width:100%;" />
+        @if(ErrorMessage != null)
+        {
+            <div class="text-danger mb-4">@ErrorMessage</div>
+        }
+        <div class="row mr-2 ml-2">
+            <div class="col-md-6"><input type="text" class="form-control" placeholder="Authenticator Code.." @oninput="@((x)=>{ Code = x.Value?.ToString(); })" /></div>
+                 <div class="col-md-6"><div class="col-md-12"> <a class="btn btn-success w-100 btn-sm" href="#" @onclick="@(()=>{ ConfirmCode(); })">Confirm Code</a></div> </div>
+        </div>
+  
+        <div class="row">
+                       
+        </div>
+    }
+     @if(Model.Mode == TwoFactorSetupModalStackItem.Modes.Test)
+    {
+        <p>Enter your authenticator codes below to test them, usefule when moving authenticator settings between app or devices.</p>
+
+        @if(ErrorMessage != null)
+        {
+            <div class="text-danger mb-4">@ErrorMessage</div>
+        }
+         @if(SuccessMessage != null)
+        {
+            <div class="text-success mb-4">@SuccessMessage</div>
+        }
+        <div class="row">
+            <div class="col-md-6"><input type="text" class="form-control" placeholder="Authenticator Code.." @oninput="@((x)=>{ Code = x.Value?.ToString(); })" /></div>
+                 <div class="col-md-6"><a class="btn btn-success w-50 btn-sm" href="#" @onclick="@(()=>{ TestCode(); })">Test Code</a><a class="btn btn-danger w-50 btn-sm" href="#" @onclick="@(()=>{ Model.Mode = TwoFactorSetupModalStackItem.Modes.Details;StateHasChanged(); })">Done</a></div>
+        </div>
+  
+        <div class="row">
+                       
+        </div>
+    }
+    @if(Model.Mode == TwoFactorSetupModalStackItem.Modes.Reset)
+    {
+        <p>Removing your autnenticator access cannot be undone and may result in losing access to your account without help from a system administrator. You can always setup a new authenticator app if you need to.</p>
+             <div class="row">
+            <div class="col-md-6"> <a class="btn btn-success w-100 btn-sm" href="#" @onclick="@(()=>{ Model.Mode = TwoFactorSetupModalStackItem.Modes.Details; StateHasChanged(); })">Cancel</a></div> 
+            <div class="col-md-6"> <a class="btn btn-danger w-100 btn-sm" href="#" @onclick="@(()=>{ Remove(); })">Remove Authenticator</a></div> 
+        </div>
+    }
+</div>
+
+@code{
+    [Parameter]
+    public TwoFactorSetupModalStackItem Model { get; set; }
+    bool setup = false;
+    string Code { get; set; }
+    string ErrorMessage { get; set; }
+        string SuccessMessage { get; set; }
+
+    public async Task Reset()
+    {
+        await Model.Reset();
+        StateHasChanged();
+    }
+
+    public async Task TestCode()
+    {
+        ErrorMessage = null;
+          SuccessMessage = null;
+        var ret = await Model.TestCode(Code);
+        if(!ret)
+        {
+            ErrorMessage = "The code you have entered is invalid, ensure you enter codes promptly as they do expire quickly.";
+        }
+        else
+        {
+             SuccessMessage = "The code you have entered is valid.";
+        }
+        StateHasChanged();
+    }
+
+    public async Task Remove()
+    {
+        await Model.Remove();
+        StateHasChanged();
+    }
+
+    public async Task ConfirmCode()
+    {
+        ErrorMessage = null;
+        var ret = await Model.ConfirmCode(Code);
+        if(!ret)
+        {
+            ErrorMessage = "Invalid code.";
+        }
+        StateHasChanged();
+    }
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if(!setup)
+        {
+            setup = true;
+            await Model.Init();
+            StateHasChanged();
+        }
+    }
+}

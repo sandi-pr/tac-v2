@@ -1,0 +1,135 @@
+﻿@inherits CoreFormControl
+
+<FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" IsValid="@IsValid" Title="@Title" Help="@Help">
+    @if (ReadOnly)
+    {
+        <div class="input-group">
+            <div class="input-group-prepend">
+                <span class="input-group-text">%</span>
+            </div>
+            <input disabled type="number" value="@ParsedValue()" class="form-control">
+        </div>
+    }
+    else
+    {
+        <div class="input-group">
+            <div class="input-group-prepend">
+                <span class="input-group-text">%</span>
+            </div>
+            <input type="number" value="@ParsedValue()" @oninput="@((e) => UserEnteredText(e.Value?.ToString()))" class="form-control @ValidationCssClass()">
+        </div>
+    }
+</FieldWrapper>
+
+
+@code 
+{
+    [Parameter]
+    public Type NumberType { get; set; }
+    protected override void OnInitialized()
+    {
+        OnNumberChange = (x) =>
+        {
+            Changed(x?.ToString());
+        };
+        InputValue = GetValue()?.ToString();
+    }
+
+    public string ParsedValue()
+    {
+        var val = GetValue();
+        if (val == null) { return "0"; }
+        if (val is decimal) { val = Math.Round(((decimal)val), 2); }
+        if (val is decimal? && val != null) { val = Math.Round(((decimal?)val).Value, 2); }
+        if (val is double) { val = Math.Round(((double)val), 2); }
+        if (val is double? && val != null) { val = Math.Round(((double?)val).Value, 2); }
+        return val.ToString();
+    }
+
+    string LastInputText = "";
+    public async Task UserEnteredText(string text)
+    {
+
+        LastInputText = text;
+        await Task.Delay(650);
+        if (text == LastInputText)
+        {
+            OnNumberChange(text);
+        }
+    }
+
+
+    string InputValue;
+    public void Changed(string val)
+    {
+        InputValue = val;
+        if (val == null || val == "") { val = "0"; }
+        val = val.Replace("%", "").Trim();
+        val = val.Trim();
+        if (val.EndsWith(".")) { val = val.Replace(".", ""); }
+        val = val.Trim();
+        if (NumberType == typeof(int))
+        {
+            int output = 0;
+            var parsed = int.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(double))
+        {
+            double output = 0;
+            var parsed = double.TryParse(val, out output);
+            if (parsed) { OnChange(Math.Round(output,2)); }
+        }
+        if (NumberType == typeof(decimal))
+        {
+            decimal output = 0;
+            var parsed = decimal.TryParse(val, out output);
+            if (parsed) { OnChange(Math.Round(output, 2)); }
+        }
+        if (NumberType == typeof(long))
+        {
+            long output = 0;
+            var parsed = long.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(float))
+        {
+            float output = 0;
+            var parsed = float.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+
+        if (NumberType == typeof(int?))
+        {
+            int output = 0;
+            var parsed = int.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(double?))
+        {
+            double output = 0;
+            var parsed = double.TryParse(val, out output);
+            if (parsed) { OnChange(Math.Round(output, 2)); }
+        }
+        if (NumberType == typeof(decimal?))
+        {
+            decimal output = 0;
+            var parsed = decimal.TryParse(val, out output);
+            if (parsed) { OnChange(Math.Round(output, 2)); }
+        }
+        if (NumberType == typeof(long?))
+        {
+            long output = 0;
+            var parsed = long.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+        if (NumberType == typeof(float?))
+        {
+            float output = 0;
+            var parsed = float.TryParse(val, out output);
+            if (parsed) { OnChange(output); }
+        }
+    }
+
+    public Action<object> OnNumberChange = (x) => { };
+}

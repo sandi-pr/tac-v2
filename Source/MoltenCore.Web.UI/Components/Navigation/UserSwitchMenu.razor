@@ -1,0 +1,53 @@
+﻿@inherits BaseComponent
+@if (OtherAccounts.Count > 1)
+{
+<li title="" data-placement="left" data-provide="tooltip" data-original-title="Switch Account" class="dropdown d-none d-md-block">
+    <span class="topbar-btn" data-toggle="dropdown" aria-expanded="false"><i class="fad fa-user-check"></i></span>
+    <div class="dropdown-menu dropdown-menu-right " x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 65px; left: -312px;">
+        <h6 class="dropdown-header">Switch Account</h6>
+        <div class="media-list media-list-divided media-list-hover media-list-xs" style="        max-height: 290px; overflow-y: auto;">
+            @foreach (var user in OtherAccounts.Where(w => !w.Disabled && w.Id != Session.CurrentUser.Id).OrderBy(s => s.Tenant?.Name))
+            {
+                <a class="@CssForActive(user)" href="@HyperlinkForNonActive(user)">
+                    <MoltenCore.Web.UI.Components.User.Avatar User="user.ToModel()" ExtraCssClass="avatar-sm" />
+
+                    <div class="media-body">
+                        <p><strong>@(user.Tenant?.Name ?? "No Name")</strong></p>
+                    </div>
+                </a>
+            }
+        </div>
+    </div>
+</li>
+}
+
+@code {
+    public List<DBUser> OtherAccounts { get; set; } = new List<DBUser>();
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if(Session.CurrentUser != null)
+        {
+            OtherAccounts = Session.Data.Users.IgnoreQueryFilters().Include(s => s.Tenant).Where(w => w.Email == Session.CurrentUser.Email).ToList();
+            RequiresSecondaryDrawAfterLoad = true;
+        }
+    }
+
+    public string CssForActive(DBUser user)
+    {
+        if (user != Session.CurrentUser)
+        {
+            return "media";
+        }
+        return "media media-new";
+    }
+
+    public string HyperlinkForNonActive(DBUser user)
+    {
+        if (user != Session.CurrentUser)
+        {
+            return "/core/view/admin/impersonate/" + user.Id;
+        }
+        return "#";
+    }
+}

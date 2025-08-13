@@ -1,0 +1,136 @@
+﻿@using System.Linq.Dynamic.Core
+@inherits BaseComponent
+@{
+    var model = Card.Model as BaseEntity;
+    var bottomClass = "mb-2";
+    if (Card == Lane.Lane.Cards.Last()) { bottomClass = "mb-0"; }
+}
+@{ var actions = Kanban.Listing.Context.GetActions(model, Session); }
+<div id="@Card.Id.ToString()" style="cursor:pointer" class="kanban-card card draggable shadow-sm @bottomClass" draggable="true" ondragstart="kanbanCardDragged(this,event)" ondragend="kanbanCardDragEnded(this, event);" ondrop="kanbanCardDropped(this,event)" ondragover="kanbanCardDraggedOver(this,event)">
+<div class="card-body p-2">
+    <div class="card-title p-1 text-dark">
+        <span @onclick="@(() =>{ ViewDetails(model); })" style="font-size: 13px;" class="lead font-weight-light">@Card.Title</span>
+        @if (Card.Users.Any())
+        {
+            <div style="float:right">
+                <div style="display: inline-block;">
+                    @foreach (var user in Card.Users)
+                    {
+                        <Avatar User="@user" ExtraCssClass="mr-1 avatar-sm" />
+                    }
+                </div>
+
+                <div class="dropdown breakout" style="display:inline-block;top:2px;left:7px;">
+                    <a @onclick="@(() => { Card.LoadActions = true; UpdateUI(); })" class="text-lighter mr-2" href="#" data-toggle="dropdown" aria-expanded="false"><i class="ti-more-alt rotate-90"></i></a>
+                    <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end">
+                          @if (actions.Any())
+                            {
+                                @foreach (var item in actions)
+                                {
+                                    if (item.Type == ListingViewContext2.ActionsItem.TableActionsType.Hyperlink)
+                                    {
+                                        <a title="@item.Description" data-placement="left" data-provide="tooltip" data-original-title="@item.Description" class="dropdown-item" href="@item.Url"><i class="@item.Icon.CssClass"></i> @item.Name</a> 
+                                    }
+                                    else if (item.Type == ListingViewContext2.ActionsItem.TableActionsType.QuickEdit)
+                                    {
+                                        <a title="@item.Description" data-placement="left" data-provide="tooltip" data-original-title="@item.Description" @onclick="@(async () => { await Kanban.Listing.QuickEdit(model); await ReloadMaster();})" class="dropdown-item" href="#"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                    }
+                                    else if (item.Type == ListingViewContext2.ActionsItem.TableActionsType.QuickView)
+                                    {
+                                        <a title="@item.Description" data-placement="left" data-provide="tooltip" data-original-title="@item.Description" @onclick="@(async () => {await  Kanban.Listing.QuickView(model); await ReloadMaster();})" class="dropdown-item" href="#"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                    }
+                                    else if (item.Type == ListingViewContext2.ActionsItem.TableActionsType.Delete)
+                                    {
+                                        <a title="@item.Description" data-placement="left" data-provide="tooltip" data-original-title="@item.Description" @onclick="@(async () => { await Kanban.Listing.Delete(model as BaseEntity);await ReloadMaster(); })" class="dropdown-item" href="#"><i class="@item.Icon.CssClass"></i> @item.Name</a>
+                                    }
+                                }
+                            }
+                          @if (Card.LoadActions)
+                          {
+                            <ActionListComponent KanbanView="@Kanban" ListingComponent="@Kanban.Listing" Model="@model" />
+                          }
+                    </div>
+                </div>
+            </div>
+        }
+
+    </div>
+        <p @onclick="@(() =>{ ViewDetails(model); })" class="text-dark mt-2 mb-0" style="font-weight: bold; font-size: 13px; ">
+            @Card.Description
+        </p>
+        @if(Card.Counters.Any())
+        {
+            @foreach(var counter in Card.Counters)
+            {
+                <span class="text-small mr-3" style="font-size:10px;"><i class="@counter.Icon"></i> @counter.Badge</span>
+            }
+        }
+        @if (Card.Images.Any())
+        {
+            <div  @onclick="@(() =>{ ViewDetails(model); })" id="carouselExampleControls" class="carousel slide" data-ride="carousel">
+                <div class="carousel-inner">
+                    @foreach (var img in Card.Images)
+                    {
+                        var classAc = "";
+                        if (Card.Images.First() == img) { classAc = "active"; }
+                        <div class="carousel-item @classAc">
+                            <div style="width: 100%; height: 175px;background-size: cover; background-position: center; background-image: url( @img.ThumbUrl )"></div>
+                        </div>
+                    }
+
+                </div>
+            </div>
+
+
+        }
+        @if (Card.Labels.Any())
+        {
+            <div class="mb-1 mt-1">
+                @foreach (var l in Card.Labels)
+                {
+                    @if (l.SubTitle != null)
+                    {
+                        <span class="badge badge-@l.Color.ToString().ToLower() mr-1"><span class="badge bage-xs text-dark bg-white" style="padding-top: 0px;padding-bottom: 0px;margin-left: -1px;margin-right: 2px;line-height: 11px;">@l.Title</span> @l.SubTitle</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-@l.Color.ToString().ToLower() mr-1">@l.Title</span>
+                    }
+                }
+            </div>
+        }
+        @if (Card.Progress.HasValue)
+        {
+            <div class="progress">
+                <div class="progress-bar bg-primary" role="progressbar" style="width: @(Card.Progress)%" aria-valuenow="@Card.Progress" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+        }
+    </div>
+</div>
+@code {
+    [Parameter]
+    public KanbanItemModel Card { get; set; }    
+
+    [Parameter]
+    public KanbanLaneComponent Lane { get; set; }  
+
+    [Parameter]
+    public KanbanViewComponent Kanban { get; set; }    
+
+    protected override async Task OnInitializedAsync()
+    {
+
+    }
+
+    public async Task ViewDetails(BaseEntity model)
+    {
+        await EntityDetails(model);
+        await ReloadMaster();
+    }
+
+    public async Task ReloadMaster()
+    {
+        Kanban.InitData();
+        await Kanban.UpdateUI();
+    }
+}

@@ -1,0 +1,28 @@
+﻿@inherits BaseDashboardWidget
+<div class="card card-body bg-@Context.Item.Color.ToString().ToLower()">
+    <h6 class="text-uppercase text-white">@Context.Item.Title</h6>
+    <div class="flexbox mt-2">
+        <span class="@Context.Item.Icon.CssClass fs-30"></span>
+        <span class="fs-30">
+            @if (!Context.IsLoading)
+            {
+                @Context.Data
+            }
+            else
+            {
+                <LoadingViewComponent Small="true" ColorName="secondary" Text="" />
+            }
+        </span>
+    </div>
+    <div class="card-controls" style=" position: absolute; top: 0; right: 8px; color: white; ">
+
+        <div>
+            <a @onclick="@(()=>{ UpdateItem(); })" class="card-btn-reload" href="#" title="">
+                <i class="fad fa-circle-notch" style=" color: white; font-size: 8px; "></i>
+            </a>
+        </div>
+    </div>
+</div>
+@code {
+
+}

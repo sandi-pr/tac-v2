@@ -1,0 +1,78 @@
+﻿@inherits BaseComponent
+
+    <div class="main-content">
+        <header class="flexbox align-items-center media-list-header bg-transparent b-0 pb-16">
+            <div class="flexbox align-items-center">
+                <div class="btn-toolbar">
+                    <div class="btn-group btn-group-sm ml-2 d-none d-sm-flex">                        
+                        <button class="btn btn-purple dropdown-toggle" data-toggle="dropdown" aria-expanded="false"><i class="fad fa-filter"></i> All</button>
+                        <div class="dropdown-menu dropdown-menu" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 36px; left: -80px;">
+                            <a class="dropdown-item" href="#">All</a>
+                            <a class="dropdown-item" href="#">My Team</a>
+                            <a class="dropdown-item" href="#">My Superiors</a>
+                            <a class="dropdown-item" href="#">My Organisation</a>
+                            <a class="dropdown-item" href="#">My Friends</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>                
+                <div class="lookup lookup-circle lookup-right">
+                    
+                    <input type="text" @oninput="@((x)=> { SearchChanged((string)x.Value); })" data-provide="media-search">
+                </div>
+            </div>
+        </header>
+        <div class="row">
+            @foreach (var user in Users)
+            {
+                var userLogic = user.Logic();
+                <div class="col-6 col-md-6 col-lg-4 col-xl-3">
+                    <div class="card card-body">
+                        <div class="flexbox align-items-center">
+                            <label class="toggler toggler-yellow fs-16">
+                                <input type="checkbox" checked="">
+                                <i style="display: none;" class="fad fa-star"></i>
+                            </label>
+                            <div class="dropdown">
+                                <a data-toggle="dropdown" href="#" aria-expanded="false"><i class="ti-more-alt rotate-90 text-muted"></i></a>
+                                <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: 13px;">
+                                    @if (Settings.Current().Features.Social)
+                                    {
+                                        <a class="dropdown-item" href="@userLogic.ProfileUrl(Session,user)"><i class="fad fa-fw fa-address-card"></i> Profile</a>
+                                    }
+                                    @if (Settings.Current().Features.Messaging)
+                                    {
+                                        <a class="dropdown-item" href="/core/view/user/messaging?user=@user.Id"><i class="fad fa-fw fa-comments"></i> Messages</a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-center pt-3">
+                            <a href="@userLogic.ProfileUrl(Session,user)">
+                                <Avatar ExtraCssClass="avatar-xxxl" User="user.ToModel()" />
+                            </a>
+                            <h5 class="mt-3 mb-0"><a class="hover-primary" href="#">@user.DisplayName</a></h5>
+                            <span>@user.Department</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+@code {
+    public string Search { get; set; }
+    public IQueryable<DBUser> Users
+    {
+        get
+        {
+            if (Search == null) { return Session.Data.SafeUsers.OrderBy(o => o.LastName); }
+            return Session.Data.SafeUsers.Where(w => w.Id != Session.CurrentUser.Id).Where(w => w.FirstName.Contains(Search, StringComparison.InvariantCultureIgnoreCase) || w.LastName.Contains(Search, StringComparison.InvariantCultureIgnoreCase) || w.Email.Contains(Search, StringComparison.InvariantCultureIgnoreCase) || w.PhoneNumber.Contains(Search, StringComparison.InvariantCultureIgnoreCase) || w.JobTitle.Contains(Search, StringComparison.InvariantCultureIgnoreCase) || w.Department.Contains(Search, StringComparison.InvariantCultureIgnoreCase)).OrderBy(o => o.LastName);
+        }
+    }
+    public void SearchChanged(string term)
+    {
+        Search = term;
+        StateHasChanged();
+    }
+}

@@ -1,0 +1,557 @@
+﻿@using MoltenCore.Web.UI.Components.Core.ListingView
+@using Newtonsoft.Json
+@inherits BaseComponent
+@inject IJSRuntime JSRuntime
+<!-- UPDATE: 18-7-2025 Fix Bug System.ObjectdisposedException Cannot access a disposed object - Implementasi IDisposable. by Nur Cholis-->
+@implements IDisposable
+
+@if (!Modal) // Only render if not inside of details
+{
+    <UIUtilityComponent Parent="this" @ref="@Utility" />
+}
+
+<CascadingValue IsFixed="true" Value="@Utility">
+
+    @if (Details.HeaderMode == DetailsViewContext.HeaderModes.Default)
+    {
+        <header class="header bg-ui-general">
+            <div class="header-info px-3">
+                <div class="left">
+                    <h4 class="header-title mb-0">
+                        <strong>@Title</strong>
+                    </h4>
+
+                </div>
+                <div class="right gap-items-2">
+                    @{
+                        var buttons = new List<Button>();
+                        if (Details.BackUrl != null)
+                        {
+                            buttons.Add(new Button(WebIcon.Duotone.chevronup, Details.BackUrl) { Color = ColorType.Purple, Help = "Go Up" });
+                        }
+                    }
+                    <ActionListComponent Buttons="buttons" DetailsComponent="@this" />
+                </div>
+                @if(Settings.Current().UI.Breadcrumb)
+                {
+                    <div style="   width: 100%; ">
+                        <ol class="breadcrumb breadcrumb-arrow">
+                            @foreach (var crumb in Breadcrumb)
+                            {
+                                <li class="breadcrumb-item"><a href="@(crumb.Href ?? "#")">@crumb.Name.ToLower().AddCapital()</a></li>
+                            }
+                        </ol>
+                    </div>
+                }
+            </div>
+            <div class="header-action px-3" style="overflow-x:auto;">
+                <DetailsViewNavComponent Parent="@this" />
+            </div>
+        </header>
+    }
+    @if (Details.HeaderMode == DetailsViewContext.HeaderModes.CustomComponent)
+    {
+        @Header()
+    }
+
+    @if (Modal)
+    {
+        <div id="modal_details_@Id">
+            <div style="float:right">
+                @{
+                    var buttons = new List<Button>();
+                    if(Details.Model is BaseEntity && !Details.Model.GetType().Meta().DisableDetailsPage)
+                    {
+                        buttons.Add(new Button(WebIcon.Duotone.AlternateExternalLink, (Details.Model as BaseEntity).Logic(Session).Url) { Color = ColorType.Purple });
+                    }
+                }
+                <ActionListComponent Buttons="buttons" DetailsComponent="@this" />
+            </div>
+            <h3 style="margin-bottom: 11px; margin-top: -6px;">@(Title ?? "No Name")</h3>
+            <div class="nav-tabs-left" style="margin-left:-15px;">
+                <DetailsViewNavComponent Parent="@this" />
+
+                <div class="tab-content" style="width:100%;padding-left:10px;">
+                    <div class="tab-pane fade active show" id="home-left">
+                        <CascadingValue IsFixed="true" Value="this">
+                            @if (CurrentTabControl != null)
+                            {
+                                    @CurrentTabControl                          
+                            }
+                            else
+                            {
+                                <LoadingViewComponent Text="@("Loading " + (CurrentTabs?.Name ?? "Nothing") + "..")" />
+                            }
+                        </CascadingValue>
+                    </div>
+                </div>
+            </div>
+    </div>
+    }
+    else
+    {
+        <div class="main-content p-3">
+            @if (CurrentTabControl != null)
+            {
+                @CurrentTabControl
+            }
+            else
+            {
+                <LoadingViewComponent Text="@("Loading " + (CurrentTabs?.Name ?? "Nothing") + "..")" />
+            }
+        </div>
+    }
+
+
+</CascadingValue>
+@code {
+    [Parameter]
+    public string BreadcrumbJson { get; set; }
+
+    [Parameter]
+    public bool Modal { get; set; }
+
+    <!-- UPDATE: 18-7-2025 Fix Bug System.ObjectdisposedException Cannot access a disposed object - Implementasi IDisposable. by Nur Cholis-->
+    private bool _disposed = false;
+
+    public void Dispose()
+    {
+        _disposed = true;
+    }
+
+    public List<BreadcrumbItem> Breadcrumb
+    {
+        get
+        {
+            if (BreadcrumbJson != null)
+            {
+                return JsonConvert.DeserializeObject<List<BreadcrumbItem>>(BreadcrumbJson);
+            }
+            return new List<BreadcrumbItem>();
+        }
+    }
+    public int offset = 0;
+    RenderFragment CurrentTabControl;
+    public BaseComponent HeaderViewRef { get; set; }
+    public RenderFragment Header()
+    {
+        var id = 100000;
+        if (Details.HeaderMode == DetailsViewContext.HeaderModes.CustomComponent && Details.CustomerHeaderComponentType != null)
+        {
+            return new RenderFragment(builder =>
+            {
+                builder.OpenComponent(id, Details.CustomerHeaderComponentType);
+                builder.AddAttribute(id, "Parent", this);
+                builder.AddComponentReferenceCapture(id, (x) => { HeaderViewRef = x as BaseComponent; });
+                builder.CloseComponent();
+            });
+        }
+        return null;
+    }
+    async Task<RenderFragment> GenerateTab()
+    {
+        await Task.Delay(1);
+        var tab = TabView();
+        if (tab == null) { return null; }
+        if (tab is DetailsViewTabListPanel)
+        {
+            var list = tab as DetailsViewTabListPanel;
+            if (list.IsTypeMode)
+            {
+                return new RenderFragment(builder =>
+                {
+                    builder.OpenComponent<ListingViewComponent2>(SelectedTab + offset);
+                    builder.AddAttribute(SelectedTab + offset, "Type", list.Type?.Name);
+                     builder.AddAttribute(SelectedTab + offset, "Archive", list.Archive);
+                    builder.AddAttribute(SelectedTab + offset, "ParentModel", list.ParentModel);
+                    builder.AddAttribute(SelectedTab + offset, "DynamicTypeId", list.DynamicTypeId);
+                    builder.AddAttribute(SelectedTab + offset, "Modal", Modal);
+                    builder.CloseComponent();
+                });
+            }
+            else
+            {
+                return new RenderFragment(builder =>
+                {
+                    builder.OpenComponent<ListingViewComponent2>(SelectedTab + offset);
+                    builder.AddAttribute(SelectedTab + offset, "Items", list.Items);
+                     builder.AddAttribute(SelectedTab + offset, "Archive", list.Archive);
+                    builder.AddAttribute(SelectedTab + offset, "Fields", list.Fields);
+                    builder.AddAttribute(SelectedTab + offset, "Type", list.Type?.Name);
+                    builder.AddAttribute(SelectedTab + offset, "CLRType", list.Type);
+                    builder.AddAttribute(SelectedTab + offset, "DynamicTypeId", list.DynamicTypeId);
+                    builder.AddAttribute(SelectedTab + offset, "ParentModel", list.ParentModel);
+                    builder.AddAttribute(SelectedTab + offset, "Modal", Modal);
+                    builder.CloseComponent();
+                });
+            }
+        }
+        if (tab is DetailsViewTabMapPanel)
+        {
+            var list = tab as DetailsViewTabMapPanel;
+            if(list.Sets != null)
+            {
+                return new RenderFragment(builder =>
+                {
+                    builder.OpenComponent<MapViewComponent>(SelectedTab + offset);
+                    builder.AddAttribute(SelectedTab + offset, "Sets", list.Sets);
+                    builder.CloseComponent();
+                });
+            }
+            else
+            {
+                return new RenderFragment(builder =>
+                {
+                    builder.OpenComponent<MapViewComponent>(SelectedTab + offset);
+                    builder.AddAttribute(SelectedTab + offset, "Items", list.Items);
+                    builder.AddAttribute(SelectedTab + offset, "Field", list.Field);
+                    builder.AddAttribute(SelectedTab + offset, "Type", list.Type?.Name);
+                    builder.CloseComponent();
+                });
+            }
+        }
+
+        if (tab is PocoDetailsViewTabFormPanel)
+        {
+            var poco = tab as PocoDetailsViewTabFormPanel;
+            var context = new FormViewContext(poco.Fields, poco.Model, Session);
+            context.OnSave = poco.OnSave;
+            return new RenderFragment(builder =>
+            {
+                builder.OpenComponent<FormViewComponent>(SelectedTab + offset);
+                builder.AddAttribute(SelectedTab + offset, "Context", context);
+                builder.AddAttribute(SelectedTab + offset, "Modal", Modal);
+                builder.AddAttribute(SelectedTab + offset, "DetailsModal", Modal);
+                builder.CloseComponent();
+            });
+        }
+
+        if (tab is BaseEntityDetailsViewTabFormPanel)
+        {
+            var form = tab as BaseEntityDetailsViewTabFormPanel;
+            return new RenderFragment(builder =>
+            {
+                builder.OpenComponent<FormViewComponent>(SelectedTab + offset);
+                builder.AddAttribute(SelectedTab + offset, "Type", form.Type);
+                builder.AddAttribute(SelectedTab + offset, "Id", form.Id);
+                builder.AddAttribute(SelectedTab + offset, "Modal", Modal);
+                builder.AddAttribute(SelectedTab + offset, "DetailsModal", Modal);
+                builder.CloseComponent();
+            });
+        }
+
+
+        if (tab is DashboardTabPanel)
+        {
+            var dash = tab as DashboardTabPanel;
+            return new RenderFragment(builder =>
+            {
+                builder.OpenComponent<DashboardViewComponent>(SelectedTab + offset);
+                builder.AddAttribute(SelectedTab + offset, "Context", dash.Model);
+                builder.CloseComponent();
+            });
+        }
+
+        if (tab is BaseEntityCommentsViewTabFormPanel)
+        {
+            var form = tab as BaseEntityCommentsViewTabFormPanel;
+            return new RenderFragment(builder =>
+            {
+                builder.OpenComponent<CommentsViewComponent>(SelectedTab + offset);
+                builder.AddAttribute(SelectedTab + offset, "Type", form.Type);
+                builder.AddAttribute(SelectedTab + offset, "Id", form.Id);
+                builder.CloseComponent();
+            });
+        }
+        if (tab is BaseEntityUserTaggingViewTabFormPanel)
+        {
+            var form = tab as BaseEntityUserTaggingViewTabFormPanel;
+            return new RenderFragment(builder =>
+            {
+                builder.OpenComponent<TaggedUsersViewComponent>(SelectedTab + offset);
+                builder.AddAttribute(SelectedTab + offset, "Type", form.Type);
+                builder.AddAttribute(SelectedTab + offset, "Id", form.Id);
+                builder.CloseComponent();
+            });
+        }
+
+        if (tab is BaseEntityNotesViewTabFormPanel)
+        {
+            var form = tab as BaseEntityNotesViewTabFormPanel;
+            return new RenderFragment(builder =>
+            {
+                builder.OpenComponent<NotesViewComponent>(SelectedTab + offset);
+                builder.AddAttribute(SelectedTab + offset, "Type", form.Type);
+                builder.AddAttribute(SelectedTab + offset, "Id", form.Id);
+                builder.CloseComponent();
+            });
+        }
+
+        if (tab is InfoViewViewTabPanel)
+        {
+            var info = tab as InfoViewViewTabPanel;
+            return new RenderFragment(builder =>
+            {
+                builder.OpenComponent<InfoViewComponent>(SelectedTab + offset);
+                builder.AddAttribute(SelectedTab + offset, "Context", info.Context);
+                builder.AddAttribute(SelectedTab + offset, "Modal", Modal);
+                builder.CloseComponent();
+            });
+        }
+
+        if (tab is BaseEntityAttachmentsViewTabFormPanel)
+        {
+            var form = tab as BaseEntityAttachmentsViewTabFormPanel;
+            return new RenderFragment(builder =>
+            {
+                builder.OpenComponent<AttachmentsViewComponent>(SelectedTab + offset);
+                builder.AddAttribute(SelectedTab + offset, "Type", form.Type);
+                builder.AddAttribute(SelectedTab + offset, "Id", form.Id);
+                builder.CloseComponent();
+            });
+        }
+
+        if (tab is DetailsBlazorTabView)
+        {
+            var bl = tab as DetailsBlazorTabView;
+            return new RenderFragment(builder =>
+            {
+                builder.OpenComponent(SelectedTab + offset, bl.Type);
+                foreach (var k in bl.Args)
+                {
+                    builder.AddAttribute(SelectedTab + offset, k.Key, k.Value);
+                }
+                builder.CloseComponent();
+            });
+        }
+
+        return null;
+    }
+
+    [Parameter]
+    public int SelectedTab { get; set; }
+
+
+    [Parameter]
+    public string Title { get; set; } = "Details";
+
+    [Parameter]
+    public string Type { get; set; }
+
+    [Parameter]
+    public string Id { get; set; }
+
+    [Parameter]
+    public DetailsViewContext Details { get; set; }
+    [Parameter]
+    public bool Composite { get; set; }
+    protected async override sealed Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        var factory = new UIFactory();
+        if (Type != null && Id != null)
+        {
+            try
+            {
+                Details = factory.Details(Type, Id, Session);
+                if (Details.Model is BaseEntity)
+                {
+                    var slogic = (Details.Model as BaseEntity).GetBaseEntityLogic();
+                    if (!slogic.CanViewDetails(Session, (Details.Model as BaseEntity)))
+                    {
+                        Details.Model = new BaseEntity();
+                        NavigationManager.NavigateTo("/", true);
+                    }
+                    if (Modal)
+                    {
+                        Details.HeaderMode = DetailsViewContext.HeaderModes.None;
+                    }
+
+                }
+            }
+            catch(Exception e)
+            {
+
+            }
+        }
+        else if (Type != null)
+        {
+            if (Composite)
+            {
+                Details = factory.TypeHome(Type, Session);
+            }
+            else
+            {
+                Details = factory.TypeAdmin(Type, Session);
+            }
+
+        }
+        else if (ControllerViewName != null && ControllerViewGroup != null)
+        {
+            var view = CoreUI.ControllerPaths.Find(ControllerViewGroup, ControllerViewName);
+            Details = view.GetView<DetailsViewContext>(Session, this);
+        }
+        Title = Details.Title;
+        var outt = 0;
+        NavigationManager.TryGetQueryString<int>("tab", out outt);
+        SelectedTab = outt;
+    }
+    bool Initial = true;
+
+    <!-- UPDATE: 18-7-2025 Fix Bug System.ObjectdisposedException Cannot access a disposed object - Implementasi IDisposable. by Nur Cholis-->
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+
+        await base.OnAfterRenderAsync(firstRender);
+
+        if (_disposed) return;
+
+        if (HasLoaded && Initial)
+        {
+            Initial = false;
+            await ChangeTab(CurrentTabs);
+
+            if (!_disposed && !Modal)
+            {
+                Utility.OnBrowserStateChanged = delegate
+                {
+                    if (_disposed) return;
+
+                    var url = Utility.Browser.Href;
+                    var tabno = url.Split(new string[] { "tab=" }, StringSplitOptions.None).Last().Split('&').FirstOrDefault();
+                    if (int.TryParse(tabno, out int realNo) && SelectedTab != realNo)
+                    {
+                        SelectedTab = realNo;
+                        if (Details.Tabs.Count > 0)
+                        {
+                            _ = ChangeTab(Details.Tabs[SelectedTab]); // fire & forget
+                        }
+                    }
+                };
+            }
+        }
+        else
+        {
+            if (_disposed) return;
+
+            if (Type != null && Id != null && !dzsetup)
+            {
+                var realType = BaseDB.GetDBTypeFromName(Type);
+                var att = realType.Meta().Attachments;
+                var img = realType.Meta().Photos;
+
+                if (att || img)
+                {
+                    dzsetup = true;
+                    var url = "/core/" + Type + "/upload/" + Id;
+                    var selector = ".main-content";
+                    var fileTypes = "";
+
+                    if (img) fileTypes += "image/*";
+                    if (att) fileTypes = "";
+
+                    if (Modal)
+                    {
+                        selector = "#modal_details_" + Id + " .nav-tabs-left .tab-content";
+                    }
+
+                    try
+                    {
+                        if (!_disposed)
+                        {
+                            await JSRuntime.InvokeVoidAsync("containerUploadCatch", url, selector, fileTypes);
+                        }
+                    }
+                    catch
+                    {
+                        // optional: log or ignore
+                    }
+                }
+            }
+        }
+    }
+
+
+    bool dzsetup = false;
+
+    [Parameter]
+    public BaseModalComponent ModalComponent { get; set; }
+
+    public DetailsViewTab CurrentTabs
+    {
+        get
+        {
+            if (Details.Tabs.Count == 0) { return null; }
+            try
+            {
+                return Details.Tabs[SelectedTab];
+            }
+            catch { SelectedTab = 0; return Details.Tabs[0]; }
+        }
+    }
+
+    public string IsActiveClass(DetailsViewTab tab)
+    {
+        if (SelectedTab == Details.Tabs.IndexOf(tab))
+        {
+            return "active";
+        }
+        return "";
+    }
+
+    public DetailsViewTabView TabView()
+    {
+        if (CurrentTabs == null) { return null; }
+        return CurrentTabs.Tab(new DetailsViewInitializationContext(Session,Details.Model,this,this,ControllerViewName, ControllerViewId));
+    }
+
+    <!-- UPDATE: 18-7-2025 Fix Bug System.ObjectdisposedException Cannot access a disposed object - Implementasi IDisposable. by Nur Cholis-->
+    public async Task ReloadTab()
+    {
+        if (_disposed) return;
+        try
+        {
+            await ChangeTab(CurrentTabs);
+        }
+        catch { }
+    }
+
+    DateTime LastTabChange = DateTime.Now.AddDays(-1);
+
+    <!-- UPDATE: 18-7-2025 Fix Bug System.ObjectdisposedException Cannot access a disposed object - Implementasi IDisposable. by Nur Cholis-->
+    public async Task ChangeTab(DetailsViewTab tab)
+    {
+        if (_disposed) return;
+
+        if (SelectedTab == Details.Tabs.IndexOf(tab) && LastTabChange > DateTime.Now.AddSeconds(-2)) return;
+        LastTabChange = DateTime.Now;
+
+        if (SelectedTab != Details.Tabs.IndexOf(tab))
+        {
+            var url = new Uri(NavigationManager.Uri);
+            SelectedTab = Details.Tabs.IndexOf(tab);
+            if (!_disposed && !Modal)
+            {
+                NavigationManager.NavigateTo(url.AbsolutePath + "?tab=" + SelectedTab, false);
+            }
+        }
+
+        CurrentTabControl = null;
+        if (_disposed) return;
+
+        await UpdateUI();
+        if (_disposed) return;
+
+        CurrentTabControl = await GenerateTab();
+        if (_disposed) return;
+
+        await UpdateUI();
+
+        if (!_disposed && ModalComponent is EntityDetailsModalComponent entityDetails)
+        {
+            entityDetails.Model.SelectedTab = SelectedTab;
+        }
+    }
+
+}

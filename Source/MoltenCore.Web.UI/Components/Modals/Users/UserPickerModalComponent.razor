@@ -1,0 +1,24 @@
+﻿<div style=" margin: -16px; height: 45px; margin-bottom: 16px; ">
+    <input @bind-value="@SearchTerm" @bind-value:event="oninput" type="text" class="form-control" placeholder="Search.." style=" height: 45px;">
+</div>
+<div style=" margin: -16px; border-bottom: 1px solid #f2f3f3;" class="media-list media-list-divided media-list-hover selection-sheet scrollable ps-container ps-theme-default">
+    @foreach (var item in Model.Model.Users.Where(w => (SearchTerm == null ||  (w.FirstName.ToLower().Contains(SearchTerm.ToLower()) || w.LastName.ToLower().Contains(SearchTerm.ToLower())))))
+    {
+        <div style="pointer-events:all;cursor:pointer;" class="media media-single" @onclick="@(()=> { Model.SelectUser(item); })">
+            <Avatar User="@item" ExtraCssClass="avatar-sm" />
+            <span style="pointer-events:all" @onclick="@(()=> { Model.SelectUser(item); })">@item.DisplayName</span>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public UserPickerModalStackItem Model { get; set; }
+    public string _search;
+    public string SearchTerm
+    {
+        get { return _search; }
+        set { _search = value; StateHasChanged(); }
+    }
+
+}

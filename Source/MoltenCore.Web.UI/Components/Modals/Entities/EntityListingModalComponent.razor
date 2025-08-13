@@ -1,0 +1,9 @@
+﻿@inherits BaseModalComponent
+@if(Model != null)
+{
+    <ListingViewComponent Modal="true" Type="@(Model.Type.Name)" ParentModel="@(Model.Parent)" Items="@(Model.Items)" Fields="@(Model.Fields)" />
+}
+@code {
+ [Parameter]
+    public ListEntityModalStackItem Model { get; set; }
+}

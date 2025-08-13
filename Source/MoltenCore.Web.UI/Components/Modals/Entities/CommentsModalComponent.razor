@@ -1,0 +1,6 @@
+﻿@inherits BaseModalComponent
+<CommentsViewComponent Id="@Model.Id" Type="@Model.Type"/>
+@code {
+       [Parameter]
+    public CommentsModalStackItem Model { get; set; }
+}

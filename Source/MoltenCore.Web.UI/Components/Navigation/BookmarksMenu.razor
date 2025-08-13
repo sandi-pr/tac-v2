@@ -1,0 +1,153 @@
+﻿@inherits BaseComponent
+@if (Settings.Current().Features.Notifications)
+{
+<li @onclick="@(()=> { OpenedMenu(); })" class="dropdown d-none d-md-block">
+    <span class="topbar-btn " data-toggle="dropdown" aria-expanded="false">
+        <i class="fad fa-bell"></i>
+        @if (NewNotifications > 0)
+        {
+            <span class="badge badge-danger badge-sm" style=" position: relative;  top: -10px; font-size: 10px; line-height: 12px; ">@NewNotifications</span>
+        }
+    </span>
+    <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 65px; left: 48px;">
+
+        <div class="media-list media-list-divided media-list-hover media-list-xs scrollable ps-container ps-theme-default" style="height: 400px">
+            <h6 class="dropdown-header">Notifications</h6>
+            @if (Recent != null)
+            {
+                @foreach (var not in Recent)
+                {
+                    <a class="media @NotSeenCss(not)" href="/user/notification/@not.Id">
+
+                        <Avatar User="@not.Creator.ToModel()" />
+
+                        <div style="        display: inline-block;
+        left: 52px;
+        background: #242a33;
+        width: 16px;
+        height: 16px;
+        line-height: 16px;
+        text-align: center;
+        border-radius: 11px;
+        color: white;
+        top: 73px;
+        font-size: 9px;
+        float: left;
+        margin: 0px 0px 0px 0px;
+        z-index: 999999;
+        margin-left: -19px;
+        margin-right: 5px;
+        margin-top: 25px;
+">
+                            <i class="@(not.Icon ?? "far fa-bell")"></i>
+                        </div>
+                        <div class="media-body">
+                            <p>@((MarkupString)not.Message)</p>
+                            <time datetime="@not.Created.ToString("yyyy-MM-dd HH:mm")">@not.Created.ToString("dd/MM/yyyy HH:mm")</time>
+                        </div>
+                    </a>
+                }
+            }
+        </div>
+
+
+        <div class="dropdown-footer">
+            <div class="left">
+                <a href="/core/view/user/notification">View All</a>
+            </div>
+
+            <div class="right">
+                <a href="javascript:void(0)" @onclick="@(()=> { Update(); })" data-provide="tooltip" title="" data-original-title="Update"><i class="fad fa-repeat"></i></a>
+            </div>
+        </div>
+
+    </div>
+</li>
+
+}
+
+@code {
+
+    public List<MoltenCore.Data.SQL.Entities.System.Notification> Recent { get; set; }
+    public int NewNotifications = -1;
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (Settings.Current().Features.Notifications)
+        {
+            StartTimer(5);
+        }
+    }
+
+    public override async Task TimerTicked()
+    {
+        if (HasLoaded && !Scrollsetup)
+        {
+            Scrollsetup = true;
+            JSRuntime.InvokeVoidAsync("scrollerSetup");
+        }
+        await Update();
+    }
+
+
+    public async Task OpenedMenu()
+    {
+       // await Task.Delay(3000);
+      //  foreach (var item in Recent.ToList())
+      //  {
+      //      item.Seen = true;
+      //  }
+     //   Session.SaveChanges();
+    }
+
+    bool Scrollsetup = false;
+
+
+    public async Task Update()
+    {
+        if (Session.HasDisposed) { return; }
+        var oldcount = NewNotifications;
+        //  Session.Data.Entry<Notification>().Reload();
+        var logic = Session.CurrentUser.Logic();
+        var newcount = logic.NewNotifications(Session, Session.CurrentUser).Count();
+        if (NewNotifications < newcount)
+        {
+
+            NewNotifications = newcount;
+            var amount = 15;
+            if (NewNotifications > amount) { amount = NewNotifications; }
+            Recent = logic.RecentNotifications(Session, Session.CurrentUser,amount).ToList();
+        }
+        StateHasChanged();
+
+        if (oldcount != -1)
+        {
+            var diff = newcount - oldcount;
+            if (diff > 0)
+            {
+                var message = "You have " + diff + " new notifications";
+                if (diff == 1) { message = "You have a new notification"; }
+
+                await Toast(message, "/user/notifications", "View");
+            }
+        }
+    }
+
+    public string NotSeenCss(MoltenCore.Data.SQL.Entities.System.Notification not)
+    {
+        if (not.Seen)
+        {
+            return "";
+        }
+        return "media-new";
+    }
+
+    public string HasNewCss()
+    {
+        if (NewNotifications > 0)
+        {
+            return "has-new";
+        }
+        return "";
+    }
+}

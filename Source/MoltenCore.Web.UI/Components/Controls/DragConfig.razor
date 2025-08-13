@@ -1,0 +1,11 @@
+﻿<div class="drag-host" style="display:none" data-parent="@ParentClass" data-child="@ChildClass" data-container="@ContainerClass"></div>
+@code {
+    [Parameter]
+    public string ParentClass { get; set; }
+
+        [Parameter]
+    public string ChildClass { get; set; }
+
+        [Parameter]
+    public string ContainerClass { get; set; }
+}

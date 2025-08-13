@@ -1,0 +1,80 @@
+﻿@inherits BaseModalComponent
+@if (Model.Listing.Context.IsExporting)
+{
+    <LoadingViewComponent Text="@Model.Listing.Context.ExportStatusMessage" />
+}
+else
+{
+    <div class="row">
+        <FormViewFieldComponent PostChange="@((x)=> { UpdateUI(); })" BoundModel="Model.Listing.Context" Property="typeof(ListingViewContext2).GetProperty(nameof(Model.Listing.Context.ExportFormat))" />
+        <FormViewFieldComponent PostChange="@((x)=> { UpdateUI(); })" BoundModel="Model.Listing.Context" Property="typeof(ListingViewContext2).GetProperty(nameof(Model.Listing.Context.ExportType))" />
+        @if (Model.Listing.Context.ExportType == ListingViewContext2.ExportOptionsTypes.PageRange)
+        {
+            <FormViewFieldComponent BoundModel="Model.Listing.Context" Property="typeof(ListingViewContext2).GetProperty(nameof(Model.Listing.Context.StartPage))" />
+            <FormViewFieldComponent BoundModel="Model.Listing.Context" Property="typeof(ListingViewContext2).GetProperty(nameof(Model.Listing.Context.EndPage))" />
+        }
+        @if (Model.Listing.Context.ExportType == ListingViewContext2.ExportOptionsTypes.RecordRange)
+        {
+            <FormViewFieldComponent BoundModel="Model.Listing.Context" Property="typeof(ListingViewContext2).GetProperty(nameof(Model.Listing.Context.StartingRecordIndex))" />
+            <FormViewFieldComponent BoundModel="Model.Listing.Context" Property="typeof(ListingViewContext2).GetProperty(nameof(Model.Listing.Context.NumberOfRecords))" />
+        }
+    </div>
+    <hr style=" margin-top: 10px; margin-bottom: 10px;" />
+    <h5>Fields</h5>
+    <div class="row">
+        @foreach (var prop in Model.Listing.Context.Properties.Where(w => !w.Meta().Private && w.Meta().AllowExport))
+        {
+            <div class="col-xs-1 col-sm-6 col-md-6 col-lg-4 col-xl-3 col-xxl-3">
+                <a class="filter-item   @Model.Listing.ExportEnabledCss(prop)" @onclick="@(()=> { Model.Listing.ToggleExportField(prop); })" href="#"><i class="filter-icon @prop.Meta().Icon"></i>  @prop.Meta().DisplayName <i class="fad fa-check"></i></a>
+            </div>
+        }
+    </div>
+}
+
+<style>
+    .filter-item {
+        font-weight: 300;
+        padding: 4px 12px;
+        width: auto;
+        margin: 4px;
+        background-color: #e8e8e8;
+        width: 100%;
+        display: block;
+        color: #60666f;
+    }
+
+        .filter-item:hover {
+            background-color: #e8e8e882;
+        }
+        .filter-item i {
+        display:none;
+    }
+        .filter-item-active {
+            background-color:@(CoreData.Themes.CurrentTheme().PrimaryColor);
+            color:white;
+    }
+            .filter-item-active:focus {
+                color: white;
+            }
+            .filter-item-active:hover {
+                  background-color:@(CoreData.Themes.CurrentTheme().PrimaryColor);
+                color: white;
+            }
+
+            .filter-item-active i {
+                float: right;
+                margin-top: 6px;
+                margin-right: 0px;
+                display: block;
+            }
+    .filter-icon {
+        display: block !important;
+        float: left !important;
+        margin-top: 6px !important;
+        margin-right: 6px !important;
+    }
+</style>
+@code {
+    [Parameter]
+    public ListingViewModalStackItem Model { get; set; }
+}

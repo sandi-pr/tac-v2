@@ -1,0 +1,66 @@
+﻿@inherits BaseDashboardWidget
+<div class="card">
+    <div class="card-header card-inverse bg-@Context.Item.Color.ToString().ToLower()">
+        <h5 class="card-title"><strong>@Context.Item.Title</strong></h5>
+    </div>
+    @if (!Context.IsLoading)
+    {
+        var tableModel = Context.Data as DashboardTableDataSource;
+        if (tableModel != null)
+        {
+            <table class="table table-hover table-has-action">
+                <thead>
+                    <tr>
+                        @foreach (var header in tableModel.Fields.Split(','))
+                        {
+                            <th>@header</th>
+                        }
+                        <th style="display:none" class="w-80px text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var model in tableModel.Models)
+                    {
+                        <tr>
+                            @foreach (var header in tableModel.Fields.Split(','))
+                            {
+                                var val = model.GetType().GetProperty(header)?.GetGetMethod().Invoke(model, null);
+                                if (val is DBUser)
+                                {
+                                    <td>
+                                        <Avatar User="(val as DBUser).ToModel()" ExtraCssClass="avatar-sm" />
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td>@val</td>
+                                }
+                            }
+                            <td style="display:none">
+                                <nav class="nav no-gutters gap-2 fs-16">
+                                    <a class="nav-link hover-primary" href="#" data-provide="tooltip" title="" data-original-title="Send for packaging"><i class="ti-package"></i></a>
+                                </nav>
+                            </td>
+                        </tr>
+                    }
+
+
+                </tbody>
+            </table>
+        }
+        @if (ShowBenchmark)
+        {
+            <div>@Context.DataLoadTime</div>
+        }
+
+    }
+    else
+    {
+        <LoadingViewComponent Text="Loading dashboard data.." />
+    }
+
+
+</div>
+@code {
+
+}

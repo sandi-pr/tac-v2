@@ -1,0 +1,133 @@
+﻿@inherits BaseModalComponent
+
+@if (!string.IsNullOrWhiteSpace(Model.TableModal.Text))
+{
+    <div class="mb-3">@Model.TableModal.Text</div>
+}
+
+<input class="form-control mb-3" type="text" placeholder="Search..." @bind="SearchTerm" @bind:event="oninput" />
+
+<div class="table-responsive" style="max-height: 60vh; overflow-y: auto;">
+    <table class="table table-bordered table-hover">
+        <thead>
+            <tr>
+                @foreach (var col in Model.TableModal.Columns)
+                {
+                    <th>@col.Header</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in PaginatedRows)
+            {
+                <tr>
+                    @foreach (var col in Model.TableModal.Columns)
+                    {
+                        <td>@(row.TryGetValue(col.Field, out var value) ? value : "")</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (!PaginatedRows.Any())
+{
+    <div style="text-align: center; padding: 40px; font-size: 18px; font-style: italic;">
+        No data available.
+    </div>
+}
+
+@if (TotalPages > 1)
+{
+    <nav class="mt-3">
+        <ul class="pagination justify-content-end">
+            <li class="page-item @(CurrentPage == 1 ? "disabled" : "")">
+                <button class="page-link" @onclick="() => ChangePage(CurrentPage - 1)">Previous</button>
+            </li>
+
+            @foreach (var page in GetPageNumbers())
+            {
+                if (page.HasValue)
+                {
+                    <li class="page-item @(page == CurrentPage ? "active" : "")">
+                        <button class="page-link" @onclick="() => ChangePage(page.Value)">@(@page)</button>
+                    </li>
+                }
+                else
+                {
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                }
+            }
+
+            <li class="page-item @(CurrentPage == TotalPages ? "disabled" : "")">
+                <button class="page-link" @onclick="() => ChangePage(CurrentPage + 1)">Next</button>
+            </li>
+        </ul>
+    </nav>
+}
+
+@code {
+    [Parameter]
+    public TableModalStackItem Model { get; set; }
+
+    private string SearchTerm { get; set; } = "";
+    private int CurrentPage { get; set; } = 1;
+    private int PageSize { get; set; } = 10;
+
+    private List<Dictionary<string, string>> FilteredRows =>
+        string.IsNullOrWhiteSpace(SearchTerm)
+            ? Model.TableModal.Rows
+            : Model.TableModal.Rows
+                .Where(row => row.Values.Any(value =>
+                    !string.IsNullOrEmpty(value) &&
+                    value.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+
+    private int TotalPages => (int)Math.Ceiling((double)FilteredRows.Count / PageSize);
+
+    private List<Dictionary<string, string>> PaginatedRows =>
+        FilteredRows
+            .Skip((CurrentPage - 1) * PageSize)
+            .Take(PageSize)
+            .ToList();
+
+    private void ChangePage(int page)
+    {
+        if (page < 1 || page > TotalPages) return;
+        CurrentPage = page;
+    }
+
+    private List<int?> GetPageNumbers()
+    {
+        const int maxDisplay = 7;
+        var pages = new List<int?>();
+
+        if (TotalPages <= maxDisplay)
+        {
+            for (int i = 1; i <= TotalPages; i++)
+                pages.Add(i);
+            return pages;
+        }
+
+        pages.Add(1);
+
+        if (CurrentPage > 4)
+            pages.Add(null); // Ellipsis
+
+        int start = Math.Max(2, CurrentPage - 1);
+        int end = Math.Min(TotalPages - 1, CurrentPage + 1);
+
+        for (int i = start; i <= end; i++)
+            pages.Add(i);
+
+        if (CurrentPage < TotalPages - 3)
+            pages.Add(null); // Ellipsis
+
+        pages.Add(TotalPages);
+
+        return pages;
+    }
+}

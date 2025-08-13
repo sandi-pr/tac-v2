@@ -1,0 +1,104 @@
+﻿@inherits CoreFormControl
+
+<FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" IsValid="@IsValid" Title="@Title" Help="@Help">
+    @if (ReadOnly)
+    {
+    <div class="input-group">
+        <div class="input-group-prepend">
+            <span class="input-group-text">H</span>
+        </div>
+        <input disabled type="text" class="form-control" value="@Hours">
+        <div class="input-group-prepend">
+            <span class="input-group-text">M</span>
+        </div>
+        <input disabled type="text" class="form-control" value="@Minutes">
+    </div>
+    }
+    else
+    {        
+        <div class="input-group">
+            <div class="input-group-prepend">
+                <span class="input-group-text">H</span>
+            </div><input type="text" class="form-control @ValidationCssClass()"  value="@Hours" @onchange="@((e) => OnHourChange(e.Value.ToString()))">
+            <div class="input-group-prepend">
+                <span class="input-group-text">M</span>
+            </div><input type="text" class="form-control @ValidationCssClass()"  value="@Minutes" @onchange="@((e) => OnMinuteChange(e.Value.ToString()))">
+        </div>
+    }
+</FieldWrapper>
+
+
+@code 
+    {
+    [Parameter]
+    public Type SpanType { get; set; }
+
+    TimeSpan? Span;
+
+    public int Hours { get; set; }
+    public int Minutes { get; set; }
+    public int Days { get; set; }
+
+    protected override void OnInitialized()
+    {
+        var val = GetValue();
+        if(val == null)
+        {
+            Span = TimeSpan.Zero;
+        }
+        else
+        {
+            Span = (TimeSpan)val;
+        }
+        var totalMins = Span.Value.TotalMinutes;
+        var totalHours = Math.Round(totalMins / 60, MidpointRounding.ToNegativeInfinity);
+        var hourMins = totalHours * 60;
+        var remainingMins = totalMins - hourMins;
+
+        Hours = (int)totalHours;
+       // var spareminsasfractionalhours = Span.Value.TotalHours -Hours;
+        //var asmins = (int)(Math.Round( spareminsasfractionalhours,MidpointRounding.ToPositiveInfinity) * 60);
+        Minutes = (int)remainingMins;
+        //Days = Span.Value.Days;
+    }
+    string InputValue;
+    public void Changed()
+    {
+        Span = TimeSpan.FromDays(0);
+       Span = Span.Value.Add(TimeSpan.FromHours(Hours));
+        Span =Span.Value.Add(TimeSpan.FromMinutes(Minutes));
+        if (SpanType == typeof(TimeSpan?))
+        {
+            OnChange(Span);
+        }
+        else
+        {
+            OnChange(Span.Value);
+        }
+    }
+
+    public void OnDayChange(string val)
+    {
+        if (val == null) { val = "0"; }
+        var days = 0;
+        int.TryParse(val, out days);
+        Days = days;
+        Changed();
+    }
+    public void OnHourChange(string val)
+    {
+        if (val == null) { val = "0"; }
+        var hours = 0;
+        int.TryParse(val, out hours);
+        Hours = hours;
+        Changed();
+    }
+    public void OnMinuteChange(string val)
+    {
+        if (val == null) { val = "0"; }
+        var mins = 0;
+        int.TryParse(val, out mins);
+        Minutes = mins;
+        Changed();
+    }
+}

@@ -1,0 +1,70 @@
+﻿<ModalView ConfirmColor="@Wizard.ConfirmColor" CancelColor="@Wizard.CancelColor" Size="@Wizard.Size" Color="@Wizard.Color" Location="@Wizard.Location" @ref="WizardModal" Title="@Wizard.Title" HideFooter="true" OnConfirm="@(async () => { return new ModalConfirmResult() { Result = WizardModal.Result, Success =true  }; })">
+    <div data-provide="wizard">
+        <ul class="nav nav-process nav-process-circle">
+            <li class="nav-item complete">
+                <span class="nav-title">Account</span>
+                <a class="nav-link" data-toggle="tab" href="#wizard-preselected-1"></a>
+            </li>
+
+            <li class="nav-item complete">
+                <span class="nav-title">Social</span>
+                <a class="nav-link" data-toggle="tab" href="#wizard-preselected-2"></a>
+            </li>
+
+            <li class="nav-item active processing">
+                <span class="nav-title">Billing</span>
+                <a class="nav-link" data-toggle="tab" href="#wizard-preselected-3"></a>
+            </li>
+
+            <li class="nav-item">
+                <span class="nav-title">Confirmation</span>
+                <a class="nav-link" data-toggle="tab" href="#wizard-preselected-4"></a>
+            </li>
+        </ul>
+
+
+        <div class="tab-content">
+            <div class="tab-pane fade" id="wizard-preselected-1">
+                <p class="my-2">Professionally harness user friendly e-business through sticky human capital. Intrinsicly enable installed base infrastructures with client-centered opportunities. Collaboratively synergize reliable niches via resource.</p>
+            </div>
+
+
+
+            <div class="tab-pane fade" id="wizard-preselected-2">
+                <p class="my-2">Continually underwhelm value-added infrastructures whereas inexpensive architectures. Dramatically whiteboard economically sound total linkage vis-a-vis client-based technology.</p>
+            </div>
+
+
+
+            <div class="tab-pane fade active show" id="wizard-preselected-3">
+                <p class="my-2">Dynamically extend collaborative deliverables whereas collaborative human capital. Professionally reinvent distinctive communities without parallel alignments. Authoritatively network top-line best practices.</p>
+            </div>
+
+
+
+            <div class="tab-pane fade" id="wizard-preselected-4">
+                <p class="my-2">Holisticly facilitate parallel value without leading-edge solutions. Uniquely innovate equity invested content through revolutionary best practices. Quickly negotiate an expanded array.</p>
+            </div>
+        </div>
+
+        <hr>
+
+        <div class="flexbox">
+            <button class="btn btn-secondary" data-wizard="prev">Back</button>
+            <button class="btn btn-secondary" data-wizard="next">Next</button>
+            <button class="btn btn-primary d-none hidden" data-wizard="finish">Finish</button>
+        </div>
+    </div>
+</ModalView>
+@code {
+    public ModalView WizardModal { get; set; }
+    public WizardModel Wizard { get; set; } = new WizardModel();
+    public async Task<WizardResponse> Show(WizardModel wizard)
+    {
+        Wizard = wizard;
+        WizardModal.Result = null;
+        StateHasChanged();
+        var response = await WizardModal.ShowForResult();
+        return (response as WizardResponse) ?? new WizardResponse();
+    }
+}

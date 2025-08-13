@@ -1,0 +1,418 @@
+﻿@using System.IO
+@using static MoltenCore.Web.UI.ViewContext.FormViewContext
+@inherits CoreFormControl
+
+<FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="@ColumnSpan" Title="@Title" Help="@Help">
+    @if (ReadOnly)
+    {
+        <div>Disabled</div>
+    }
+    else
+    {
+        if (false)
+        {
+            <div>
+
+                <div class="btn-group btn-group-justified">
+                    <button type="button" class="btn btn-info" @onclick="@(()=> { ShowUploader(); })"><i class="fad fa-upload"></i>Upload</button>
+                    @if (GetValue() != null && GetValue() != "")
+                    {
+                        <button type="button" class="btn btn-success" @onclick="@(()=> { Download(); })"><i class="fad fa-download"></i> Download</button>
+                    }
+                    @if (IsPhoto())
+                    {
+                        <div onclick="lightbox('@PreviewPath()');" style=" background-position: center; cursor: pointer; border-top-right-radius: 3px; border-bottom-right-radius: 3px; width: 98px; background: url('@PreviewPath()'); background-size: cover; display: inline-block;"></div>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            if (Uploading)
+            {
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="progress" style="  margin-top: 5px; margin-bottom: 10px; ">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="@Progress" aria-valuemin="0" aria-valuemax="100" style="width: @Progress%;height:25px;">
+                                <strong>@((int)Progress)%</strong>
+                            </div>
+                        </div>
+                        <div style="margin-bottom: 5px;">
+                            <div style="float:right">@ProgressText()</div>
+                            <div>@Elapsed() seconds elapsed</div>
+                        </div>
+                    </div>
+                </div>
+            }
+            <div style="@Style()" class="row">
+                <div class="col-md-6">
+                <div style="display:none;">
+                    <InputFile id="@InputId" accept="@AllowedExtensions" OnChange="@((x)=> { OnInputFileChange(x); })" />
+                </div>
+                    <div class="btn-group btn-group-justified">
+                        <button type="button" onclick="$('#@InputId').click()" class="btn btn-info">
+                            <i class="fad fa-upload"></i> Upload
+                        </button>
+                         @if (HasUploadedFile())
+                        {
+                        <button style="max-width:45px;" @onclick="@(()=> { ClearFile(); })" type="button" class="btn btn-danger">
+                            <i class="fa fa-times"></i>
+                        </button>
+                            @if(PreviewPath() != "")
+                            {
+                                <button style="max-width:45px;" @onclick="@(()=> { Preview(); })"  type="button" class="btn btn-warning">
+                                    <i class="fad fa-eye"></i>
+                                </button>
+                            }                                
+                        <button style="max-width:45px;" @onclick="@(()=> { Download(); })"  type="button" class="btn btn-success">
+                            <i class="fad fa-download"></i>
+                        </button>
+                        }
+                    </div>
+                </div><div class="col-md-6">@FileString()</div>
+            </div>
+        }
+
+
+
+
+    }
+</FieldWrapper>
+
+
+@code
+    {
+    [Parameter]
+    public string AllowedExtensions { get; set; } = ".png,.jpg,.jpeg,.gif";
+
+    [Parameter]
+    public long MaximumSizeKB { get; set; } = 1024 * 1024;
+
+    [Parameter]
+    public int MaximumWidth { get; set; }
+
+    [Parameter]
+    public int MaximumHeight { get; set; }
+
+    [Parameter]
+    public bool PrivateContent { get; set; }
+
+    [Parameter]
+    public Action<FileTransfer> OnTransferCompleted { get; set; }
+
+
+    public bool Uploading { get; set; }
+    public double Progress = 0;
+    public string InputId = "IN" + Guid.NewGuid().ToString().Replace("-", "");
+    public string MaxSizeString()
+    {
+        var size = (long)MaximumSizeKB;
+        if (size == 0) { size = ((long)10000 * (long)1024) * (long)1024; }
+        var ret = size + "K";
+        if (size > (long)1024)
+        {
+            ret = (size / (long)1024) + "M";
+        }
+        if (size > ((long)1024 * (long)1024))
+        {
+            ret = ((size / (long)1024) / (long)1024) + "G";
+        }
+        return ret;
+    }
+
+    public string FileString()
+    {
+        if(SuccessfulFileName != null)
+        {
+            return SuccessfulFileName + " ("+(SuccessfulSize / 1024)+"KB)";
+        }
+        if(GetValue()  != null)
+        {
+            var val = GetValue();
+            if(val is UploadedFile)
+            {
+                var file = (GetValue() as UploadedFile);
+                if(file != null)
+                {
+                    if(file.HasFile)
+                    {
+                        return file.OriginalFileName + " (" + file.FileSizeString() + ")";
+                    }
+                }
+            }
+            if(val is UploadedImage)
+            {
+                var file = (GetValue() as UploadedImage);
+                if(file != null)
+                {
+                    if(file.HasFile)
+                    {
+                        return file.OriginalFileName + " (" + file.FileSizeString() + ")";
+                    }
+                }
+            }
+
+        }
+        return "No File - Max: " + MaxSizeString().Replace("K", " KB").Replace("M", " MB").Replace("G", " GB") + " Types: " + AllowedExtensions.Replace(".", "").ToUpper().Replace("*", "Any");
+    }
+
+    public string Elapsed()
+    {
+        return ((int)(DateTime.Now - Started).TotalSeconds).ToString();
+    }
+
+    public string ProgressText()
+    {
+        var duration = (DateTime.Now - Started).TotalSeconds;
+        var donebytes = Current / 1024;
+        var speed = donebytes / duration;
+        return ((int)(Current / 1024)) + "kb / " + ((int)(Max / 1024)) + "kb (" + (int)speed + " KB/s)";
+    }
+
+    public string Style()
+    {
+        if (Uploading)
+        {
+            return "display:none;";
+        }
+        return "";
+    }
+
+    string FileName;
+    string TmpPath = System.IO.Path.GetTempFileName();
+    long Max { get; set; }
+    long Current { get; set; }
+    DateTime Started = DateTime.Now;
+    bool Hasfile = false;
+    bool Failed = false;
+
+    public string SuccessfulFileName { get; set; }
+    public long SuccessfulSize { get; set; }
+
+    public async Task GetFile(IBrowserFile file)
+    {
+        try
+        {
+            Failed = false;
+            FileName = file.Name;
+            Started = DateTime.Now;
+            Max = file.Size;
+            byte[] buffer = new byte[32 * 1024];
+            try
+            {
+                Hasfile = false;
+                System.IO.File.Delete(TmpPath);
+            }
+            catch { }
+            using (FileStream ms = new FileStream(TmpPath, FileMode.Create))
+            {
+                var input = file.OpenReadStream(Settings.Current().Platform.MaximumUploadSizeKb * 1024);
+                int read;
+                while ((read = await input.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                {
+                    ms.Write(buffer, 0, read);
+                    Current = ms.Length;
+                    Progress = ((double)Current / (double)Max) * (double)100;
+                }
+                Hasfile = true;
+            }
+        }
+        catch (Exception ee)
+        {
+            Failed = true;
+        }
+
+    }
+    public async Task Preview()
+    {
+        await Lightbox(PreviewPath());
+    }
+    public async Task ClearFile()
+    {
+        OnTransferCompleted(new FileTransfer() { TmpPath = null, Extension = null, Filename = null });
+    }
+
+
+    public async Task OnInputFileChange(InputFileChangeEventArgs e)
+    {
+        if (Uploading) {
+            while (Uploading) { await Task.Delay(1); }
+        }
+        try
+        {
+            var maxsize = Settings.Current().Platform.MaximumUploadSizeKb * 1024;
+
+            if (e.File.Size <= maxsize * 1024)
+            {
+                Uploading = true;
+                UpdateUI();
+                Hasfile = false;
+                GetFile(e.File);
+                while (Hasfile == false && Failed == false)
+                {
+                    await UpdateUI(50);
+                }
+                if(!Failed)
+                {
+                    SuccessfulFileName = e.File.Name;
+                    SuccessfulSize = e.File.Size;
+                    FileRecieved(e.File.Name, TmpPath);
+                }
+                Progress = 0;
+                Uploading = false;
+                UpdateUI();
+            }
+        }
+        catch (Exception ee)
+        {
+            Progress = 5;
+            var xxx = "";
+        }
+    }
+
+    public string ContainerId = Guid.NewGuid().ToString();
+    protected override void OnInitialized()
+    {
+
+    }
+
+    public async Task ShowUploader()
+    {
+        await this.Upload();
+        UpdateUI();
+    }
+
+    public bool IsPhoto()
+    {
+        var val = GetValue();
+        if (val is string)
+        {
+            if ((val as string).Length > 0)
+            {
+                if ((val as string).EndsWith("jpg") || (val as string).EndsWith("jpeg") || (val as string).EndsWith("png") || (val as string).EndsWith("gif"))
+                {
+                    return true;
+                }
+            }
+        }
+        if (val as UploadedImage != null)
+        {
+            var file = val as UploadedImage;
+            if (file.HasFile)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public bool HasUploadedFile()
+    {
+        var val = GetValue();
+        if (val is string)
+        {
+            return val != null;
+        }
+        if (val as UploadedFile != null)
+        {
+            return true;
+        }
+        if (val as UploadedImage != null)
+        {
+            return true;
+        }
+        if(val is FileInputChange)
+        {
+            return (val as FileInputChange).TmpPath != null;
+        }
+        return false;
+    }
+
+    public string PreviewPath()
+    {
+        var val = GetValue();
+        if (val is string)
+        {
+            return val as string;
+        }
+        if (val as UploadedFile != null)
+        {
+            var file = val as UploadedFile;
+            return Session.ConvertToWebPath(file.FilePath);
+        }
+        if (val as UploadedImage != null)
+        {
+            var file = val as UploadedImage;
+            return Session.ConvertToWebPath(file.FilePath);
+        }
+        if(val is FileInputChange)
+        {
+
+        }
+        return "";
+    }
+
+    public void Download()
+    {
+        var val = GetValue();
+        if (val is string)
+        {
+            var path = Session.ConvertToFilePath(val as string);
+            if (System.IO.File.Exists(path))
+            {
+                var bytes = System.IO.File.ReadAllBytes(path);
+
+                DownloadFile("file." + path.Split('.').Last(), bytes);
+            }
+        }
+        if (val as UploadedFile != null)
+        {
+            var file = val as UploadedFile;
+            if (System.IO.File.Exists(file.FilePath))
+            {
+                var bytes = System.IO.File.ReadAllBytes(file.FilePath);
+
+                DownloadFile(file.OriginalFileName, bytes);
+            }
+        }
+        if (val as UploadedImage != null)
+        {
+            var file = val as UploadedImage;
+            if (System.IO.File.Exists(file.FilePath))
+            {
+                var bytes = System.IO.File.ReadAllBytes(file.FilePath);
+
+                DownloadFile(file.OriginalFileName, bytes);
+            }
+        }
+        if(val is FileInputChange)
+        {
+            var file = val as FileInputChange;   
+            if(file.TmpPath != null)
+            {
+                if (System.IO.File.Exists(file.TmpPath))
+                {
+                    var bytes = System.IO.File.ReadAllBytes(file.TmpPath);
+
+                    DownloadFile(file.Filename, bytes);
+                }
+            }                
+        }
+    }
+
+
+
+    public void FileRecieved(string name, string tmpPath)
+    {
+        var ext = name.Split('.').Last();
+
+        OnTransferCompleted(new FileTransfer() { TmpPath = tmpPath, Extension = ext, Filename = name });
+    }
+
+    public class FileTransfer
+    {
+        public string Filename { get; set; }
+        public string Extension { get; set; }
+        public string TmpPath { get; set; }
+    }
+}

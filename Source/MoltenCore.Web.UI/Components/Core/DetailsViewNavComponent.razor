@@ -1,0 +1,85 @@
+﻿@using Newtonsoft.Json
+@inherits BaseComponent
+@if (Parent.Modal)
+{
+    <ul class="nav nav-tabs nav-tabs-primary d-none d-xxl-block" style="min-width:220px;">
+        @foreach (var tabHeader in Details.Tabs)
+        {
+            var badge = tabHeader.GetBadge(this);
+            <li class="nav-item">
+                <a style="font-size:15px;" @onclick="(() => TabClicked(tabHeader))" title="@tabHeader.Name" class="nav-link @Parent.IsActiveClass(tabHeader)" href="#">
+                    <i style="font-size:20px;margin-right:10px;" class="@tabHeader.Icon"></i> @tabHeader.Name
+                    @if (badge != null && badge != "0")
+                    {
+                        <span class="badge badge-sm badge-danger" style=" height: 15px; line-height: 14px; margin-left: 5px;padding-left: 5px;  padding-right: 3px; float:right;margin-top:6px">@badge</span>
+                    }
+                </a>
+            </li>
+        }
+    </ul>
+
+    <ul class="nav nav-tabs nav-tabs-primary d-block d-xxl-none">
+        @foreach (var tabHeader in Details.Tabs)
+        {
+            var badge = tabHeader.GetBadge(this);
+            <li class="nav-item">
+                <a @onclick="(() => TabClicked(tabHeader))" title="@tabHeader.Name" data-placement="right" data-provide="tooltip" data-original-title="@tabHeader.Name" class="nav-link @Parent.IsActiveClass(tabHeader)" href="#">
+                    <i style="font-size:20px;" class="@tabHeader.Icon"></i>
+                    @if (badge != null && badge != "0")
+                    {
+                        <span class="badge badge-sm badge-danger" style=" height: 15px; line-height: 14px;">@badge</span>
+                    }
+                </a>
+            </li>
+        }
+    </ul>
+}
+else
+{
+    <nav class="nav">
+        @foreach (var tabHeader in Details.Tabs)
+        {
+            var badge = tabHeader.GetBadge(this);
+            //d-none d-md-block
+            <a @onclick="(() => TabClicked(tabHeader))" class=" nav-link @Parent.IsActiveClass(tabHeader)" href="#"><i class="@tabHeader.Icon"></i>  @tabHeader.Name
+            @if(badge != null && badge != "0")
+            {
+                <span class="badge badge-sm badge-danger" style=" height: 15px; line-height: 14px; margin-left: 5px;padding-left: 3px;  padding-right: 3px; ">@badge</span>
+            }
+
+        </a>
+        }
+        @if(false)
+        {
+            <div class="dropdown d-md-none d-lg-none d-xl-none d-sm-block">
+                <a class="nav-link dropdown-toggle active" data-toggle="dropdown" href="#" aria-expanded="true"><i class="@Parent.CurrentTabs.Icon"></i> @Parent.CurrentTabs.Name</a>
+                <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 64px; left: -78px;">
+
+                    @foreach (var tabHeader in Details.Tabs)
+                    {
+                        <a @onclick="(() => TabClicked(tabHeader))" class="dropdown-item @Parent.IsActiveClass(tabHeader)" href="#"><i class="@tabHeader.Icon"></i>  @tabHeader.Name</a>
+                    }
+                </div>
+            </div>
+        }
+    </nav>
+}
+
+@code {
+
+    [Parameter]
+    public DetailsViewComponent Parent { get; set; }
+
+    public DetailsViewContext Details
+    {
+        get
+        {
+            return Parent.Details;
+        }
+    }
+
+    public async Task TabClicked(DetailsViewTab tab)
+    {
+        await Parent.ChangeTab(tab);
+    }
+}

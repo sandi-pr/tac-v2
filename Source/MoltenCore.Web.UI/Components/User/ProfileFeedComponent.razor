@@ -1,0 +1,74 @@
+﻿@inherits BaseComponent
+<div class="row">
+    <div class="col-md-6 col-lg-4">
+        <div class="card">
+            <h5 class="card-title card-title-inverse bg-dark"><strong>About</strong></h5>
+
+            <div class="media-list media-list-hover media-list-divided">
+                <a class="media media-single" href="#">
+                    <span class="title" style="font-weight:500;">Joined</span>
+                    <span class="">@User.Created.ToString("dd/MM/yyyy")</span>
+                </a>
+
+                <a class="media media-single" href="#">
+                    <span class="title" style="font-weight:500;">Last Seen</span>
+                    @if (User.LastRequest.HasValue)
+                    {
+                        var days = (int)((DateTime.Now - User.LastRequest.Value).TotalDays);
+                        var seen = days + " days ago";
+                        if (days > 30) { seen = "Over a month ago"; }
+                        if (days < 30) { seen = "This Month"; }
+                        if (days < 7) { seen = "This Week"; }
+                        if (days == 1) { seen = "Yesterday"; }
+                        if (days == 0) { seen = "Today"; }
+                        <span>@(seen)</span>
+                    }
+                    else
+                    {
+                        <span>Never</span>
+                    }
+                </a>
+                @if (!String.IsNullOrEmpty(User.Department))
+                {
+                    <a class="media media-single" href="#">
+                        <span class="title" style="font-weight:500;">Oragnisation</span>
+                        <span>Molten Mouse</span>
+                    </a>
+                }
+                @if (!String.IsNullOrEmpty(User.Department))
+                {
+                    <a class="media media-single" href="#">
+                        <span class="title" style="font-weight:500;">Department</span>
+                        <span>@User.Department</span>
+                    </a>
+                }
+                @if (!String.IsNullOrEmpty(User.JobTitle))
+                {
+                    <a class="media media-single" href="#">
+                        <span class="title" style="font-weight:500;">Position</span>
+                        <span>@User.JobTitle</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <CommentsViewComponent Type="@typeof(UserFeed).Name" Id="@(Feed.Id)" />
+    </div>
+
+
+
+</div>
+
+@code {
+    [Parameter]
+    public string UserId { get; set; }
+    public DBUser User { get; set; }
+    public UserFeed Feed { get; set; }
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        User = Session.GetUserFromId(UserId);
+        Feed = Session.GetUserFeed(User);
+    }
+}

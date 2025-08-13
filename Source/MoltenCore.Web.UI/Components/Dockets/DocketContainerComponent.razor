@@ -1,0 +1,18 @@
+﻿@inherits BaseComponent
+<div class="dock-list">
+    <MoltenCore.Web.Components.Dockets.ChatDocket></MoltenCore.Web.Components.Dockets.ChatDocket>
+    <input id="dock-command-relay" type="hidden" @onchange="@((c)=> { ProcessCommand((string)c.Value); })" />
+</div>
+
+@code {      
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+    }
+
+    public async Task ProcessCommand(string command)
+    {
+        var s = "";
+    }
+}

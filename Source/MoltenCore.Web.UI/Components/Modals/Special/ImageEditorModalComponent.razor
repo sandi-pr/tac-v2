@@ -1,0 +1,23 @@
+﻿@using static MoltenCore.Web.UI.Components.BaseComponent
+<div id="@Id" style="min-height:80vh">
+
+</div>
+@code {
+    [Parameter]
+    public ImageEditorModalStackItem Model { get; set; }
+
+    public Guid Id = Guid.NewGuid();
+
+    [Inject] public IJSRuntime RealJS { get; set; }
+    [Inject] public ISessionService Session { get; set; }
+
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+        if (!firstRender)
+        {
+            RealJS.InvokeVoidAsync("initImageEditor", Id, Session.ConvertToWebPath(Model.Image.Image.FilePath));
+        }
+    }
+}

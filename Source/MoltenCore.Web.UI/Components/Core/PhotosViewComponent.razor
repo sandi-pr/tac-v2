@@ -1,0 +1,105 @@
+﻿@inherits BaseComponent
+@if (!Loading)
+{
+        <div>
+            <a class="btn btn-success btn-sm mb-4" href="#" @onclick="@(()=>{ Add(); })"><i class="fad fa-plus"></i></a>
+        </div>
+        @if (Images.Any())
+        {
+            <div class="row gap-y gap-2" data-provide="photoswipe" data-history="false" id="entity-photo-gallery" style="margin-bottom:20px;">
+                @foreach (var item in Images.Where(w => w.Image != null && w.Image.ThumbnailFilePath != null && w.Image.FilePath != null))
+                {
+                    <a class="col-6 col-lg-3" href="#">
+                        <figure class="img-hov-stretchout" style="        height: 250px;  margin-bottom: 0px;    border-radius: 4px; ">
+                            <img style="height: 100%; width: 100%; object-fit: cover;" src="@Session.ConvertToWebPath(item.Image.ThumbnailFilePath)" data-original-src="@Session.ConvertToWebPath(item.Image.FilePath)" data-original-src-width="@item.Image.Width" data-original-src-height="@item.Image.Height">
+                            <div style="position: relative;top: -35px;left: 7px;color: white;font-size: 18px;">
+                                <a style="color:white;background: #00000059;padding: 2px 7px;border-radius: 3px;display: inline-block;" href="#" @onclick="@(()=>{ Delete(item); })"><i class="fad fa-trash"></i></a>
+                                  <a style="color:white;background: #00000059;padding: 2px 7px;border-radius: 3px;display: inline-block;" href="#" @onclick="@(()=>{ Edit(item); })"><i class="fad fa-pencil"></i></a>
+                                <span class="badge badge-sm badge-dark" style=" float: right; margin-right: 24px;">@(item.Image?.Width)x@(item.Image?.Height)</span>
+                            </div>
+                        </figure>
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <p style="text-align: center; padding: 50px; font-size: 18px;">No images have been uploaded.</p>
+        }
+}
+else
+{
+    <LoadingViewComponent Text="Updating Gallery..." />
+}
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [Parameter]
+    public string Type { get; set; }
+
+    bool Loading = false;
+
+    public BaseEntity Parent { get; set; }
+    public List<ImageAttachment> Images { get; set; } = new List<ImageAttachment>();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Parent = Session.GetModel(Type, Id, false);
+        Images = Parent.Logic(Session).Images().ToList();
+        Utility.ImageEditHandler = (xx, y) => { ReplaceImage(xx,y); };
+    }
+
+    public async Task Edit(ImageAttachment item)
+    {
+        await JSRuntime.InvokeVoidAsync("initImageEditor",item.Id, Session.ConvertToWebPath(item.Image.FilePath));
+    }
+
+    public async Task Delete(ImageAttachment item)
+    {
+        item = Session.Data.Set<ImageAttachment>().First(f => f.Id == item.Id);
+        item.Image.ClearFile();
+        await Utility.DeleteEntity(item);
+        Images = Parent.Logic(Session).Images().ToList();
+        Loading = true;
+        await UpdateUI();
+        Loading = false;
+        await UpdateUI();
+        Parent.Logic(Session).PhotoDeleted();
+    }
+
+    public async Task ReplaceImage(Guid id, string data)
+    {
+        var tmp = System.IO.Path.GetTempFileName();
+        var vytes = Convert.FromBase64String(data.Split(',')[1]);
+        System.IO.File.WriteAllBytes(tmp, vytes);
+        var img = Session.Data.Set<ImageAttachment>().FirstOrDefault(f => f.Id == id);
+        var filer = img.Image.OriginalFileName;
+        img.Image.ClearFile();
+        img.Image.WriteFile(tmp, filer, Session.WebUploadPath, null);
+        System.IO.File.Delete(tmp);
+        Session.SaveChanges();
+        InvokeAsync(async () =>
+        {
+            Images = Parent.Logic(Session).Images().ToList();
+            Loading = true;
+            await UpdateUI(500);
+            Loading = false;
+            await UpdateUI();
+            await HideLoading();
+        });        
+    }
+
+    public async Task Add()
+    {
+        var task = Parent.GetBaseEntityLogic().GetType().GetMethod("AddPhoto").Invoke(Parent.GetBaseEntityLogic(), new object[] {this, Parent }) as Task;
+        await task;
+
+        Images = Parent.Logic(Session).Images().ToList();
+        Loading = true;
+        await UpdateUI();
+        Loading = false;
+        await UpdateUI();
+    }
+}

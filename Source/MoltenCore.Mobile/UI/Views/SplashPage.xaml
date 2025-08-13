@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ui:BasePage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:d="http://xamarin.com/schemas/2014/forms/design"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"  xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+             x:Class="MoltenCore.Mobile.UI.Views.SplashPage">
+    <ui:BasePage.CoreContent>
+        <Grid BackgroundColor="Red">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <ui:ParticlesView BGColor="{x:Static ui:ShellTheme.Primary}"  IsEnabled="False" VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand">
+
+            </ui:ParticlesView>
+
+            <StackLayout Grid.Row="0" VerticalOptions="CenterAndExpand" HorizontalOptions="CenterAndExpand">
+                <Label Text="Molten Core" FontSize="35" TextColor="White" />
+            </StackLayout>
+        </Grid>
+    </ui:BasePage.CoreContent>
+</ui:BasePage>

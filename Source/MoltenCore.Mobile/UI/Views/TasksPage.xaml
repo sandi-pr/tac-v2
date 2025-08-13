@@ -1,0 +1,95 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ui:BasePage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:d="http://xamarin.com/schemas/2014/forms/design"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"  xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+             Title="Tasks"
+             x:Class="MoltenCore.Mobile.UI.Views.TasksPage">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Command="{Binding NewList}"
+                 Order="Primary"
+                 Priority="0">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource Glyph="{Static ui:FontAwesomeIcons.Plus}" FontFamily="{StaticResource FontAwesome}" Size="20" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+    <ui:BasePage.CoreContent>
+        <StackLayout>
+            <ScrollView VerticalOptions="FillAndExpand" BackgroundColor="#f5f6fa">
+                <StackLayout Spacing="10" Padding="10,10,10,10">
+
+
+                    <StackLayout Margin="0,0,0,10">
+                        <Frame CornerRadius="4" Padding="10,8,10,10" BackgroundColor="{x:Static ui:ShellTheme.Secondary}">
+                            <StackLayout Orientation="Horizontal">
+                                <ui:AvatarView Size="30" HorizontalOptions="Start" Margin="0,0,10,0" />
+                                <StackLayout VerticalOptions="CenterAndExpand">
+                                    <Label TextColor="{x:Static ui:ShellTheme.Primary}" FontAttributes="Bold" FontSize="15" Text="My Day" Margin="0,0,0,2" />
+                                </StackLayout>
+                                <Label WidthRequest="30" HeightRequest="30" BackgroundColor="Red" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" TextColor="White" FontAttributes="Bold" HorizontalOptions="EndAndExpand" FontSize="10" Text="35" Margin="0,0,0,2">
+                                    <Label.Clip>
+                                        <EllipseGeometry RadiusX="15" RadiusY="15" Center="15,15" />
+                                    </Label.Clip>
+                                </Label>
+                            </StackLayout>
+                        </Frame>
+                    </StackLayout>
+
+                    <StackLayout Margin="0,0,0,10">
+                        <Frame CornerRadius="4" Padding="10,8,10,10" BackgroundColor="{x:Static ui:ShellTheme.Secondary}">
+                            <StackLayout Orientation="Horizontal">
+                                <ui:AvatarView Size="30" HorizontalOptions="Start" Margin="0,0,10,0" />
+                                <StackLayout VerticalOptions="CenterAndExpand">
+                                    <Label TextColor="{x:Static ui:ShellTheme.Primary}" FontAttributes="Bold" FontSize="15" Text="My Day" Margin="0,0,0,2" />
+                                </StackLayout>
+                                <Label WidthRequest="30" HeightRequest="30" BackgroundColor="Red" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" TextColor="White" FontAttributes="Bold" HorizontalOptions="EndAndExpand" FontSize="10" Text="35" Margin="0,0,0,2">
+                                    <Label.Clip>
+                                        <EllipseGeometry RadiusX="15" RadiusY="15" Center="15,15" />
+                                    </Label.Clip>
+                                </Label>
+                            </StackLayout>
+                        </Frame>
+                    </StackLayout>
+
+                    <StackLayout Margin="0,0,0,10">
+                        <Frame CornerRadius="4" Padding="10,8,10,10" BackgroundColor="{x:Static ui:ShellTheme.Secondary}">
+                            <StackLayout Orientation="Horizontal">
+                                <ui:AvatarView Size="30" HorizontalOptions="Start" Margin="0,0,10,0" />
+                                <StackLayout VerticalOptions="CenterAndExpand">
+                                    <Label TextColor="{x:Static ui:ShellTheme.Primary}" FontAttributes="Bold" FontSize="15" Text="My Day" Margin="0,0,0,2" />
+                                </StackLayout>
+                                <Label WidthRequest="30" HeightRequest="30" BackgroundColor="Red" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" TextColor="White" FontAttributes="Bold" HorizontalOptions="EndAndExpand" FontSize="10" Text="35" Margin="0,0,0,2">
+                                    <Label.Clip>
+                                        <EllipseGeometry RadiusX="15" RadiusY="15" Center="15,15" />
+                                    </Label.Clip>
+                                </Label>
+                            </StackLayout>
+                        </Frame>
+                    </StackLayout>
+
+                    <StackLayout Margin="0,0,0,10">
+                        <Frame CornerRadius="4" Padding="10,8,10,10" BackgroundColor="{x:Static ui:ShellTheme.Secondary}">
+                            <StackLayout Orientation="Horizontal">
+                                <ui:AvatarView Size="30" HorizontalOptions="Start" Margin="0,0,10,0" />
+                                <StackLayout VerticalOptions="CenterAndExpand">
+                                    <Label TextColor="{x:Static ui:ShellTheme.Primary}" FontAttributes="Bold" FontSize="15" Text="My Day" Margin="0,0,0,2" />
+                                </StackLayout>
+                                <Label WidthRequest="30" HeightRequest="30" BackgroundColor="Red" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" TextColor="White" FontAttributes="Bold" HorizontalOptions="EndAndExpand" FontSize="10" Text="35" Margin="0,0,0,2">
+                                    <Label.Clip>
+                                        <EllipseGeometry RadiusX="15" RadiusY="15" Center="15,15" />
+                                    </Label.Clip>
+                                </Label>
+                            </StackLayout>
+                        </Frame>
+                    </StackLayout>
+
+                </StackLayout>
+            </ScrollView>
+            <StackLayout HeightRequest="55" BackgroundColor="Red">
+                <Entry  VerticalOptions="Fill" />
+            </StackLayout>
+        </StackLayout>
+    </ui:BasePage.CoreContent>
+</ui:BasePage>

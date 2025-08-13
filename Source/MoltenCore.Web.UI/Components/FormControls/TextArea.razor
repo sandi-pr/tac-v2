@@ -1,0 +1,34 @@
+﻿@inherits CoreFormControl
+
+    <FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" Title="@Title" Help="@Help">
+        @if (ReadOnly)
+        {
+            <textarea type="text" disabled="" class="form-control">@GetValue()</textarea>
+        }
+        else
+        {
+            <textarea type="text" class="form-control auto-expands @ValidationCssClass()" @oninput="@((e) => UserEnteredText(e.Value?.ToString()))">@GetValue()</textarea>
+        }
+        </FieldWrapper>
+
+
+@code 
+{
+    protected override void OnInitialized()
+    {
+
+    }
+
+    string LastInputText = "";
+    public async Task UserEnteredText(string text)
+    {
+
+        LastInputText = text;
+        await Task.Delay(650);
+        if (text == LastInputText)
+        {
+            OnChange(text);
+        }
+        //  Wrapper.UpdateUI();
+    }
+}

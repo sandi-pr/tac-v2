@@ -1,0 +1,90 @@
+﻿@using System.Collections.Generic
+@inherits BaseComponent
+<header class="flexbox align-items-center media-list-header bg-transparent b-0 pb-16">
+    <div class="flexbox align-items-center"> 
+        <div class="btn-toolbar">
+            <div class="btn-group btn-group-sm d-none d-sm-flex">
+                <button class="btn btn-xs btn-success" @onclick="@(()=>{ AddNote(); })"><i class="fad fa-plus-circle"></i></button>
+            </div>
+        </div>
+    </div>
+    <div>
+        <div class="lookup lookup-circle lookup-right"><input style="display:none;" type="text" data-provide="media-search"></div>
+        </div>
+        </header>
+
+    <div class="row">
+    @foreach(var note in Notes)
+    {
+        <div class="col-md-12">
+            <div class="card">
+  <div class="card-body">
+      <div class="dropdown" style=" color: black; float: right; "> <a class="text-lighter" href="#" data-toggle="dropdown" aria-expanded="false"><i class="ti-more-alt rotate-90" style="/* color: white; */"></i></a>
+            <div class="dropdown-menu dropdown-menu-right" x-placement="bottom-end" style="position: absolute; will-change: top, left; top: 19px; left: -147px;">
+                <a class="dropdown-item" href="#" @onclick="@(()=>{ EditNote(note); })"><i class="fad fa-pencil"></i> Edit</a>
+                <a class="dropdown-item" href="#" @onclick="@(()=>{ DeleteNote(note); })"><i class="fad fa-trash"></i> Delete</a>
+                </div>
+                </div>
+
+    <h5 class="card-title" style="    margin-left: -20px;    padding: 10px;    border-left: 3px solid red;border-bottom:0px;"><b>@note.Title</b></h5>
+    <p style=" margin-top: -15px; margin-left: -5px;">@note.Created.ToString("dd/MM/yyyy @ HH:mm")</p>
+    <p class="card-text">@((MarkupString)note.Details)</p>
+  </div>
+</div>
+            </div>
+    }
+</div>
+
+
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [Parameter]
+    public string Type { get; set; }
+
+    public string FriendlyTypeName { get; set; }
+    public BaseEntity Model { get; set; }
+    public List<Note> Notes { get; set; }
+
+    public async Task AddNote()
+    {
+        var task = Model.GetBaseEntityLogic().GetType().GetMethod("AddNote").Invoke(Model.GetBaseEntityLogic(), new object[] {this, Model }) as Task;
+        await task;
+        LoadData();
+        await UpdateUI();
+    }
+
+    public async Task EditNote(Note node)
+    {
+        var edit = await Utility.EditEntity(node, null, false);
+        if(edit != null)
+        {
+            await UpdateUI();
+        }
+    }
+
+    public async Task DeleteNote(Note node)
+    {
+        var edit = await Utility.DeleteEntity(node);
+        if(edit != null)
+        {
+              LoadData();
+            await UpdateUI();
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Model = Session.GetModel(Type, Id, false);
+        LoadData();
+    }
+
+    public void LoadData()
+    {
+        Notes = Session.Data.Set<Note>().Where(w => w.ModelId == Id).ToList();
+    }
+
+}

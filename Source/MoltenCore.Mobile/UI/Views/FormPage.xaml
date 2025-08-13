@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ui:BasePage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:d="http://xamarin.com/schemas/2014/forms/design"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"  
+             Title="{Binding Model.Title}"
+             xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+                 xmlns:controls="clr-namespace:MoltenCore.Mobile.UI.Controls"
+             x:Class="MoltenCore.Mobile.UI.Views.FormPage">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Command="{Binding BackCommand}"
+                 Order="Primary"
+                 Priority="0">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource Glyph="{Static ui:FontAwesomeIcons.Times}" FontFamily="{StaticResource FontAwesome}" Size="20" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+    <ui:BasePage.CoreContent>
+        <controls:FormControl x:Name="FormControl" />
+    </ui:BasePage.CoreContent>
+</ui:BasePage>

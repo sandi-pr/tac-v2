@@ -1,0 +1,29 @@
+﻿@inherits BaseComponent
+
+@if (Small)
+{
+        <div class="spinner-circle-shadow spinner-@ColorName.ToLower()" style=" margin: auto; height: 36px; width: 36px; "></div>
+}
+else
+{
+
+    <div>
+        <div class="spinner-circle-shadow spinner-@ColorName.ToLower()" style="        margin: auto;
+        height: 45px;
+        width: 45px;
+    "></div>
+        <div style="text-align: center; padding: 12px;">@Text</div>
+    </div>
+}
+
+
+@code {
+    [Parameter]
+    public string Text { get; set; } = "Loading..";
+
+    [Parameter]
+    public bool Small { get; set; } = false;
+
+    [Parameter]
+    public string ColorName { get; set; } = "primary";
+}

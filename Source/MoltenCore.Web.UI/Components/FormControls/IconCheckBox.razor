@@ -1,0 +1,103 @@
+﻿@inherits CoreFormControl
+
+@if (UseFieldWrapp)
+{
+<FieldWrapper AutoResizeColumn="AutoResizeColumn" Icon="@Icon" ColumnSpan="ColumnSpan" IsValid="@IsValid" Title="@Title" Help="@Help">
+    @if (ReadOnly)
+    {
+        @if (IsChecked() == true)
+        {
+            <i class="fad text-success fa-check-square" style=" font-size: 20px; "></i>
+        }
+        else
+        {
+            <i class="fad text-dark fa-square" style=" font-size: 20px; "></i>
+        }
+    }
+    else
+    {
+        @if (IsChecked() == true)
+        {
+            <div style="display:inline" @onclick="@(()=> { Disable();  })">
+            <i class="fad text-success fa-check-square" style=" font-size: 20px; "></i>
+            </div>
+        }
+        else
+        {
+            <div style="display:inline" @onclick="@(()=> { Enable();  })">
+            <i class="fad text-dark fa-square" style=" font-size: 20px; "></i>
+            </div>
+        }
+    }
+</FieldWrapper>
+}
+else
+{
+    @if (ReadOnly)
+    {
+        @if (IsChecked() == true)
+        {
+            <i class="fad text-success fa-check-square" style=" font-size: 20px; "></i>
+        }
+        else
+        {
+            <i class="fad text-dark fa-square" style=" font-size: 20px; "></i>
+        }
+    }
+    else
+    {
+        @if (IsChecked() == true)
+        {
+            <div style="display:inline" @onclick="@(()=> { Disable();  })">
+            <i class="fad text-success fa-check-square" style=" font-size: 20px; "></i>
+            </div>
+        }
+        else
+        {
+            <div style="display:inline" @onclick="@(()=> { Enable();  })">
+            <i class="fad text-dark fa-square" style=" font-size: 20px; "></i>
+            </div>
+        }
+    }
+}
+
+
+
+@code
+{
+    [Parameter]
+    public bool UseFieldWrapp { get; set; } = true;
+
+    protected override void OnInitialized()
+    {
+
+    }
+
+    public async Task Enable()
+    {
+        OnChange(true);
+        await  UpdateUI();
+    }
+
+    public async Task Disable()
+    {
+        OnChange(false);
+        await UpdateUI();
+    }
+
+
+    public bool IsChecked()
+    {
+        var val = GetValue();
+        if (val is bool)
+        {
+            var b = (bool)val;
+            return b;
+        }
+        if (val is string)
+        {
+
+        }
+        return false;
+    }
+}

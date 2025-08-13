@@ -1,0 +1,236 @@
+﻿@{
+    var mainClass = "main-container";
+
+    if (ViewBag.Messaging == true)
+    {
+        mainClass = "layout-chat";
+    }
+
+    var color = "#000000";
+    var tcolor = "#22000000";
+    if (Settings.Current().UI.Theme != null)
+    {
+        var theme = CoreData.Themes.CurrentTheme();
+        color = theme.PrimaryColor;
+        tcolor = "#22" + color.Replace("#", "");
+    }
+}
+    @if (Settings.Current().UI.GuestLayout == Settings.GuestLayoutType.Sidebar)
+    {
+
+        <!DOCTYPE html>
+        <html lang="en" style="--vh:6.28px;">
+        <head>
+            <script src="/assets/vendor/typeahead/typeahead.jquery.min.js"></script>
+            <script src="/assets/vendor/typeahead/bloodhound.min.js"></script>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+            <meta name="description" content=" ">
+            <meta name="keywords" content="login, signin">
+
+            <title>@Settings.Current().Platform.Name</title>
+
+            <!-- Fonts -->
+            <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,300i" rel="stylesheet">
+
+            <!-- Styles -->
+            <link href="/_content/MoltenCore.Web.UI/assets/css/core.min.css" rel="stylesheet">
+            <link href="/_content/MoltenCore.Web.UI/assets/css/app.css" rel="stylesheet">
+            
+            <link href="/_content/MoltenCore.Web.UI/assets/css/style.min.css" rel="stylesheet">
+
+            <link id="formito-css" rel="stylesheet" type="text/css" href="https://script.formito.com/v1/formito.css" media="all">
+            <script src="/_content/MoltenCore.Web.UI/assets/vendor/particles.js/particles.js"></script>
+
+            <!-- Favicons -->
+            <link rel="apple-touch-icon" href="@CoreUI.AssetPaths.AppleIcon">
+            <link rel="icon" href="@CoreUI.AssetPaths.FaviconUrl">
+        </head>
+
+        <body class="  pace-done" data-gr-c-s-loaded="true">
+            <div class="pace  pace-inactive">
+                <div class="pace-progress" data-progress-text="100%" data-progress="99" style="width: 100%;">
+                    <div class="pace-progress-inner"></div>
+                </div>
+                <div class="pace-activity"></div>
+            </div>
+
+
+            <div class="row no-gutters min-h-fullscreen bg-white">
+                <div class="col-md-6 col-lg-7 col-xl-8 d-none d-md-block bg-img" data-overlay="5">
+                    <div id="particles-js" class="an-gd" style="width:100%;height:100%;position:absolute;">
+
+                    </div>
+                    <div class="row h-100 pl-50">
+                        <div class="col-md-10 col-lg-8 align-self-end">
+                            <img src="/assets/img/logo-light-lg.png" alt="@Settings.Current().Platform.Owner">
+                            <br><br><br>
+                            <h4 class="text-white">@Settings.Current().Platform.Name</h4>
+                            <p class="text-white">@Settings.Current().Platform.Description</p>
+                            <br><br>
+                        </div>
+                    </div>
+
+                </div>
+
+
+
+                <div class="col-md-6 col-lg-5 col-xl-4 align-self-center">
+                    <div class="px-80 py-30">
+                        @RenderBody()
+                    </div>
+                </div>
+            </div>
+
+
+
+
+            <!-- Scripts -->
+            <script async="" src="//script.formito.com/v1/formito.js"></script>
+            <script src="/assets/js/core.min.js"></script>
+            <script src="/assets/js/app.min.js"></script>
+            <script src="/assets/js/script.min.js"></script>
+
+            <style>
+[data-overlay]::before, [data-overlay-light]::before {
+    background: #ffffff;
+}
+
+.an-gd {
+    background: linear-gradient(270deg, @color, @tcolor);
+    background-size: 400% 400%;
+
+    -webkit-animation: AnimationName 7s ease infinite;
+    -moz-animation: AnimationName 7s ease infinite;
+    animation: AnimationName 7s ease infinite;
+}
+
+@@-webkit-keyframes AnimationName {
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+}
+@@-moz-keyframes AnimationName {
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+}
+@@keyframes AnimationName {
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+}
+            </style>
+
+
+            <script>
+                particlesJS.load('particles-js', '/assets/vendor/particles.js/particles.json', function () {
+                    console.log('callback - particles.js config loaded');
+                });
+            </script>
+            @RenderSection("Scripts", false)
+        </body>
+    </html>
+}
+    @if (Settings.Current().UI.GuestLayout == Settings.GuestLayoutType.Floating)
+    {
+        <html lang="en" style="--vh:7.99px;">
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+            <meta name="description" content="">
+            <meta name="keywords" content="login, signin">
+
+            <title>@Settings.Current().Platform.Name</title>
+
+            <!-- Fonts -->
+            <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,300i" rel="stylesheet">
+
+            <!-- Styles -->
+            <link href="/_content/MoltenCore.Web.UI/assets/css/core.min.css" rel="stylesheet">
+            <link href="/_content/MoltenCore.Web.UI/assets/css/app.css" rel="stylesheet">
+            <link href="/_content/MoltenCore.Web.UI/assets/css/style.min.css" rel="stylesheet">
+
+            <!-- Favicons -->
+            <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+            <link rel="icon" href="/assets/img/favicon.png">
+            <link id="formito-css" rel="stylesheet" type="text/css" href="https://script.formito.com/v1/formito.css" media="all">
+        </head>
+
+        <body class="min-h-fullscreen bg-img center-vh p-20  pace-done" style="background-image: url(../assets/img/bg/2.jpg);" data-overlay="7" data-gr-c-s-loaded="true">
+            <script src="/_content/MoltenCore.Web.UI/assets/vendor/particles.js/particles.js"></script>
+            <div id="particles-js" class="bg-primary" style="width:100%;height:100%;position:absolute;">
+
+            </div>
+            <div class="pace  pace-inactive">
+                <div class="pace-progress" data-progress-text="100%" data-progress="99" style="width: 100%;">
+                    <div class="pace-progress-inner"></div>
+                </div>
+                <div class="pace-activity"></div>
+            </div>
+
+            <div class="card card-round card-shadowed px-50 py-30 w-400px mb-0" style="max-width: 100%">
+                @RenderBody()
+            </div>
+
+
+
+
+            <!-- Scripts -->
+            <script async="" src="//script.formito.com/v1/formito.js"></script>
+            <script async="" src="https://www.google-analytics.com/analytics.js"></script>
+            <script src="/_content/MoltenCore.Web.UI/assets/js/core.min.js"></script>
+            <script src="/_content/MoltenCore.Web.UI/assets/js/app.min.js"></script>
+            <script src="/_content/MoltenCore.Web.UI/assets/js/script.min.js"></script>
+            <script>
+                particlesJS.load('particles-js', '/_content/MoltenCore.Web.UI/assets/vendor/particles.js/particles.json', function () {
+                    console.log('callback - particles.js config loaded');
+                });
+
+                function showLoading(text) {
+                    console.log('loading');
+                    $('.fs-loader').show();
+                    if (!text) { text = '';}
+                    $('#loading-text').html(text);
+                }
+                function hideLoading() {
+                    console.log('finished loading');
+                    $('.fs-loader').hide();
+                    $('#loading-text').html('');
+                }
+            </script>
+            @RenderSection("Scripts", false)
+
+            <div class="fs-loader" style="display:none;">
+        <div class="spinner-dots" style="width:100%;">
+            <span class="dot1"></span>
+            <span class="dot2"></span>
+            <span class="dot3"></span>
+            <p style="color:white;text-align:center" id="loading-text"></p>
+        </div>
+        <style>
+            .fs-loader {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                display: -webkit-box;
+                display: flex;
+                -webkit-box-pack: center;
+                justify-content: center;
+                -webkit-box-align: center;
+                align-items: center;
+                z-index: 2000;
+                background: #000000a6;
+            }
+        </style>
+
+    </div>
+   @if(CoreData.Themes.CurrentTheme() != null)
+    {
+       @Html.Partial("~/Views/User/Theme.cshtml", CoreData.Themes.CurrentTheme().Id)
+    }   
+        </body>
+    </html>
+}

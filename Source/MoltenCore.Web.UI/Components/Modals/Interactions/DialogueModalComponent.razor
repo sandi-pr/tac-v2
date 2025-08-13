@@ -1,0 +1,8 @@
+﻿@inherits BaseModalComponent
+    <p>@Model?.Dialogue?.Text</p>
+@code {
+
+    [Parameter]
+    public DialogueModalStackItem Model { get; set; }
+
+}

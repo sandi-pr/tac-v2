@@ -1,0 +1,122 @@
+﻿@inherits BaseModalComponent
+<div class="header-action" style="overflow-x:auto;margin-left: -45px;margin-bottom: 10px;margin-top: -15px;">
+    <nav class="nav">
+        <a @onclick="@(()=>{ Camera = false; _photo = null; UpdateUI(); })" class="@FileMenuClass() nav-link" href="#"><i class="fad fa-folder"></i> Local File</a>
+        <a @onclick="@(()=>{ Camera = true; _photo = null; UpdateUI(); })" class="@CameraMenuClass() nav-link" href="#"><i class="fad fa-webcam"></i> Camera</a>
+    </nav>
+</div>
+<input type="hidden" id="@(ElementId)_value" @bind-value="@Photo" />
+<div class="@FileClass()">
+    <div class="@CameraWindowClass()">
+        <input style="padding:0px;border:0px;margin-bottom:5px;" type="file" class="form-control" id="@(ElementId)_upload" accept=".jpeg,.jpg,.png" onchange="imageUploadContentchanged('@ElementId', this)" />
+    </div>
+    <img src="#" id="@(ElementId)_img" class="@CameraImageClass()" style="border: 4px solid var(--success);" />
+    <div>
+        <a href="#" class="btn btn-danger w-100 @CameraImageClass()" @onclick="(() => {ClearPhoto();})"><i class="fad fa-trash"></i> Discard Photo</a>
+    </div>
+</div>
+<div class="@CameraClass()">
+    <p>Take a photo with your camera..</p>
+    <div id="@ElementId" class="@CameraWindowClass()">
+    </div>
+    <img src="#" id="@(ElementId)_cam_img" style="border: 4px solid var(--success);" class="@CameraImageClass()" />
+    <div>
+        <a href="#" class="btn btn-success w-100 @CameraWindowClass()" @onclick="(()=>{TakePhoto();})"><i class="fad fa-camera"></i> Take Photo</a>
+        <a href="#" class="btn btn-danger w-100 @CameraImageClass()" @onclick="(() => {ClearPhoto();})"><i class="fad fa-trash"></i> Discard Photo</a>
+    </div>
+</div>
+@code {
+    [Parameter]
+    public RequestImageModalStackItem Model { get; set; }
+
+    public bool Camera { get; set; }
+    public string ElementId { get; set; }
+
+    public string Error { get; set; }
+
+    public string _photo;
+    public string Photo
+    {
+        get { return _photo; }
+        set { _photo = value; PhotoChanged(); }
+    }
+    public string CameraWindowClass()
+    {
+        if (Photo != null) { return "hidden"; }
+        return "";
+    }
+    public string CameraImageClass()
+    {
+        if (Photo != null) { return ""; }
+        return "hidden";
+    }
+
+    protected override void OnInitialized()
+    {
+        Model.View = this;
+        ElementId = "img_" + Guid.NewGuid().ToString().Replace("-", "");
+        base.OnInitialized();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender && Camera)
+        {
+            await SetupCamera();
+        }
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
+    public async Task PhotoChanged()
+    {
+        await UpdateUI();
+    }
+
+
+
+    public async Task TakePhoto()
+    {
+        await JS.InvokeVoidAsync("webCamSnapshot", ElementId.ToString());
+    }
+
+    public async Task ClearPhoto()
+    {
+        _photo = null;
+        await UpdateUI();
+    }
+
+    bool setup = false;
+    public async Task SetupCamera()
+    {
+        if(!setup)
+        {
+            setup = true;
+            Model.View = this;
+            await JS.InvokeVoidAsync("setupWebCam", ElementId.ToString());
+        }
+    }
+
+    public string FileClass()
+    {
+        if (Camera) { return "hidden"; }
+        return "";
+    }
+
+    public string CameraClass()
+    {
+        if (!Camera) { return "hidden"; }
+        return "";
+    }
+
+    public string FileMenuClass()
+    {
+        if (!Camera) { return "active"; }
+        return "";
+    }
+
+    public string CameraMenuClass()
+    {
+        if (Camera) { return "active"; }
+        return "";
+    }
+}

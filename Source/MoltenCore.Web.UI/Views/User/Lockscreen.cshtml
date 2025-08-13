@@ -1,0 +1,39 @@
+﻿@model DBUser
+@{
+    Layout = "~/Views/Shared/_GuestLayout.cshtml";
+}
+
+<div class="text-center">
+    @if (Model.Avatar != null)
+    {
+    <img style="background-color: @Model.UserColor!important;color:white!important; font-size: 45px;" class="avatar avatar-xxxl" src="@Model.Avatar" alt="@Model.Initials">
+    }
+    else
+    {
+        <span class="avatar avatar-xxxl" style=" background-color: @Model.UserColor!important;  border: 0px solid white;color:white!important; font-size: 45px;">@Model.Initials</span>
+    }
+    <br><br>
+    <h5 class="lead">@Model.DisplayName</h5>
+    <small>Enter your password to retrieve your session</small>
+</div>
+
+        <hr style="width:100%!important">
+
+        <form class="" id="account" method="post" action="/identity/account/login">
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="hidden" class="form-control" name="Email" id="Email" value="@Model.Email">
+                <input type="hidden" class="form-control" name="TenantId" id="TenantId" value="@Model.Tenant.Id">
+                <input type="password" class="form-control" name="Password" id="Password">
+            </div>
+            @Html.AntiForgeryToken()
+            <br>
+            <button class="btn btn-bold btn-block btn-primary" type="submit">Sign In</button>
+        </form>
+
+        <p class="text-center text-muted fs-13 mt-20">You're not @Model.FirstName? <a class="text-primary fw-500" href="/identity/account/login">Sign in</a></p>
+  
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

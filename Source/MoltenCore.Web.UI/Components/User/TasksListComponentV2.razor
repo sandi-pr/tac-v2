@@ -1,0 +1,116 @@
+﻿@inherits BaseComponent
+
+<div class="media-list media-list-divided media-list-hover" data-provide="selectall">
+    <header class="flexbox align-items-center media-list-header bg-transparent b-0">
+        <div class="flexbox align-items-center">
+            <div class="btn-toolbar">
+                @if (CurrentList != null)
+                {
+                    <div class="btn-group btn-group-sm">
+                        <button @onclick="@(() => { AddTask(); })" class="btn btn-success" title="" data-provide="tooltip" data-original-title="Add new"><i class="ion-plus-round"></i></button>
+                    </div>
+                }
+
+                <div class="btn-group btn-group-sm ml-2 d-none d-sm-flex">
+                    <button class="btn btn-purple dropdown-toggle" @onclick="ToggleFilterMenu">
+                        <i class="fad fa-filter"></i> @(_selectedFilterLabel)
+                    </button>
+                    @if (_filterMenuOpen)
+                    {
+                        <div class="dropdown-menu show">
+                            @foreach (var filter in _filters)
+                            {
+                                <a class="dropdown-item" href="#" @onclick="() => ApplyFilter(filter.Key)">
+                                    <i class="fad fa-filter"></i> @filter.Value
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </header>
+
+    @if (FilteredItems.Any())
+    {
+        <h3 class="pt-10"><i class="fad fa-clipboard-list"></i> Tasks</h3>
+        <div class="media-list-body bg-white b-1">
+            @foreach (var item in FilteredItems.OrderBy(o => o.Index))
+            {
+                <TaskItemComponent Parent="@(Parent ?? this)" TaskModel="item" />
+            }
+        </div>
+    }
+    else
+    {
+        <p class="text-muted p-3">No tasks found for this filter.</p>
+    }
+</div>
+
+@code {
+    [Parameter] public BaseComponent Parent { get; set; }
+    [Parameter] public List<TaskListItem> TaskItems { get; set; } = new();
+    [Parameter] public TaskList CurrentList { get; set; }
+    [Parameter] public string ModelType { get; set; }
+    [Parameter] public Guid ModelId { get; set; }
+
+    private string _selectedFilter = "all";
+    private string _selectedFilterLabel => _filters[_selectedFilter];
+    private bool _filterMenuOpen = false;
+
+    private Dictionary<string, string> _filters = new()
+    {
+        { "all", "All" },
+        { "low", "Low Priority" },
+        { "medium", "Medium Priority" },
+        { "high", "High Priority" },
+        { "outstanding", "Outstanding" },
+        { "completed", "Completed" },
+        { "deleted", "Deleted" },
+        { "overdue", "Overdue" },
+    };
+
+    protected override void OnInitialized()
+    {
+        LoadData();
+        base.OnInitialized();
+    }
+
+    public void LoadData()
+    {
+        if (ModelId != default)
+            TaskItems = Session.Data.Set<TaskListItem>().Where(w => w.ModelId == ModelId && !w.Deleted).ToList();
+        else if (ModelType != null)
+            TaskItems = Session.Data.Set<TaskListItem>().Where(w => w.ModelType == ModelType && !w.Deleted).ToList();
+    }
+
+    public async Task AddTask()
+    {
+        await Utility.CreateEntity<TaskListItem>(false, false, CurrentList);
+        Parent?.UpdateUI();
+    }
+
+    public void ApplyFilter(string filter)
+    {
+        _selectedFilter = filter;
+        _filterMenuOpen = false;
+    }
+
+    public void ToggleFilterMenu()
+    {
+        _filterMenuOpen = !_filterMenuOpen;
+    }
+
+    private IEnumerable<TaskListItem> FilteredItems =>
+        _selectedFilter switch
+        {
+            "low" => TaskItems.Where(w => w.Priority == TaskListItem.TaskPriorities.Low && !w.Deleted),
+            "medium" => TaskItems.Where(w => w.Priority == TaskListItem.TaskPriorities.Medium && !w.Deleted),
+            "high" => TaskItems.Where(w => w.Priority == TaskListItem.TaskPriorities.High && !w.Deleted),
+            "outstanding" => TaskItems.Where(w => !w.Complete && !w.Deleted),
+            "completed" => TaskItems.Where(w => w.Complete && !w.Deleted),
+            "deleted" => TaskItems.Where(w => w.Deleted),
+            "overdue" => TaskItems.Where(w => w.DueDate < DateTime.Now && !w.Complete && !w.Deleted),
+            _ => TaskItems.Where(w => !w.Deleted),
+        };
+}

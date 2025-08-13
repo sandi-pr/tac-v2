@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ui:BasePage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:d="http://xamarin.com/schemas/2014/forms/design"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+              xmlns:tabs="http://sharpnado.com"
+             mc:Ignorable="d"  
+             x:Name="Parent"
+             xmlns:ui="clr-namespace:MoltenCore.Mobile.UI;assembly=MoltenCore.Mobile"
+             x:Class="MoltenCore.Mobile.UI.Views.DetailsPage">
+    <ui:BasePage.CoreContent>
+        <Grid  BackgroundColor="{Static ui:ShellTheme.Background}" ColumnSpacing="0" RowSpacing="0" VerticalOptions="Fill">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="40" />
+                <RowDefinition Height="50" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- first 4 rows then... -->
+            <Label TextColor="{Static ui:ShellTheme.Primary}" BackgroundColor="White" Text="{Binding ModelHeading}" VerticalOptions="Fill" VerticalTextAlignment="Center" Padding="10,0,10,0" FontSize="15" FontAttributes="Bold" />
+            <tabs:TabHostView TabType="Scrollable" x:Name="TabHost" Grid.Row="1" BackgroundColor="White" SelectedIndex="{Binding Source={x:Reference Switcher}, Path=SelectedIndex, Mode=TwoWay}" />
+
+                <tabs:ViewSwitcher BackgroundColor="{Static ui:ShellTheme.Background}" Grid.Row="2" VerticalOptions="FillAndExpand" x:Name="Switcher" Animate="True" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}" RowDefinitions="*" />
+
+        </Grid>
+    </ui:BasePage.CoreContent>
+</ui:BasePage>
